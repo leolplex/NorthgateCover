@@ -9,7 +9,7 @@ on the field named by `field`, and shows errors with `field: null` above the for
 
 | Code | Field | HTTP | When | Message (default, English) | Spec |
 |------|-------|-----:|------|----------------------------|------|
-| `REQUEST_MALFORMED` | null | 400 | The body is not valid JSON, or a field has the wrong JSON type (e.g. text in `insuredValue`) | The request could not be read. Check the values and try again. | FR-011 |
+| `REQUEST_MALFORMED` | null | 400 | The body is not valid JSON, or a field has the wrong JSON type (e.g. text in `insuredValue`) | The request could not be read. Check the values and try again. | FR-011, EC-015 |
 | `BUSINESS_NAME_REQUIRED` | businessName | 400 | Missing, empty, or only whitespace after trimming | Enter the business name. | FR-007, EC-010 |
 | `BUSINESS_NAME_TOO_LONG` | businessName | 400 | More than 200 characters after trimming | The business name must be 200 characters or fewer. | FR-007, EC-010 |
 | `BUSINESS_TYPE_REQUIRED` | businessType | 400 | Missing or empty | Choose a business type. | FR-004 |
@@ -28,4 +28,11 @@ on the field named by `field`, and shows errors with `field: null` above the for
 - Different fields are all reported together (US2-AS3).
 - `INSURED_VALUE_OUT_OF_RANGE` takes precedence over `INSURED_VALUE_TOO_PRECISE` when both
   apply.
-- `REQUEST_MALFORMED` is returned alone, because the other fields could not be read.
+- `REQUEST_MALFORMED` is returned alone, because the other fields could not be read (EC-015).
+
+**Single source of messages**: this table is the source of every message.
+- For server errors, the frontend shows the server's `message`.
+- For its own field checks, before submit, the frontend uses `error-messages.ts`, copied from
+  this table.
+- `scripts/check-error-catalog.ps1` fails pre-push if the backend validator's messages or
+  `error-messages.ts` differ from this table, so the wording cannot drift.

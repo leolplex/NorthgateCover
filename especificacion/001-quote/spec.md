@@ -67,7 +67,9 @@ date one year later (start 2027-01-15 → end 2028-01-14).
 
 ### Reference cases
 
-Every implementation of the rating rules MUST produce exactly these results.
+Every implementation of the rating rules MUST produce exactly these results. The Base and
+Loading columns show the exact values used during the calculation. The breakdown an agent sees
+shows each line to the cent, with lines that add up to the annual premium (FR-003).
 
 | Case | Business type | Insured value | Base | Loading | Annual premium | Rule exercised |
 |------|---------------|--------------:|-----:|--------:|---------------:|----------------|
@@ -130,8 +132,9 @@ can correct everything in a single pass.
 **Why this priority**: without it agents cannot recover from mistakes, but it adds no value
 until quoting itself (US1) exists.
 
-**Independent Test**: submit each invalid input listed under Edge Cases and check that no quote
-is created and that the agent sees a field-specific message naming the rule that failed.
+**Independent Test**: submit each invalid form input listed under Edge Cases and check that no
+quote is created and that the agent sees a field-specific message naming the rule that failed.
+An unreadable request (EC-015) gets its single form-level error instead.
 
 **Acceptance Scenarios**:
 
@@ -156,8 +159,8 @@ Unless stated otherwise, today is 2026-12-05.
 
 - **EC-001**: Insured value 10,000.00 is accepted; 9,999.99 is rejected.
 - **EC-002**: Insured value 2,000,000.00 is accepted; 2,000,000.01 is rejected.
-- **EC-003**: An insured value with more than 2 decimals (e.g. 150,000.005), a zero, negative or
-  non-numeric value is rejected.
+- **EC-003**: An insured value with more than 2 decimals (e.g. 150,000.005), a zero or a
+  negative value is rejected. A non-numeric value is rejected as unreadable (EC-015).
 - **EC-004**: Insured value 500,000.00 gets no loading (RC-05); 500,000.01 gets the loading
   (RC-06).
 - **EC-005**: A calculated premium below 150.00 becomes 150.00 (RC-03, RC-08); exactly 150.00
@@ -167,8 +170,8 @@ Unless stated otherwise, today is 2026-12-05.
 - **EC-007**: Start date today (2026-12-05) and today + 60 days (2027-02-03) are accepted;
   yesterday (2026-12-04) and today + 61 days (2027-02-04) are rejected.
 - **EC-008**: "Today" is the business day in the configured business time zone (Europe/Madrid
-  by default). A quote created at 23:59
-  local time is dated that day, even if it is already the next day in UTC.
+  by default). A quote created at 23:59 local time is dated that day, even if it is already the
+  next day in UTC.
 - **EC-009**: A quote is valid through its creation date + 30 days, inclusive (created
   2026-12-05: valid on 2027-01-04, expired on 2027-01-05).
 - **EC-010**: A business name that is empty or only whitespace is rejected. Leading and trailing
@@ -181,6 +184,10 @@ Unless stated otherwise, today is 2026-12-05.
   (start 2027-03-01 → end 2028-02-29).
 - **EC-014**: A quote's premium, breakdown, validity date and term never change after creation,
   so a later feature that reads the saved quote (R02) sees exactly what the agent was shown.
+- **EC-015**: A request that cannot be read at all (not valid data, or text where a number or
+  date is expected) is rejected with a single "request could not be read" error, because the
+  other fields cannot be checked. This is the only exception to reporting every problem at once
+  (FR-011).
 
 ## Requirements *(mandatory)*
 
@@ -191,7 +198,9 @@ Unless stated otherwise, today is 2026-12-05.
 - **FR-002**: The system MUST calculate the annual premium exactly as defined in Rating Rules,
   and reproduce every reference case RC-01 to RC-11.
 - **FR-003**: The system MUST show, with each quote, the premium breakdown: base premium,
-  large-value loading (if any), minimum-premium adjustment (if any), and annual premium.
+  large-value loading (if any), minimum-premium adjustment (if any), and annual premium. Every
+  line is shown to the cent, and the lines always add up exactly to the annual premium
+  (RC-06: 2,250.00 + 225.00 = 2,475.00).
 - **FR-004**: The system MUST accept only the four business types in the rate table.
 - **FR-005**: The system MUST accept only insured values from 10,000.00 to 2,000,000.00
   inclusive, with at most 2 decimals.
@@ -208,7 +217,8 @@ Unless stated otherwise, today is 2026-12-05.
   date as defined in Rating Rules (see EC-012 and EC-013 for leap days).
 - **FR-011**: The system MUST NOT save a quote when any input is invalid. It MUST report every
   violated rule at once, each tied to its field, with a stable error code, in the system's
-  single error format (constitution Principle V).
+  single error format (constitution Principle V). The only exception is an unreadable request
+  (EC-015).
 - **FR-012**: A saved quote's inputs, premium, breakdown, validity date and term MUST NOT change
   after creation.
 
@@ -232,8 +242,9 @@ Unless stated otherwise, today is 2026-12-05.
 - **SC-003**: An agent can create a quote, from an empty form to a priced result, in under
   1 minute.
 - **SC-004**: The priced result appears within 2 seconds of submitting a valid form.
-- **SC-005**: 100% of invalid submissions show every problem, each on its own field, on the
-  first attempt, with no quote saved.
+- **SC-005**: 100% of invalid form submissions show every problem, each on its own field, on the
+  first attempt, with no quote saved. Unreadable requests (EC-015) cannot be produced through the
+  form and are excluded.
 ## Assumptions
 
 - **Single business time zone** (confirmed in Clarifications): "today", quote creation dates and
