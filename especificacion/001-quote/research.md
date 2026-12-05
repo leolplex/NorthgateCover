@@ -178,7 +178,10 @@ Phase 0 decisions for [plan.md](plan.md). Each entry: decision, rationale, alter
   - Angular ESLint and Prettier config
   - a root `CLAUDE.md` with the conventions the quality loop reads
 
-  Each lands as its own `generated` or `docs` increment.
+  Each lands as its own `deps`, `generated`, `build` or `docs` increment. The `build` kind was
+  added to the constitution in v1.4.0 for exactly this kind of configuration.
+  Checks are wired into git hooks (`.githooks/`, `core.hooksPath`) as well as CI, so
+  `pre-commit` and `pre-push` run without anyone remembering to.
 - **Rationale**: constitution Principles VI and VIII. The checks and the review loop need these
   artifacts to exist before code is reviewed against them.
 - **Alternatives**: adding the tooling after the feature (review would rediscover mechanical

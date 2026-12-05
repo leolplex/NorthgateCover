@@ -34,7 +34,7 @@
 - [x] Principle I: scope, measurable acceptance criteria and assumptions are present; the
       frontend–backend contract is deferred to `/speckit-plan` (`contracts/`) before implementation
 - [x] Principle III: rating, date and rounding boundaries are covered by exact reference cases
-      (RC-01 to RC-11) and edge cases (EC-001 to EC-014)
+      (RC-01 to RC-11) and edge cases (EC-001 to EC-015)
 - [x] Principle V: validation failures use stable error codes in the single error format (FR-011)
 - [x] Principle VII: every expectation carries an ID (FR-*, US*-AS*, EC-*, RC-*) with a
       measurable outcome
