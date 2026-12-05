@@ -1,9 +1,11 @@
-﻿<#
+<#
 .SYNOPSIS
   Shift-left checks per stage (constitution Principle VI, shift-left skill Policy).
 
 .DESCRIPTION
   pre-commit : staged files only, budget 10 seconds.
+  pre-push   : the pre-commit checks over all files, then the backend and frontend tests.
+  ci         : pre-push, then vulnerable packages, npm audit (warn) and flake detection.
   Compatible with Windows PowerShell 5.1 and PowerShell 7 (no &&, ternary or ?? operators).
   Exits non-zero when any blocking check fails.
 
@@ -12,7 +14,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('pre-commit')]
+    [ValidateSet('pre-commit', 'pre-push', 'ci')]
     [string]$Stage = 'pre-commit'
 )
 
@@ -23,7 +25,11 @@ $Solution = Join-Path $RepoRoot 'Northgate.slnx'
 $PreCommitBudgetSeconds = 10
 # npx.cmd avoids the npx.ps1 shim, whose stderr Windows PowerShell reports as errors.
 $Npx = 'npx'
-if ($env:OS -eq 'Windows_NT') { $Npx = 'npx.cmd' }
+$Npm = 'npm'
+if ($env:OS -eq 'Windows_NT') {
+    $Npx = 'npx.cmd'
+    $Npm = 'npm.cmd'
+}
 
 $script:Results = New-Object System.Collections.Generic.List[object]
 
@@ -178,6 +184,112 @@ function Invoke-PreCommit {
     }
 }
 
+function Get-AllTestFiles {
+    $files = git -C $RepoRoot ls-files -- 'tests/*.cs' 'src/frontend/*.spec.ts'
+    if (-not $files) { return @() }
+    return @($files)
+}
+
+function Get-PushedRange {
+    # Commits not yet on main; the whole history when origin/main is unknown.
+    git -C $RepoRoot rev-parse --verify --quiet origin/main 2>&1 | Out-Null
+    if ($LASTEXITCODE -eq 0) { return 'origin/main..HEAD' }
+    return 'HEAD'
+}
+
+# The pre-commit checks again, over every file instead of the staged ones.
+function Invoke-AllFileChecks {
+    Invoke-Check 'dotnet format (all)' {
+        dotnet format whitespace $RepoRoot --folder --verify-no-changes
+    }
+    Invoke-Check 'dotnet build -warnaserror' {
+        dotnet build $Solution -warnaserror -v q -nologo
+    }
+    Invoke-Check 'prettier --check (all)' {
+        Assert-NodeModules
+        Push-Location $FrontendRoot
+        try { & $Npx prettier --check . }
+        finally { Pop-Location }
+    }
+    Invoke-Check 'ng lint (all)' {
+        Assert-NodeModules
+        Push-Location $FrontendRoot
+        try { & $Npx ng lint }
+        finally { Pop-Location }
+    }
+    Invoke-Check 'tsc --noEmit' {
+        Assert-NodeModules
+        Push-Location $FrontendRoot
+        try {
+            & $Npx tsc --noEmit -p tsconfig.app.json
+            if ($LASTEXITCODE -eq 0) { & $Npx tsc --noEmit -p tsconfig.spec.json }
+        }
+        finally { Pop-Location }
+    }
+    Invoke-Check 'test determinism (all)' { Test-Determinism (Get-AllTestFiles) }
+    Invoke-Check 'gitleaks (unpushed commits)' {
+        $gitleaks = Resolve-Gitleaks
+        & $gitleaks git $RepoRoot --log-opts (Get-PushedRange) --redact --no-banner -l warn
+    }
+}
+
+function Invoke-BackendTests {
+    dotnet test --solution $Solution -v q
+}
+
+function Invoke-FrontendTests {
+    Assert-NodeModules
+    Push-Location $FrontendRoot
+    try { & $Npx ng test --watch=false }
+    finally { Pop-Location }
+}
+
+function Invoke-PrePush {
+    Invoke-AllFileChecks
+    Invoke-Check 'dotnet test' { Invoke-BackendTests }
+    Invoke-Check 'ng test' { Invoke-FrontendTests }
+}
+
+function Invoke-Ci {
+    Invoke-PrePush
+
+    Invoke-Check 'vulnerable .NET packages' {
+        $report = dotnet list $Solution package --vulnerable --include-transitive 2>&1 | Out-String
+        Write-Output $report
+        if ($report -match 'has the following vulnerable packages') { $global:LASTEXITCODE = 1 }
+        else { $global:LASTEXITCODE = 0 }
+    }
+    Invoke-Check 'npm audit --audit-level=high' -WarnOnly {
+        Push-Location $FrontendRoot
+        try { & $Npm audit --audit-level=high }
+        finally { Pop-Location }
+    }
+
+    # Flake detection: when test files changed against main, rerun the suites three times
+    # and block if the outcomes differ between runs.
+    $changedTests = @()
+    $range = Get-PushedRange
+    if ($range -ne 'HEAD') {
+        $changedTests = @(git -C $RepoRoot diff --name-only origin/main...HEAD -- 'tests/*.cs' 'src/frontend/*.spec.ts')
+    }
+    if ($changedTests.Count -gt 0) {
+        Invoke-Check 'flake detection (3 reruns)' {
+            $outcomes = @()
+            for ($run = 1; $run -le 3; $run++) {
+                Invoke-BackendTests | Out-Null
+                $backend = $LASTEXITCODE
+                Invoke-FrontendTests | Out-Null
+                $frontend = $LASTEXITCODE
+                $outcomes += "$backend/$frontend"
+                Write-Output "run ${run}: backend exit $backend, frontend exit $frontend"
+            }
+            if (@($outcomes | Select-Object -Unique).Count -gt 1) { $global:LASTEXITCODE = 1 }
+            else { $global:LASTEXITCODE = 0 }
+        }
+    }
+    else { Skip-Check 'flake detection (3 reruns)' 'no test files changed against origin/main' }
+}
+
 function Resolve-Gitleaks {
     $command = Get-Command gitleaks -ErrorAction SilentlyContinue
     if ($command) { return $command.Source }
@@ -199,6 +311,8 @@ $total = [System.Diagnostics.Stopwatch]::StartNew()
 Write-Host "preflight: stage $Stage"
 switch ($Stage) {
     'pre-commit' { Invoke-PreCommit }
+    'pre-push' { Invoke-PrePush }
+    'ci' { Invoke-Ci }
 }
 $total.Stop()
 
