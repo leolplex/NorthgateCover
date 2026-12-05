@@ -170,8 +170,8 @@ Unless stated otherwise, today is 2026-12-05.
 - **EC-007**: Start date today (2026-12-05) and today + 60 days (2027-02-03) are accepted;
   yesterday (2026-12-04) and today + 61 days (2027-02-04) are rejected.
 - **EC-008**: "Today" is the business day in the configured business time zone (Europe/Madrid
-  by default). A quote created at 23:59 local time is dated that day, even if it is already the
-  next day in UTC.
+  by default). A quote created at 00:30 local time is dated that day, even though it is still the
+  previous day in UTC (Madrid is ahead of UTC).
 - **EC-009**: A quote is valid through its creation date + 30 days, inclusive (created
   2026-12-05: valid on 2027-01-04, expired on 2027-01-05).
 - **EC-010**: A business name that is empty or only whitespace is rejected. Leading and trailing
