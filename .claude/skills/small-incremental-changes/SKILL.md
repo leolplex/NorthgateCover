@@ -30,9 +30,10 @@ Humans own this section: the thresholds and decomposition conventions. Agents ap
 | Kind | What it is | Safety argument the reviewer checks |
 |---|---|---|
 | `refactor` | Restructure code; observable behavior identical | Existing tests pass unchanged; no test edits except renames/moves |
-| `behavior` | New feature or bug fix; observable behavior changes | New or changed tests cover exactly the new behavior |
+| `behavior` | New feature or bug fix; observable behavior changes, together with the tests written first for it | New or changed tests cover exactly the new behavior; they were seen failing before the code, and land in the same commit |
 | `deps` | Add, remove or bump a dependency (lockfile included) | Changelog read; only code the bump forces is touched |
 | `generated` | Output of a generator: scaffolding (`ng generate`, `dotnet new`), EF migrations, client code from an API spec | The generating command is named in the commit message and reproduces the diff; no hand edits |
+| `build` | Build, CI and tooling configuration: build props, editor/lint/format config, dev proxy and launch settings, scripts, git hooks, CI workflows | No production code or tests touched; the checks it configures pass on the current code |
 | `format` | Formatting, lint autofix, import ordering, tool-driven renames | Produced by a named command, reproducible by rerunning it |
 | `test` | Tests added for behavior that already exists | Production code untouched |
 | `docs` | Documentation and comments only | No code paths touched |
@@ -41,7 +42,7 @@ A diff that needs two rows of this table to describe is two increments. Hand edi
 
 ## Steps
 
-1. **Plan the sequence.** Before editing, write the ordered list of increments, each as `<kind>: <one-line intent>`. Order enabling work first: `deps` → `generated` → `refactor` (make the change easy) → `behavior` (make the easy change) → `test`/`docs`. Check every planned increment against the thresholds and cut any that cross one. Done when every part of the requested work maps to exactly one increment within the thresholds.
+1. **Plan the sequence.** Before editing, write the ordered list of increments, each as `<kind>: <one-line intent>`. Order enabling work first: `deps` → `generated` → `build` → `refactor` (make the change easy) → `behavior` (make the easy change) → `test`/`docs`. Check every planned increment against the thresholds and cut any that cross one. Done when every part of the requested work maps to exactly one increment within the thresholds.
 2. **Build one increment at a time.** Touch only what its kind and intent allow. When you notice work belonging to another kind or subsystem (a tempting cleanup, an unrelated bug), append it to the plan as a new increment and keep going. Done when the increment's diff matches its single line in the plan.
 3. **Verify green.** Run the `pre-commit` checks from the `shift-left` skill's Policy for the touched subsystem, plus its build and tests. For `refactor`, the test suite passes with no test assertions changed. Done when every blocking check is green, so the commit is bisectable. Then run the `pre-commit` pass of the `code-quality-loop` skill on the increment's diff until it converges.
 4. **Commit now.** One commit per increment, message prefixed by its kind, e.g. `refactor: extract PriceCalculator from OrderService`. Commit as each increment finishes, never batched at the end: in unsupervised loops the intermediate commits are the only review and rollback points. Done when `git status` shows only the remaining planned work.
