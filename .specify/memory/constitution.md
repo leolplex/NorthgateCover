@@ -16,6 +16,10 @@ Sync Impact Report
 - Templates requiring updates: none edited by this command; plan/spec/tasks templates read the
   constitution at runtime. ⚠ Consider aligning speckit-implement commits with Principle II.
 - Deferred TODOs: none
+- Revision before ratification merged: Principle II expanded with the full pattern text
+  (generated kind, soft thresholds on size/files/subsystems, intermediate commits in
+  unsupervised loops, feature flags, rollback/bisect, human-owned policy). Version kept at
+  1.0.0 because 1.0.0 had not yet been merged.
 -->
 
 # Northgate Cover Small Business Policies Constitution
@@ -36,23 +40,33 @@ need one source of truth for what "done" means.
 
 Every change MUST ship as a sequence of **increments**, as defined by the
 `small-incremental-changes` skill (`.claude/skills/small-incremental-changes/SKILL.md`, the
-single source of truth for kinds and size):
+single source of truth for kinds, thresholds and decomposition conventions):
 
-- Each increment has exactly one **kind**: `refactor`, `behavior`, `deps`, `format`, `test`
-  or `docs`. A change that needs two kinds to describe is two increments.
+- Each increment has exactly one **kind**: `refactor`, `behavior`, `deps`, `generated`,
+  `format`, `test` or `docs`. A change that needs two kinds to describe is two increments;
+  dependency updates and generated boilerplate are always isolated from functional changes.
 - Each increment leaves the build and tests green and lands as its own commit whose message
-  starts with its kind (e.g. `refactor: extract PremiumCalculator`).
+  starts with its kind (e.g. `refactor: extract PremiumCalculator`), so every commit can be
+  reverted and bisected on its own.
 - A `refactor` increment MUST NOT change observable behavior or existing test assertions.
-- Hand-written diff per increment SHOULD stay at or below ~200 changed lines, excluding
-  lockfiles, generated output and `format` increments; larger increments MUST be justified in
-  the commit or PR description.
-- Enabling work lands first: `deps` → `refactor` → `behavior` → `test`/`docs`.
-- Work noticed mid-increment that belongs to another kind is appended to the plan as a new
-  increment, never folded into the current one.
+- Soft thresholds on change size, file count and subsystem breadth MUST trigger decomposition
+  before review begins; an increment that still crosses one carries a justification in its
+  commit message.
+- Agents MUST commit each increment as it completes, never batching a single large change set
+  at the end; this applies most strictly when agents run unsupervised in loops.
+- Incomplete user-visible behavior lands behind a feature flag, off by default, so the amount of
+  code shipped is decoupled from the amount turned on.
+- Work noticed mid-increment that belongs to another kind or subsystem is appended to the plan
+  as a new increment, never folded into the current one.
 
-Rationale: AI-generated change sets tend to mix refactoring, behavior, dependency and
-formatting changes, which overwhelms human and AI reviewers and buries the parts that matter.
-Small single-purpose increments shrink each unit of risk and make every failure attributable.
+Humans own the policy: they set the thresholds and decomposition conventions in the skill's
+Policy section and review the shape of each change set; agents do the decomposition.
+
+Rationale: AI-generated change sets tend to mix refactoring, behavior, dependency, generated
+and formatting changes, which overwhelms human and AI reviewers and buries the parts that
+matter. Small single-purpose increments shrink each unit of risk, make rollback, bisection and
+regression correlation tractable, and make pre-commit checks and review loops faster and more
+reliable.
 
 ### III. Business Rules Proven by Tests
 
@@ -109,8 +123,11 @@ Rationale: NFR2 requires a single error format the frontend can rely on.
 - When work exists as one large uncommitted diff, it MUST be split with `/split-change` before
   committing.
 - Before opening a PR or delivering a milestone, the branch MUST be audited by the
-  `increment-reviewer` agent (`.claude/agents/increment-reviewer.md`); any commit it flags as
-  mixed, oversized or unsafe refactor is split or justified before review.
+  `increment-reviewer` agent (`.claude/agents/increment-reviewer.md`); any commit it flags
+  (mixed, over threshold, unsafe refactor, unflagged partial feature) is split or justified
+  before review. Human review starts from the agent's shape report.
+- After any unsupervised agent loop, the resulting commits MUST be audited by the
+  `increment-reviewer` agent before they are pushed for review.
 - Commit as you go: history is delivered as many small commits, never a single commit.
 - Gates for every increment: build passes, all tests pass, commit message carries its kind.
 
