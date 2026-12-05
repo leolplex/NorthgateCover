@@ -40,6 +40,12 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 var app = builder.Build();
 
+// Apply migrations (including the Quotes_NoUpdate trigger) before serving requests.
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<NorthgateDbContext>().Database.Migrate();
+}
+
 app.UseNorthgateErrorHandling();
 app.MapOpenApi();
 

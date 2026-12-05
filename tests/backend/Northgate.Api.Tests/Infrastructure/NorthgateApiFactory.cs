@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
 using Northgate.Api.Persistence;
 
@@ -13,7 +12,8 @@ namespace Northgate.Api.Tests.Infrastructure;
 
 /// <summary>
 /// The API host for tests: the business clock pinned to 2026-12-05T10:00 Europe/Madrid and a
-/// shared in-memory SQLite database, the same engine as production (research R-05).
+/// shared in-memory SQLite database, the same engine as production (research R-05). Program.cs
+/// applies the migrations, so tests run against the real schema and its trigger.
 /// </summary>
 public class NorthgateApiFactory : WebApplicationFactory<Program>
 {
@@ -40,14 +40,6 @@ public class NorthgateApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IDbContextOptionsConfiguration<NorthgateDbContext>>();
             services.AddDbContext<NorthgateDbContext>(options => options.UseSqlite(_connection));
         });
-    }
-
-    protected override IHost CreateHost(IHostBuilder builder)
-    {
-        var host = base.CreateHost(builder);
-        using var scope = host.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<NorthgateDbContext>().Database.EnsureCreated();
-        return host;
     }
 
     protected override void Dispose(bool disposing)
