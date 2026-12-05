@@ -34,11 +34,18 @@ namespace Northgate.Api.Persistence.Migrations
                 {
                     table.PrimaryKey("PK_Quotes", x => x.Id);
                 });
+
+            // Saved quotes never change (FR-012, EC-014; data-model.md Immutability).
+            migrationBuilder.Sql(
+                "CREATE TRIGGER Quotes_NoUpdate BEFORE UPDATE ON Quotes " +
+                "BEGIN SELECT RAISE(ABORT, 'Quotes are immutable'); END;");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("DROP TRIGGER IF EXISTS Quotes_NoUpdate;");
+
             migrationBuilder.DropTable(
                 name: "Quotes");
         }
