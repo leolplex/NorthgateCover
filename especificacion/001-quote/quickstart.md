@@ -86,7 +86,8 @@ Invoke-RestMethod -Method Post http://localhost:5080/api/quotes -ContentType "ap
 # → 201, breakdown.annualPremium 420.00, validUntil 2027-01-04
 
 $bad = '{"businessName":"  ","businessType":"RETAIL_SHOP","insuredValue":3000000,"startDate":"2026-12-04"}'
-curl.exe -s -X POST http://localhost:5080/api/quotes -H "Content-Type: application/json" -d $bad
+$bad | curl.exe -s -X POST http://localhost:5080/api/quotes -H "Content-Type: application/json" --data-binary "@-"
+# JSON goes in on stdin: Windows PowerShell 5.1 strips the quotes from a JSON argument to curl.exe
 # → 400 application/problem+json with BUSINESS_NAME_REQUIRED, INSURED_VALUE_OUT_OF_RANGE, START_DATE_OUT_OF_WINDOW
 ```
 
