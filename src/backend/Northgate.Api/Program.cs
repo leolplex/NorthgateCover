@@ -50,6 +50,7 @@ using (var scope = app.Services.CreateScope())
 app.UseNorthgateErrorHandling();
 app.MapOpenApi();
 app.MapQuoteOptions();
+app.MapCreateQuote();
 
 app.Run();
 
