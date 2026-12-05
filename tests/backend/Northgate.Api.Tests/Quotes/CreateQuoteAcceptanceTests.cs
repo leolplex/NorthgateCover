@@ -48,9 +48,13 @@ public partial class CreateQuoteAcceptanceTests(NorthgateApiFactory factory) : I
     [Trait("Spec", "FR-008")]
     public async Task US1AS1_FR001_FR008_Corner_Books_is_saved_priced_and_referenced()
     {
+        var before = CountQuotes();
+
         var (status, quote) = await Post(Request());
 
         Assert.Equal(HttpStatusCode.Created, status);
+        Assert.Equal(before + 1, CountQuotes());
+        Assert.Equal("2027-12-04", Raw(quote, "termEndDate"));
         Assert.Matches(ReferencePattern(), Raw(quote, "reference"));
         Assert.Equal("Corner Books", Raw(quote, "businessName"));
         Assert.Equal("RETAIL_SHOP", Raw(quote, "businessType"));
