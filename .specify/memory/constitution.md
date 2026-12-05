@@ -1,19 +1,20 @@
 <!--
 Sync Impact Report
-- Version change: 1.1.0 → 1.2.0 (MINOR: new principle added)
+- Version change: 1.2.0 → 1.3.0 (MINOR: new principle added)
 - Modified principles: none renamed
 - Added principles:
-  - VII. Design for Verification
+  - VIII. Continuous Code Quality Loop
 - Modified sections:
-  - Development Workflow & Quality Gates: acceptance tests written before implementation,
-    regressions replayed before fixing, verification-reviewer before behavior PR review
-  - Governance: verification-reviewer added to compliance checks
+  - Development Workflow & Quality Gates: quality loop at author, pre-commit and pre-push;
+    loop summary in PR descriptions; risk tiers decide human review depth; escaped issues fed
+    back with /tune-quality-loop
+  - Governance: quality-reviewer added to compliance checks
 - Removed sections: none
 - Templates requiring updates: none edited by this command; plan/spec/tasks templates read the
-  constitution at runtime. ⚠ Consider aligning speckit-implement with Principles II, VI and
-  VII (test-first per acceptance scenario ID).
-- Deferred TODOs: none. Acceptance-coverage, determinism and flake checks are defined in the
-  shift-left policy but inactive until src/ and tests/ exist.
+  constitution at runtime. ⚠ Consider aligning speckit-implement with Principles II, VI, VII
+  and VIII (run the loop per increment).
+- Deferred TODOs: none. CLAUDE.md, which the quality loop reads for conventions, does not exist
+  yet; it is created with the first backend/frontend code.
 -->
 
 # Northgate Cover Small Business Policies Constitution
@@ -150,6 +151,37 @@ expectations remove ambiguity, give review agents evidence instead of inference,
 where subjective review does not. Principle III defines the business rules this applies to
 first; this principle defines how all expected behavior is made verifiable.
 
+### VIII. Continuous Code Quality Loop
+
+Code MUST be reviewed by a review agent while it is being written, in a find → fix → re-check
+loop, as defined by the `code-quality-loop` skill (`.claude/skills/code-quality-loop/SKILL.md`,
+the single source of truth for loop points, finding format, quality dimensions, convergence
+criteria and risk tiers):
+
+- The loop runs at `author` (lightweight), `pre-commit` (thorough, per increment) and
+  `pre-push` (consistency across the commit set), before any PR exists.
+- The review agent (`quality-reviewer`) reasons about intent, context and behavior against the
+  quality dimensions: correctness against spec IDs, security, conventions, performance, and
+  verification. Mechanical concerns are left to the Principle VI checks, which run alongside.
+- Findings are structured: location, issue, concrete remediation, severity, confidence.
+- Every fix is re-checked to confirm it worked and introduced nothing new. Re-checks review
+  only the fix, never wider.
+- The loop stops at a defined convergence criterion: a clean pass, the iteration cap, or an
+  accepted residual risk. Unresolved findings are handed off as residual findings, never
+  dropped.
+- The risk tier decides whether the loop complements later review (high risk: rating and
+  proration, premium movements, persistence, the error contract) or may stand in for
+  line-by-line human review (standard risk).
+
+Humans own the quality dimensions, convergence criteria and risk tiers. They review the loop
+summary rather than each iteration. Every post-merge incident or recurring escape is fed back
+through `/tune-quality-loop`, so the loop learns.
+
+Rationale: AI authors produce code faster than any human can review it. Feedback is cheapest
+while the change is being written, and a loop that verifies its own fixes and knows when to
+stop raises the baseline before costlier review tiers. The reviewer shares the author's model
+assumptions, so this loop is the first tier of review, not the last.
+
 ## Technology & Delivery Constraints
 
 - Frontend: Angular single-page application in `src/frontend/`. It MUST obtain all data and
@@ -171,6 +203,10 @@ first; this principle defines how all expected behavior is made verifiable.
   per Principle II.
 - While implementing, agents MUST follow the `small-incremental-changes` skill: plan the
   increment sequence, build one increment at a time, verify green, commit.
+- Each increment runs the `code-quality-loop` at `pre-commit` before it is committed, and each
+  branch runs it at `pre-push`. The pre-push loop summary (resolved, disputed and residual
+  findings) goes in the PR description, and human review starts from it at the depth its risk
+  tier sets.
 - Each task's acceptance criteria become failing tests before its implementation, per the
   `design-for-verification` skill. Defects are captured with `/replay-regression` before they
   are fixed.
@@ -204,8 +240,9 @@ Versioning follows semantic versioning: MAJOR for removing or redefining a princ
 for adding a principle or materially expanding guidance, PATCH for clarifications.
 
 Compliance: `/speckit-plan` checks the plan against these principles; `/speckit-analyze` and
-the `increment-reviewer`, `preflight` and `verification-reviewer` agents check the work. Any
+the `increment-reviewer`, `preflight`, `verification-reviewer` and `quality-reviewer` agents
+check the work. Any
 deviation MUST be justified in the plan's complexity tracking or the PR description. The skills and agents named here are the runtime
 guidance; when they and this document disagree, this document wins and the skill is updated.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.3.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
