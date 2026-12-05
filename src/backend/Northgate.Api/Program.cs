@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Northgate.Api.Errors;
 using Northgate.Api.Infrastructure;
+using Northgate.Api.Persistence;
 using Northgate.Domain.Calendar;
 using Northgate.Domain.Quotes;
 
@@ -23,6 +25,10 @@ builder.Services.AddSingleton(sp => new BusinessCalendar(
     sp.GetRequiredService<TimeProvider>(),
     sp.GetRequiredService<IOptions<BusinessCalendarOptions>>().Value));
 builder.Services.AddSingleton<QuoteRequestValidator>();
+
+// SQLite through EF Core, money as integer cents (research R-05).
+builder.Services.AddDbContext<NorthgateDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("Northgate")));
 
 builder.Services.AddNorthgateErrorHandling();
 builder.Services.AddOpenApi();
