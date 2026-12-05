@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
+using Northgate.Api.Errors;
 using Northgate.Api.Infrastructure;
 using Northgate.Domain.Calendar;
 using Northgate.Domain.Quotes;
@@ -23,6 +24,7 @@ builder.Services.AddSingleton(sp => new BusinessCalendar(
     sp.GetRequiredService<IOptions<BusinessCalendarOptions>>().Value));
 builder.Services.AddSingleton<QuoteRequestValidator>();
 
+builder.Services.AddNorthgateErrorHandling();
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -32,6 +34,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 var app = builder.Build();
 
+app.UseNorthgateErrorHandling();
 app.MapOpenApi();
 
 app.Run();
