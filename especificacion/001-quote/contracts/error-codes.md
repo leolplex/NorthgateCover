@@ -19,6 +19,8 @@ on the field named by `field`, and shows errors with `field: null` above the for
 | `INSURED_VALUE_TOO_PRECISE` | insuredValue | 400 | More than 2 decimals | The insured value can have at most 2 decimals. | FR-005, EC-003 |
 | `START_DATE_REQUIRED` | startDate | 400 | Missing, or not a valid `yyyy-MM-dd` date | Enter a valid start date. | FR-006 |
 | `START_DATE_OUT_OF_WINDOW` | startDate | 400 | Before today, or after today + 60 days, in the business time zone | The start date must be between {startDateMin} and {startDateMax}. | FR-006, EC-007, EC-008 |
+| `NOT_FOUND` | null | 404 | No endpoint at the requested path | The requested address does not exist. | — |
+| `METHOD_NOT_ALLOWED` | null | 405 | The path exists but not for this HTTP method | This action is not supported at this address. | — |
 | `INTERNAL_ERROR` | null | 500 | Unexpected failure; no internal detail is exposed | Something went wrong. Try again later. | — |
 
 **Rules for combining errors**
@@ -29,6 +31,8 @@ on the field named by `field`, and shows errors with `field: null` above the for
 - `INSURED_VALUE_OUT_OF_RANGE` takes precedence over `INSURED_VALUE_TOO_PRECISE` when both
   apply.
 - `REQUEST_MALFORMED` is returned alone, because the other fields could not be read (EC-015).
+- `NOT_FOUND`, `METHOD_NOT_ALLOWED` and `INTERNAL_ERROR` are also returned alone. They are not
+  reachable through the form; they keep every error response in the one format.
 
 **Single source of messages**: this table is the source of every message.
 - For server errors, the frontend shows the server's `message`.
