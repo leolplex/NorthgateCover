@@ -1,0 +1,189 @@
+openapi: 3.1.0
+info:
+  title: Northgate Cover Agents API — Quote (R01)
+  version: 0.1.0
+  description: >
+    Frontend–backend contract for R01 (Quote). Source of truth for the API contract check
+    (shift-left) and the backend contract tests. Error codes are listed in error-codes.md.
+    All amounts are euros with 2 decimals; all dates are ISO yyyy-MM-dd business dates in the
+    configured business time zone (Europe/Madrid by default).
+servers:
+  - url: /api
+paths:
+  /quote-options:
+    get:
+      operationId: getQuoteOptions
+      summary: Values and limits the quote form needs (business types, ranges, today's window).
+      description: >
+        Lets the frontend build the form without hard-coding rates or computing "today" in the
+        browser. Spec: FR-004, FR-005, FR-006.
+      responses:
+        "200":
+          description: Current quote options.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteOptions"
+              example:
+                today: "2026-12-05"
+                startDateMin: "2026-12-05"
+                startDateMax: "2027-02-03"
+                insuredValueMin: 10000.00
+                insuredValueMax: 2000000.00
+                businessTypes:
+                  - { code: OFFICE, name: Office, ratePerThousand: 1.20 }
+                  - { code: RETAIL_SHOP, name: Retail shop, ratePerThousand: 2.10 }
+                  - { code: RESTAURANT, name: Restaurant, ratePerThousand: 3.40 }
+                  - { code: WORKSHOP, name: Workshop, ratePerThousand: 4.50 }
+  /quotes:
+    post:
+      operationId: createQuote
+      summary: Create and price a quote.
+      description: >
+        Validates every field, reporting all violations at once. On success, saves the quote
+        and returns it priced by the rating rules. Spec: FR-001 to FR-012, US1, US2.
+        Reopening a quote by reference is not part of R01 (Clarifications Q4); R02 adds it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateQuoteRequest"
+            example:
+              businessName: Corner Books
+              businessType: RETAIL_SHOP
+              insuredValue: 200000.00
+              startDate: "2026-12-05"
+      responses:
+        "201":
+          description: Quote created and priced.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quote"
+              example:
+                reference: Q-000001
+                businessName: Corner Books
+                businessType: RETAIL_SHOP
+                insuredValue: 200000.00
+                startDate: "2026-12-05"
+                termEndDate: "2027-12-04"
+                breakdown:
+                  basePremium: 420.00
+                  largeValueLoading: 0.00
+                  minimumAdjustment: 0.00
+                  annualPremium: 420.00
+                createdOn: "2026-12-05"
+                validUntil: "2027-01-04"
+        "400":
+          description: >
+            Invalid input; nothing was saved. Every violation is listed with its field and code
+            (FR-011, US2-AS3).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://northgate.example/problems/validation
+                title: The request has invalid fields.
+                status: 400
+                detail: 2 fields are invalid.
+                errors:
+                  - code: BUSINESS_NAME_REQUIRED
+                    field: businessName
+                    message: Enter the business name.
+                  - code: INSURED_VALUE_OUT_OF_RANGE
+                    field: insuredValue
+                    message: The insured value must be between 10,000.00 and 2,000,000.00.
+        "500":
+          description: Unexpected server error. Generic body, no internal detail.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+components:
+  schemas:
+    BusinessTypeCode:
+      type: string
+      enum: [OFFICE, RETAIL_SHOP, RESTAURANT, WORKSHOP]
+    Money:
+      type: number
+      description: Euros with exactly 2 decimals in responses; at most 2 decimals accepted in requests.
+      multipleOf: 0.01
+    BusinessDate:
+      type: string
+      format: date
+      description: ISO yyyy-MM-dd business date in the configured business time zone.
+    BusinessTypeOption:
+      type: object
+      required: [code, name, ratePerThousand]
+      properties:
+        code: { $ref: "#/components/schemas/BusinessTypeCode" }
+        name: { type: string }
+        ratePerThousand: { type: number }
+    QuoteOptions:
+      type: object
+      required: [today, startDateMin, startDateMax, insuredValueMin, insuredValueMax, businessTypes]
+      properties:
+        today: { $ref: "#/components/schemas/BusinessDate" }
+        startDateMin: { $ref: "#/components/schemas/BusinessDate" }
+        startDateMax: { $ref: "#/components/schemas/BusinessDate" }
+        insuredValueMin: { $ref: "#/components/schemas/Money" }
+        insuredValueMax: { $ref: "#/components/schemas/Money" }
+        businessTypes:
+          type: array
+          items: { $ref: "#/components/schemas/BusinessTypeOption" }
+    CreateQuoteRequest:
+      type: object
+      description: >
+        All fields are nullable at the schema level, so a missing field is reported as a coded
+        validation error rather than a parse failure.
+      properties:
+        businessName: { type: [string, "null"] }
+        businessType: { type: [string, "null"], description: "One of BusinessTypeCode." }
+        insuredValue: { type: [number, "null"] }
+        startDate: { type: [string, "null"], format: date }
+    PremiumBreakdown:
+      type: object
+      description: >
+        Lines always sum to annualPremium (research R-04). The annual premium is rounded once,
+        half to even.
+      required: [basePremium, largeValueLoading, minimumAdjustment, annualPremium]
+      properties:
+        basePremium: { $ref: "#/components/schemas/Money" }
+        largeValueLoading: { $ref: "#/components/schemas/Money" }
+        minimumAdjustment: { $ref: "#/components/schemas/Money" }
+        annualPremium: { $ref: "#/components/schemas/Money" }
+    Quote:
+      type: object
+      required:
+        [reference, businessName, businessType, insuredValue, startDate, termEndDate, breakdown, createdOn, validUntil]
+      properties:
+        reference: { type: string, pattern: "^Q-[0-9]{6,}$" }
+        businessName: { type: string, minLength: 1, maxLength: 200 }
+        businessType: { $ref: "#/components/schemas/BusinessTypeCode" }
+        insuredValue: { $ref: "#/components/schemas/Money" }
+        startDate: { $ref: "#/components/schemas/BusinessDate" }
+        termEndDate: { $ref: "#/components/schemas/BusinessDate" }
+        breakdown: { $ref: "#/components/schemas/PremiumBreakdown" }
+        createdOn: { $ref: "#/components/schemas/BusinessDate" }
+        validUntil: { $ref: "#/components/schemas/BusinessDate" }
+    ProblemError:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, description: "Stable code from error-codes.md." }
+        field: { type: [string, "null"], description: "Request field the error belongs to, or null." }
+        message: { type: string, description: "Human-readable English message; the frontend may localise by code." }
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details with an errors extension (constitution Principle V).
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: array
+          items: { $ref: "#/components/schemas/ProblemError" }
