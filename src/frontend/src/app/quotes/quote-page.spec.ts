@@ -1,0 +1,101 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Observable, of, throwError } from 'rxjs';
+import { CreateQuoteRequest, Quote, QuoteOptions } from '../core/api/api-models';
+import { QuoteApi } from './quote-api';
+import { QuoteForm } from './quote-form';
+import { QuotePage } from './quote-page';
+
+const options: QuoteOptions = {
+  today: '2026-12-05',
+  startDateMin: '2026-12-05',
+  startDateMax: '2027-02-03',
+  insuredValueMin: 10000,
+  insuredValueMax: 2000000,
+  businessTypes: [{ code: 'RETAIL_SHOP', name: 'Retail shop', ratePerThousand: 2.1 }],
+};
+
+const request: CreateQuoteRequest = {
+  businessName: 'Corner Books',
+  businessType: 'RETAIL_SHOP',
+  insuredValue: 200000,
+  startDate: '2026-12-05',
+};
+
+const quote: Quote = {
+  reference: 'Q-000001',
+  businessName: 'Corner Books',
+  businessType: 'RETAIL_SHOP',
+  insuredValue: 200000,
+  startDate: '2026-12-05',
+  termEndDate: '2027-12-04',
+  breakdown: { basePremium: 420, largeValueLoading: 0, minimumAdjustment: 0, annualPremium: 420 },
+  createdOn: '2026-12-05',
+  validUntil: '2027-01-04',
+};
+
+class FakeQuoteApi {
+  getOptionsCalls = 0;
+  created: CreateQuoteRequest[] = [];
+  createResult: Observable<Quote> = of(quote);
+
+  getOptions(): Observable<QuoteOptions> {
+    this.getOptionsCalls++;
+    return of(options);
+  }
+
+  createQuote(body: CreateQuoteRequest): Observable<Quote> {
+    this.created.push(body);
+    return this.createResult;
+  }
+}
+
+describe('QuotePage', () => {
+  let fixture: ComponentFixture<QuotePage>;
+  let api: FakeQuoteApi;
+
+  beforeEach(async () => {
+    api = new FakeQuoteApi();
+    await TestBed.configureTestingModule({
+      imports: [QuotePage],
+      providers: [{ provide: QuoteApi, useValue: api }],
+    }).compileComponents();
+    fixture = TestBed.createComponent(QuotePage);
+    await fixture.whenStable();
+  });
+
+  function root(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  async function submit(): Promise<void> {
+    const form = fixture.debugElement.query(By.directive(QuoteForm)).componentInstance as QuoteForm;
+    form.submitted.emit(request);
+    await fixture.whenStable();
+  }
+
+  it('FR-004 FR-006 loads the quote options on start and shows the form', () => {
+    expect(api.getOptionsCalls).toBe(1);
+    expect(root().querySelector('app-quote-form')).not.toBeNull();
+  });
+
+  it('FR-001 US1-AS1 a submit creates the quote and shows the priced result', async () => {
+    await submit();
+
+    expect(api.created).toEqual([request]);
+    expect(root().querySelector('[data-testid="reference"]')?.textContent?.trim()).toBe('Q-000001');
+    expect(root().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('FR-011 a failed submit shows a generic alert and no result', async () => {
+    api.createResult = throwError(() => new HttpErrorResponse({ status: 400 }));
+
+    await submit();
+
+    expect(root().querySelector('[role="alert"]')?.textContent).toContain(
+      'The quote could not be created',
+    );
+    expect(root().querySelector('app-quote-result')).toBeNull();
+  });
+});
