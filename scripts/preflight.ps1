@@ -249,6 +249,7 @@ function Invoke-PrePush {
     Invoke-Check 'dotnet test' { Invoke-BackendTests }
     Invoke-Check 'ng test' { Invoke-FrontendTests }
     Invoke-Check 'acceptance coverage' { & (Join-Path $PSScriptRoot 'check-acceptance-coverage.ps1') }
+    Invoke-Check 'error catalog' { & (Join-Path $PSScriptRoot 'check-error-catalog.ps1') }
 }
 
 function Invoke-Ci {
