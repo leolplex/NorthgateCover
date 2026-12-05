@@ -49,11 +49,26 @@ public sealed class Quote
         DateOnly startDate,
         BusinessCalendar calendar)
     {
+        ArgumentNullException.ThrowIfNull(calendar);
+        return Create(businessName, businessType, insuredValue, startDate, calendar, calendar.Now);
+    }
+
+    /// <summary>
+    /// As above, created at <paramref name="createdAt"/>: the instant the request was validated
+    /// against, so the start-date window and the creation date share one business day (EC-008).
+    /// </summary>
+    public static Quote Create(
+        string businessName,
+        BusinessType businessType,
+        decimal insuredValue,
+        DateOnly startDate,
+        BusinessCalendar calendar,
+        DateTimeOffset createdAt)
+    {
         ArgumentNullException.ThrowIfNull(businessName);
         ArgumentNullException.ThrowIfNull(calendar);
 
         var breakdown = PremiumCalculator.Calculate(businessType, insuredValue);
-        var createdAt = calendar.Now;
         var createdOn = calendar.BusinessDateOf(createdAt);
 
         var quote = new Quote
@@ -88,6 +103,10 @@ public sealed class Quote
         if ((LargeValueLoading > 0) != (InsuredValue > PremiumCalculator.LargeValueThreshold))
         {
             throw new InvalidOperationException("Loading must apply exactly above the large-value threshold.");
+        }
+        if (!BusinessCalendar.StartDateWindowOn(CreatedOn).Contains(StartDate))
+        {
+            throw new InvalidOperationException("The start date must be in the window of the creation day.");
         }
     }
 }
