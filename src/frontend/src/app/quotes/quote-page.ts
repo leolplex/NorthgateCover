@@ -1,30 +1,43 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CreateQuoteRequest, Quote, QuoteOptions } from '../core/api/api-models';
+import { toFormErrors } from '../core/api/problem-details';
 import { QuoteApi } from './quote-api';
 import { QuoteForm } from './quote-form';
 import { QuoteResult } from './quote-result';
 
-/** Price a quote: load the options, submit the form, show the result (US1). */
+/**
+ * Price a quote: load the options, submit the form, show the result (US1). A rejected
+ * request shows each problem on its field and form-level problems above it (US2).
+ */
 @Component({
   selector: 'app-quote-page',
   imports: [QuoteForm, QuoteResult],
   template: `
     <h1>New quote</h1>
-    @if (options(); as quoteOptions) {
-      <app-quote-form [options]="quoteOptions" [busy]="busy()" (submitted)="create($event)" />
-    } @else if (!formError()) {
-      <p>Loading…</p>
+    @if (formErrors().length > 0) {
+      <div class="form-errors" role="alert">
+        @for (message of formErrors(); track $index) {
+          <p>{{ message }}</p>
+        }
+      </div>
     }
-    @if (formError(); as message) {
-      <div class="form-error" role="alert">{{ message }}</div>
+    @if (options(); as quoteOptions) {
+      <app-quote-form
+        [options]="quoteOptions"
+        [busy]="busy()"
+        [serverErrors]="fieldErrors()"
+        (submitted)="create($event)"
+      />
+    } @else if (formErrors().length === 0) {
+      <p>Loading…</p>
     }
     @if (quote(); as created) {
       <app-quote-result [quote]="created" />
     }
   `,
   styles: `
-    .form-error {
+    .form-errors {
       color: var(--mat-sys-error);
       margin: 1rem 0;
     }
@@ -37,7 +50,8 @@ export class QuotePage {
 
   protected readonly options = signal<QuoteOptions | null>(null);
   protected readonly quote = signal<Quote | null>(null);
-  protected readonly formError = signal<string | null>(null);
+  protected readonly fieldErrors = signal<Record<string, string>>({});
+  protected readonly formErrors = signal<string[]>([]);
   protected readonly busy = signal(false);
 
   constructor() {
@@ -46,13 +60,14 @@ export class QuotePage {
       .pipe(takeUntilDestroyed())
       .subscribe({
         next: (options) => this.options.set(options),
-        error: () => this.formError.set('The quote form could not be loaded. Try again later.'),
+        error: () => this.formErrors.set(['The quote form could not be loaded. Try again later.']),
       });
   }
 
   protected create(request: CreateQuoteRequest): void {
     this.busy.set(true);
-    this.formError.set(null);
+    this.fieldErrors.set({});
+    this.formErrors.set([]);
     this.quote.set(null);
     this.api
       .createQuote(request)
@@ -62,8 +77,10 @@ export class QuotePage {
           this.quote.set(quote);
           this.busy.set(false);
         },
-        error: () => {
-          this.formError.set('The quote could not be created. Check the values and try again.');
+        error: (error: unknown) => {
+          const { fieldErrors, formErrors } = toFormErrors(error);
+          this.fieldErrors.set(fieldErrors);
+          this.formErrors.set(formErrors);
           this.busy.set(false);
         },
       });
