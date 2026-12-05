@@ -1,25 +1,18 @@
 <!--
 Sync Impact Report
-- Version change: (unversioned template) → 1.0.0
-- Modified principles: none (initial adoption; all placeholders replaced)
+- Version change: 1.0.0 → 1.1.0 (MINOR: new principle added)
+- Modified principles: none renamed
 - Added principles:
-  - I. Specification First
-  - II. Small Incremental Changes (NON-NEGOTIABLE)
-  - III. Business Rules Proven by Tests
-  - IV. Traceable, Immutable Premium Movements
-  - V. One Error Contract
-- Added sections:
-  - Technology & Delivery Constraints
-  - Development Workflow & Quality Gates
-  - Governance
+  - VI. Shift Left
+- Modified sections:
+  - Development Workflow & Quality Gates: preflight agent gate before push/PR, encode-check
+    loop for recurring review feedback, review scoped to judgment
+  - Governance: preflight added to compliance checks
 - Removed sections: none
 - Templates requiring updates: none edited by this command; plan/spec/tasks templates read the
-  constitution at runtime. ⚠ Consider aligning speckit-implement commits with Principle II.
-- Deferred TODOs: none
-- Revision before ratification merged: Principle II expanded with the full pattern text
-  (generated kind, soft thresholds on size/files/subsystems, intermediate commits in
-  unsupervised loops, feature flags, rollback/bisect, human-owned policy). Version kept at
-  1.0.0 because 1.0.0 had not yet been merged.
+  constitution at runtime. ⚠ Consider aligning speckit-implement with Principles II and VI.
+- Deferred TODOs: none. Checks for src/backend and src/frontend are defined but inactive until
+  those subsystems exist; each activates with its tool config.
 -->
 
 # Northgate Cover Small Business Policies Constitution
@@ -99,6 +92,34 @@ before they are implemented.
 
 Rationale: NFR2 requires a single error format the frontend can rely on.
 
+### VI. Shift Left
+
+Every objective concern that a deterministic tool can detect (formatting, type errors, lint and
+naming rules, dependency policy, API schema mismatches, committed secrets, test regressions)
+MUST be enforced by a check at the earliest stage that can run it, as defined by the
+`shift-left` skill (`.claude/skills/shift-left/SKILL.md`, the single source of truth for
+stages, checks and block/warn policy):
+
+- Checks run while authoring and at `pre-commit`, `pre-push` and `ci`; CI runs the same
+  commands as the local stages.
+- Local checks MUST stay fast (pre-commit ≤ 10 s, pre-push ≤ 2 min) or move to a later stage;
+  a gate that feels like friction gets routed around.
+- A PR that fails a blocking check is rejected before any human or agent reviews it.
+- Repository guidance lives in machine-readable artifacts that agents read before authoring:
+  tool configs first, `CLAUDE.md` for rules no tool can enforce yet, the API contract in
+  `especificacion/`.
+- Review comments address judgment only: architectural trade-offs, ambiguous requirements,
+  operational risk and business intent.
+
+Humans own the policy: which check runs at which stage, what blocks versus warns, and the
+guidance artifacts. When the same mechanical review comment recurs, a human decides with
+`/encode-check` whether it becomes a deterministic check.
+
+Rationale: human attention and model reasoning are the scarcest resources in review, and
+feedback is cheapest while the author still has context. Shifting objective checks left keeps
+review focused on judgment, and it works best on the small, focused change sets that
+Principle II produces.
+
 ## Technology & Delivery Constraints
 
 - Frontend: Angular single-page application in `src/frontend/`. It MUST obtain all data and
@@ -128,8 +149,13 @@ Rationale: NFR2 requires a single error format the frontend can rely on.
   before review. Human review starts from the agent's shape report.
 - After any unsupervised agent loop, the resulting commits MUST be audited by the
   `increment-reviewer` agent before they are pushed for review.
+- Before pushing or opening a PR, the `preflight` agent (`.claude/agents/preflight.md`) MUST
+  report the branch clear for review; blocked branches are fixed before review is requested.
+- Reviewers comment on judgment only. A mechanical comment that recurs is handed to
+  `/encode-check` instead of being repeated.
 - Commit as you go: history is delivered as many small commits, never a single commit.
-- Gates for every increment: build passes, all tests pass, commit message carries its kind.
+- Gates for every increment: blocking `pre-commit` checks pass, build passes, all tests pass,
+  commit message carries its kind.
 
 ## Governance
 
@@ -140,9 +166,9 @@ committed as a `docs` increment.
 Versioning follows semantic versioning: MAJOR for removing or redefining a principle, MINOR
 for adding a principle or materially expanding guidance, PATCH for clarifications.
 
-Compliance: `/speckit-plan` checks the plan against these principles; `/speckit-analyze` and
-the `increment-reviewer` agent check the work. Any deviation MUST be justified in the plan's
+Compliance: `/speckit-plan` checks the plan against these principles; `/speckit-analyze`, the
+`increment-reviewer` agent and the `preflight` agent check the work. Any deviation MUST be justified in the plan's
 complexity tracking or the PR description. The skills and agents named here are the runtime
 guidance; when they and this document disagree, this document wins and the skill is updated.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.1.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
