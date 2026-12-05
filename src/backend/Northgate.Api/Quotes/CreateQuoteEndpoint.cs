@@ -27,14 +27,16 @@ public static class CreateQuoteEndpoint
         NorthgateDbContext db,
         CancellationToken cancellationToken)
     {
+        // One reading of the clock per request: validation and creation share one business day.
+        var now = calendar.Now;
         var validation = validator.Validate(new QuoteRequest(
-            request.BusinessName, request.BusinessType, request.InsuredValue, request.StartDate));
+            request.BusinessName, request.BusinessType, request.InsuredValue, request.StartDate), now);
         if (validation.Value is not { } valid)
         {
             return ProblemResults.Validation(validation.Errors);
         }
 
-        var quote = Quote.Create(valid.BusinessName, valid.BusinessType, valid.InsuredValue, valid.StartDate, calendar);
+        var quote = Quote.Create(valid.BusinessName, valid.BusinessType, valid.InsuredValue, valid.StartDate, calendar, now);
         db.Quotes.Add(quote);
         await db.SaveChangesAsync(cancellationToken);
 

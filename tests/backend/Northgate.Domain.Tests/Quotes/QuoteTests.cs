@@ -57,6 +57,30 @@ public class QuoteTests
         Assert.Equal(new DateOnly(2028, 1, 14), quote.TermEndDate);
     }
 
+    [Theory]
+    [Trait("Spec", "FR-006")]
+    [Trait("Spec", "EC-008")]
+    [InlineData("2026-12-05T23:59:59.999+01:00", "2026-12-05", true)]
+    [InlineData("2026-12-06T00:00:00+01:00", "2026-12-05", false)]
+    [InlineData("2026-12-05T10:00:00+01:00", "2027-02-03", true)]
+    [InlineData("2026-12-05T10:00:00+01:00", "2027-02-04", false)]
+    public void FR006_EC008_the_start_date_must_be_in_the_window_of_the_creation_day(string createdAt, string start, bool accepted)
+    {
+        var instant = DateTimeOffset.Parse(createdAt, System.Globalization.CultureInfo.InvariantCulture);
+        var startDate = DateOnly.Parse(start, System.Globalization.CultureInfo.InvariantCulture);
+
+        Quote Create() => Quote.Create("Corner Books", BusinessType.RetailShop, 200_000.00m, startDate, _calendar, instant);
+
+        if (accepted)
+        {
+            Assert.Equal(startDate, Create().StartDate);
+        }
+        else
+        {
+            Assert.Throws<InvalidOperationException>(Create);
+        }
+    }
+
     [Fact]
     [Trait("Spec", "FR-012")]
     [Trait("Spec", "EC-014")]
