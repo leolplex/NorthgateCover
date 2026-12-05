@@ -45,5 +45,9 @@ dotnet_naming_style.pascal_case.capitalization = pascal_case
 dotnet_naming_rule.constants_pascal.priority = 1
 dotnet_naming_rule.private_fields_underscore.priority = 2
 
+# Test names spell out spec IDs and behavior with underscores (FR004_unknown_type_is_rejected).
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
+
 [*.{csproj,props,targets,slnx}]
 indent_size = 2
