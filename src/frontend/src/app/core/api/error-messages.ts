@@ -1,0 +1,34 @@
+// Messages for the checks the form makes itself, before submitting. Copied from
+// especificacion/001-quote/contracts/error-codes.md; scripts/check-error-catalog.ps1 keeps them
+// identical. Errors returned by the server are shown with the server's own message.
+
+export type ClientErrorCode =
+  | 'BUSINESS_NAME_REQUIRED'
+  | 'BUSINESS_NAME_TOO_LONG'
+  | 'BUSINESS_TYPE_REQUIRED'
+  | 'INSURED_VALUE_REQUIRED'
+  | 'INSURED_VALUE_OUT_OF_RANGE'
+  | 'INSURED_VALUE_TOO_PRECISE'
+  | 'START_DATE_REQUIRED'
+  | 'START_DATE_OUT_OF_WINDOW';
+
+export const CLIENT_ERROR_MESSAGES: Readonly<Record<ClientErrorCode, string>> = {
+  BUSINESS_NAME_REQUIRED: 'Enter the business name.',
+  BUSINESS_NAME_TOO_LONG: 'The business name must be 200 characters or fewer.',
+  BUSINESS_TYPE_REQUIRED: 'Choose a business type.',
+  INSURED_VALUE_REQUIRED: 'Enter the insured value.',
+  INSURED_VALUE_OUT_OF_RANGE: 'The insured value must be between 10,000.00 and 2,000,000.00.',
+  INSURED_VALUE_TOO_PRECISE: 'The insured value can have at most 2 decimals.',
+  START_DATE_REQUIRED: 'Enter a valid start date.',
+  START_DATE_OUT_OF_WINDOW: 'The start date must be between {startDateMin} and {startDateMax}.',
+};
+
+/** The message for a client-side check, with {placeholders} filled from params. */
+export function clientErrorMessage(
+  code: ClientErrorCode,
+  params: Readonly<Record<string, string>> = {},
+): string {
+  return CLIENT_ERROR_MESSAGES[code].replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in params ? params[name] : match,
+  );
+}
