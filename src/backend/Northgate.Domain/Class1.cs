@@ -1,4 +1,4 @@
-﻿namespace Northgate.Domain;
+namespace Northgate.Domain;
 
 public class Class1
 {
