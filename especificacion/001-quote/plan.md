@@ -95,6 +95,14 @@ Northgate.slnx
 Directory.Build.props              # nullable, warnings as errors, analyzers (shift-left)
 .editorconfig
 CLAUDE.md                          # conventions the quality loop reads
+.config/dotnet-tools.json          # dotnet-ef local tool
+.githooks/                         # pre-commit, pre-push → scripts/preflight.ps1
+.github/workflows/ci.yml           # runs scripts/preflight.ps1 -Stage ci
+scripts/
+├── preflight.ps1                  # shift-left Policy commands per stage (PowerShell 5.1+ compatible)
+├── install-hooks.ps1              # git config core.hooksPath .githooks
+├── check-acceptance-coverage.ps1  # every spec ID has a test
+└── check-error-catalog.ps1        # error-codes.md == backend messages == frontend messages
 
 src/backend/
 ├── Northgate.Domain/              # pure: no ASP.NET / EF references
@@ -107,17 +115,22 @@ src/backend/
     ├── Errors/                    # Problem Details factory, exception handler
     └── Persistence/               # NorthgateDbContext, cents converter, migrations (+ trigger)
 
-src/frontend/                      # Angular 22 workspace
+src/frontend/                      # Angular 22 workspace; Angular 20+ file naming (no .component/.service suffix)
 └── src/app/
-    ├── core/api/                  # API models matching openapi.yaml, problem-details mapping
-    └── quotes/                    # quote-form, quote-result components, quote-api service (+ *.spec.ts)
+    ├── core/api/                  # api-models.ts, problem-details.ts, error-messages.ts (+ *.spec.ts)
+    └── quotes/                    # quote-api.ts, quote-form.*, quote-result.*, quote-page.* (+ *.spec.ts)
 
 tests/
 ├── scenarios/
 │   └── rating-reference-cases.json    # RC-01..RC-11 with IDs and expected cents
 └── backend/
-    ├── Northgate.Domain.Tests/        # rule, calendar and validator tests (RC-*, EC-*, FR-*)
-    └── Northgate.Api.Tests/           # acceptance (US1-AS*, US2-AS*), contract, immutability tests
+    ├── Northgate.Domain.Tests/        # Rating/, Calendar/, Quotes/: rule, calendar, validator tests
+    └── Northgate.Api.Tests/
+        ├── Infrastructure/            # NorthgateApiFactory, host tests
+        ├── Errors/                    # single error format tests
+        ├── Persistence/               # round-trip and immutability tests
+        ├── Quotes/                    # acceptance (US1-AS*, US2-AS*), options, reference cases
+        └── Contract/                  # generated OpenAPI vs contracts/openapi.yaml
 ```
 
 **Structure Decision**: a web application split along the brief's delivery layout:
@@ -130,23 +143,30 @@ tests/
 
 ## Delivery sequence (Principle II increments)
 
-Backend first, along the contract, then the frontend. Each line is one increment: one kind,
-green and committed. `/speckit-tasks` will expand this into tasks.
+Backend first, along the contract, then the frontend. Each item is one or more increments: one
+kind each, green, and committed. Tests written first land in the same `behavior` commit as the
+code they drive (constitution v1.4.0). [tasks.md](tasks.md) expands this.
 
-1. `generated`: backend solution and projects (`dotnet new`), then the Angular workspace
-   (`ng new`), as separate increments
-2. `docs` / tooling: `.editorconfig`, `Directory.Build.props`, ESLint and Prettier, `CLAUDE.md`.
-   This activates the shift-left checks.
-3. `test` → `behavior`: rating rules against `rating-reference-cases.json`
-4. `test` → `behavior`: business calendar, term end and validity (EC-007, 008, 009, 012, 013)
-5. `test` → `behavior`: quote request validator and error codes
-6. `deps` + `generated`: EF Core SQLite, initial migration with the immutability trigger
-7. `test` → `behavior`: `POST /api/quotes`, `GET /api/quote-options`, Problem Details; contract
-   test against `openapi.yaml`
-8. `test` → `behavior`: frontend API service and problem-details mapping
-9. `test` → `behavior`: quote form (limits from the API, field errors) and result view
-   (breakdown, reference, validity, term)
-10. `docs`: README sections for persistence choice, test locations and how to run
+1. `generated` and `deps`: the backend solution and projects (`dotnet new`), the Angular
+   workspace (`ng new`), Material, ESLint and Prettier, and the test packages, as separate
+   increments
+2. `build`: `.editorconfig`, `Directory.Build.props`, Prettier config, dev proxy and port,
+   `scripts/preflight.ps1`, git hooks and CI. `docs`: `CLAUDE.md`. This activates the
+   shift-left checks.
+3. `behavior` (tests first, same commit): rating rules against `rating-reference-cases.json`
+4. `behavior`: business calendar, term end and validity (EC-007, 008, 009, 012, 013)
+5. `behavior`: quote request validator and error codes, before any endpoint exists, so the API
+   never accepts invalid input
+6. `behavior`: API host and the Problem Details error format
+7. `behavior`: the `Quote` aggregate; `deps`: EF Core SQLite; `generated`: the initial
+   migration; `behavior`: the immutability trigger
+8. `behavior`: `GET /api/quote-options` and `POST /api/quotes`, validated from the first
+   commit; `test`: contract test against `openapi.yaml`
+9. `behavior`: frontend API service, form, result and page (US1)
+10. `test` + `behavior`: US2 validation matrix, then frontend field and form errors with a
+    single message map
+11. `build`: acceptance-coverage and error-catalog checks; `docs`: README sections for the
+    persistence choice, test locations and how to run
 
 ## Complexity Tracking
 
