@@ -3,6 +3,7 @@ import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatDatepickerInputHarness } from '@angular/material/datepicker/testing';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { CreateQuoteRequest, QuoteOptions } from '../core/api/api-models';
@@ -78,5 +79,102 @@ describe('QuoteForm', () => {
         startDate: '2026-12-05',
       },
     ]);
+  });
+
+  describe('field errors (US2)', () => {
+    async function errorsOf(label: string): Promise<string[]> {
+      const field = await loader.getHarness(MatFormFieldHarness.with({ floatingLabelText: label }));
+      return field.getTextErrors();
+    }
+
+    async function setInput(control: string, value: string): Promise<void> {
+      const input = await loader.getHarness(
+        MatInputHarness.with({ selector: `[formControlName="${control}"]` }),
+      );
+      await input.setValue(value);
+      await input.blur();
+    }
+
+    async function clickSubmit(): Promise<void> {
+      await (await loader.getHarness(MatButtonHarness.with({ text: 'Get quote' }))).click();
+    }
+
+    it('EC-010 FR-011 an empty submit shows every required field error and emits nothing', async () => {
+      await clickSubmit();
+
+      expect(await errorsOf('Business name')).toEqual(['Enter the business name.']);
+      expect(await errorsOf('Business type')).toEqual(['Choose a business type.']);
+      expect(await errorsOf('Insured value (€)')).toEqual(['Enter the insured value.']);
+      expect(await errorsOf('Start date')).toEqual(['Enter a valid start date.']);
+      expect(emitted).toEqual([]);
+    });
+
+    it('EC-010 a whitespace name is required and a 201-character name is too long', async () => {
+      await setInput('businessName', '   ');
+      expect(await errorsOf('Business name')).toEqual(['Enter the business name.']);
+
+      await setInput('businessName', 'a'.repeat(201));
+      expect(await errorsOf('Business name')).toEqual([
+        'The business name must be 200 characters or fewer.',
+      ]);
+    });
+
+    it('EC-001 EC-002 an insured value outside 10,000.00..2,000,000.00 shows the range', async () => {
+      const range = 'The insured value must be between 10,000.00 and 2,000,000.00.';
+
+      await setInput('insuredValue', '9999.99');
+      expect(await errorsOf('Insured value (€)')).toEqual([range]);
+
+      await setInput('insuredValue', '2000000.01');
+      expect(await errorsOf('Insured value (€)')).toEqual([range]);
+
+      await setInput('insuredValue', '10000');
+      expect(await errorsOf('Insured value (€)')).toEqual([]);
+    });
+
+    it('EC-003 more than 2 decimals is too precise', async () => {
+      await setInput('insuredValue', '150000.005');
+
+      expect(await errorsOf('Insured value (€)')).toEqual([
+        'The insured value can have at most 2 decimals.',
+      ]);
+    });
+
+    it('EC-007 a start date outside the window names the window', async () => {
+      const startDate = fixture.componentInstance.form.controls.startDate;
+      startDate.setValue(new Date(2026, 11, 4));
+      startDate.markAsTouched();
+      await fixture.whenStable();
+
+      expect(await errorsOf('Start date')).toEqual([
+        'The start date must be between 2026-12-05 and 2027-02-03.',
+      ]);
+
+      startDate.setValue(new Date(2027, 1, 4));
+      await fixture.whenStable();
+      expect(await errorsOf('Start date')).toEqual([
+        'The start date must be between 2026-12-05 and 2027-02-03.',
+      ]);
+    });
+
+    it('US2-AS1 US2-AS3 a server field error shows its server message on that field', async () => {
+      fixture.componentRef.setInput('serverErrors', {
+        businessName: 'Enter the business name.',
+        insuredValue: 'Server says: out of range.',
+      });
+      await fixture.whenStable();
+
+      expect(await errorsOf('Business name')).toEqual(['Enter the business name.']);
+      expect(await errorsOf('Insured value (€)')).toEqual(['Server says: out of range.']);
+    });
+
+    it('US2-AS1 a server error clears once the agent edits the field', async () => {
+      fixture.componentRef.setInput('serverErrors', { insuredValue: 'Server says: out of range.' });
+      await fixture.whenStable();
+
+      await setInput('insuredValue', '20000');
+
+      expect(await errorsOf('Insured value (€)')).toEqual([]);
+    });
   });
 });
