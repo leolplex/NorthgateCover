@@ -1,18 +1,19 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 1.1.0 (MINOR: new principle added)
+- Version change: 1.1.0 → 1.2.0 (MINOR: new principle added)
 - Modified principles: none renamed
 - Added principles:
-  - VI. Shift Left
+  - VII. Design for Verification
 - Modified sections:
-  - Development Workflow & Quality Gates: preflight agent gate before push/PR, encode-check
-    loop for recurring review feedback, review scoped to judgment
-  - Governance: preflight added to compliance checks
+  - Development Workflow & Quality Gates: acceptance tests written before implementation,
+    regressions replayed before fixing, verification-reviewer before behavior PR review
+  - Governance: verification-reviewer added to compliance checks
 - Removed sections: none
 - Templates requiring updates: none edited by this command; plan/spec/tasks templates read the
-  constitution at runtime. ⚠ Consider aligning speckit-implement with Principles II and VI.
-- Deferred TODOs: none. Checks for src/backend and src/frontend are defined but inactive until
-  those subsystems exist; each activates with its tool config.
+  constitution at runtime. ⚠ Consider aligning speckit-implement with Principles II, VI and
+  VII (test-first per acceptance scenario ID).
+- Deferred TODOs: none. Acceptance-coverage, determinism and flake checks are defined in the
+  shift-left policy but inactive until src/ and tests/ exist.
 -->
 
 # Northgate Cover Small Business Policies Constitution
@@ -120,6 +121,35 @@ feedback is cheapest while the author still has context. Shifting objective chec
 review focused on judgment, and it works best on the small, focused change sets that
 Principle II produces.
 
+### VII. Design for Verification
+
+Expected behavior MUST be explicit and executable before it is implemented, as defined by the
+`design-for-verification` skill (`.claude/skills/design-for-verification/SKILL.md`, the
+single source of truth for traceability IDs, verification artifacts and determinism rules):
+
+- Every acceptance criterion carries an ID (`FR-*`, `US*-AS*`, `EC-*`) and a measurable
+  expected outcome before implementation starts; its tests are written first and carry the ID.
+- Verification artifacts are part of the implementation: tests, scenario rows, contract tests
+  and contract updates land in the same increment as the code they verify.
+- Service expectations are contract tests and schema validation against the OpenAPI contract
+  in `especificacion/`, never implicit assumptions.
+- Representative datasets, boundaries and failure scenarios live in `tests/scenarios/`
+  alongside the code.
+- Every production or review defect is captured as a replayable failing test, tagged
+  `BUG-<ref>`, before it is fixed.
+- Tests are deterministic: "today" is injected, and tests own their data. A flaky test is a
+  blocking bug, quarantined for at most 2 working days.
+- An acceptance scenario is never weakened to make a test pass; a wrong spec is fixed first.
+
+Humans own the flake and quarantine policy and the acceptance criteria themselves. Review asks
+whether the implementation satisfies the defined expectations, and spends human judgment on
+assumptions, edge cases, failure modes and business outcomes.
+
+Rationale: AI generates implementation quickly while intent stays underspecified. Executable
+expectations remove ambiguity, give review agents evidence instead of inference, and scale
+where subjective review does not. Principle III defines the business rules this applies to
+first; this principle defines how all expected behavior is made verifiable.
+
 ## Technology & Delivery Constraints
 
 - Frontend: Angular single-page application in `src/frontend/`. It MUST obtain all data and
@@ -141,6 +171,13 @@ Principle II produces.
   per Principle II.
 - While implementing, agents MUST follow the `small-incremental-changes` skill: plan the
   increment sequence, build one increment at a time, verify green, commit.
+- Each task's acceptance criteria become failing tests before its implementation, per the
+  `design-for-verification` skill. Defects are captured with `/replay-regression` before they
+  are fixed.
+- Before human review of any behavior change, the `verification-reviewer` agent
+  (`.claude/agents/verification-reviewer.md`) maps spec IDs to tests. Unverified IDs are closed
+  before review, and human review starts from the agent's questions on assumptions and failure
+  modes.
 - When work exists as one large uncommitted diff, it MUST be split with `/split-change` before
   committing.
 - Before opening a PR or delivering a milestone, the branch MUST be audited by the
@@ -166,9 +203,9 @@ committed as a `docs` increment.
 Versioning follows semantic versioning: MAJOR for removing or redefining a principle, MINOR
 for adding a principle or materially expanding guidance, PATCH for clarifications.
 
-Compliance: `/speckit-plan` checks the plan against these principles; `/speckit-analyze`, the
-`increment-reviewer` agent and the `preflight` agent check the work. Any deviation MUST be justified in the plan's
-complexity tracking or the PR description. The skills and agents named here are the runtime
+Compliance: `/speckit-plan` checks the plan against these principles; `/speckit-analyze` and
+the `increment-reviewer`, `preflight` and `verification-reviewer` agents check the work. Any
+deviation MUST be justified in the plan's complexity tracking or the PR description. The skills and agents named here are the runtime
 guidance; when they and this document disagree, this document wins and the skill is updated.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.2.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05

@@ -37,6 +37,9 @@ Humans own this section: which check runs at which stage, and whether a failure 
 | frontend deps | vulnerable packages | `npm audit --audit-level=high` | ci | warn |
 | API contract | schema mismatch between backend and spec contract | compare the backend's generated OpenAPI with the contract in `especificacion/` | pre-push | block |
 | secrets | committed credentials | secret scanner on staged files | pre-commit | block |
+| acceptance coverage | spec IDs (`FR-*`, `US*-AS*`, `EC-*`) with no test carrying them | script comparing IDs in the feature spec with IDs in test names, tags and `tests/scenarios/` | pre-push | block |
+| test determinism | wall-clock reads, sleeps, unseeded randomness in tests | grep changed tests for `DateTime.Now`, `DateTime.UtcNow`, `new Date()`, `Thread.Sleep`, `setTimeout`, `Math.random` | pre-commit | block |
+| flake detection | tests that pass and fail on the same code | rerun changed test files 3 times | ci | block |
 | increment shape | mixed or oversized commits | `increment-reviewer` agent | pre-push | warn |
 
 ## Guidance artifacts
