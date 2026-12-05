@@ -15,6 +15,16 @@ public static class ExceptionHandling
 
     public static IApplicationBuilder UseNorthgateErrorHandling(this IApplicationBuilder app)
     {
+        // An unknown path or method ends with an empty 404 or 405; give it the error format too.
+        app.UseStatusCodePages(async statusContext =>
+        {
+            var http = statusContext.HttpContext;
+            if (ProblemResults.ForEmptyStatus(http.Response.StatusCode) is { } result)
+            {
+                await result.ExecuteAsync(http);
+            }
+        });
+
         return app.UseExceptionHandler(handler => handler.Run(async context =>
         {
             var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;

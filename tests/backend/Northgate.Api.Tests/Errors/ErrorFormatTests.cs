@@ -97,6 +97,25 @@ public sealed class ErrorFormatTests : IAsyncLifetime
         Assert.Equal("The request could not be read. Check the values and try again.", error.GetProperty("message").GetString());
     }
 
+    [Theory]
+    [Trait("Spec", "US2-AS4")]
+    [InlineData("GET", "/test/nowhere", 404, "NOT_FOUND", "The requested address does not exist.")]
+    [InlineData("DELETE", "/test/body", 405, "METHOD_NOT_ALLOWED", "This action is not supported at this address.")]
+    public async Task US2AS4_an_unknown_path_or_method_is_problem_details_too(string method, string path, int status, string code, string message)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(path, UriKind.Relative));
+
+        var response = await Client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(status, (int)response.StatusCode);
+        var problem = await ReadProblem(response);
+        Assert.Equal(status, problem.GetProperty("status").GetInt32());
+        var error = Assert.Single(problem.GetProperty("errors").EnumerateArray());
+        Assert.Equal(code, error.GetProperty("code").GetString());
+        Assert.Equal(JsonValueKind.Null, error.GetProperty("field").ValueKind);
+        Assert.Equal(message, error.GetProperty("message").GetString());
+    }
+
     [Fact]
     [Trait("Spec", "US2-AS4")]
     public async Task US2AS4_an_unexpected_exception_is_a_generic_500_without_internal_detail()
