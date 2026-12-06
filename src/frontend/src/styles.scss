@@ -19,7 +19,8 @@ html {
     )
   );
 
-  // The brand colours replace the generated ones; each pair keeps WCAG AA contrast (R-14).
+  // The brand colours replace the generated ones (R-14): text pairs keep 4.5:1 and the outline,
+  // the only edge of an empty field, keeps 3:1 against white (WCAG 1.4.11).
   @include mat.theme-overrides(
     (
       primary: #0b4f8a,
@@ -29,7 +30,7 @@ html {
       surface: #eef0f3,
       on-surface: #111827,
       on-surface-variant: #4b5563,
-      outline: #aeb5c0,
+      outline: #6b7280,
       outline-variant: #d5d9e0,
       error: #b3261e,
     )
