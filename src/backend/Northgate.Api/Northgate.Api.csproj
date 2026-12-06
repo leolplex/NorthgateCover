@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Northgate.Domain\Northgate.Domain.csproj" />
+    <ProjectReference Include="..\Modules\Quoting\Northgate.Quoting.Contracts\Northgate.Quoting.Contracts.csproj" />
+    <ProjectReference Include="..\Modules\Quoting\Northgate.Quoting.Infrastructure\Northgate.Quoting.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
