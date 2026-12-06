@@ -120,6 +120,33 @@ describe('QuoteResult, the quote document (R-14)', () => {
     expect(text(root, 'base-premium-working')).toBe('150,000.50 ÷ 1,000 × 1.20');
   });
 
+  it('FR-002 FR-004 RC-02 RC-03 the working follows the options, so no rate or rating parameter is hard-coded', async () => {
+    fixture.componentRef.setInput('options', {
+      ...options,
+      businessTypes: options.businessTypes.map((type) =>
+        type.code === 'OFFICE' ? { ...type, ratePerThousand: 3.75 } : type,
+      ),
+      rating: { largeValueThreshold: 750000, largeValueLoadingPercent: 15, minimumPremium: 200 },
+    });
+    // Made-up parameters: the amounts are only shown, the working must follow the options.
+    fixture.componentRef.setInput('quote', {
+      ...smallOffice,
+      breakdown: {
+        basePremium: 375,
+        largeValueLoading: 56.25,
+        minimumAdjustment: 10,
+        annualPremium: 441.25,
+      },
+    });
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(text(root, 'business-type')).toBe('Office · 3.75');
+    expect(text(root, 'base-premium-working')).toBe('100,000 ÷ 1,000 × 3.75');
+    expect(text(root, 'large-value-loading-working')).toBe('15% of base, value above €750,000.00');
+    expect(text(root, 'minimum-adjustment-working')).toBe('raised to the €200.00 minimum');
+  });
+
   it('FR-009 US1-AS4 shows the date the quote is valid until and how many days that is', async () => {
     expect(text(await render(restaurant), 'valid-until')).toBe('Valid until 04 Jan 2027 · 30 days');
   });
