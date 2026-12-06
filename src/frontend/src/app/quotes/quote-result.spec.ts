@@ -97,7 +97,7 @@ describe('QuoteResult, the quote document (R-14)', () => {
     expect(text(root, 'base-premium')).toBe('€2,040.00');
     expect(text(root, 'base-premium-working')).toBe('600,000 ÷ 1,000 × 3.40');
     expect(text(root, 'large-value-loading')).toBe('€204.00');
-    expect(text(root, 'large-value-loading-working')).toBe('10% above €500,000.00');
+    expect(text(root, 'large-value-loading-working')).toBe('10% of base, value above €500,000.00');
     expect(text(root, 'minimum-adjustment')).toBe('€0.00');
     expect(root.querySelector('[data-testid="minimum-adjustment-working"]')).toBeNull();
     expect(text(root, 'annual-premium')).toBe('€2,244.00');

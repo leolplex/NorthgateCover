@@ -65,7 +65,7 @@ export class QuoteResult {
         amount: formatEuro(breakdown.largeValueLoading),
         working:
           breakdown.largeValueLoading !== 0
-            ? `${rating.largeValueLoadingPercent}% above ${formatEuro(rating.largeValueThreshold)}`
+            ? `${rating.largeValueLoadingPercent}% of base, value above ${formatEuro(rating.largeValueThreshold)}`
             : null,
         muted: breakdown.largeValueLoading === 0,
       },
