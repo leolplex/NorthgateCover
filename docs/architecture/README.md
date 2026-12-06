@@ -16,5 +16,19 @@ used: its layout is experimental and draws labels on top of boxes and each other
 
 There is no deployment diagram: R01 defines no production hosting yet.
 
+## Target: modular monolith
+
+Where the system is heading: a modular monolith with two modules, **Quoting** and **Policy**
+(issue, endorsement, cancellation), each a vertical slice that can later become its own
+service. **Built** is solid, **planned** is light with a dashed border, and **draft \*** is grey
+with dashed borders and arrows: a direction only, with no spec or code yet.
+
+| Level | Diagram | Shows |
+|---|---|---|
+| 1 | [Target context](target-context.md) | The agent, the AI Assistant \* through MCP, and Northgate Cover |
+| 2 | [Target containers](target-containers.md) | Web app, one host (REST + MCP), database, Message Broker \*, Document Service \* |
+| 3 | [Inside the host](target-components-monolith.md) | Hosts → Quoting and Policy modules → building blocks; outbox relay \* |
+| — | [Issue a policy](target-dynamic-issue-policy.md) | R02 with a transactional outbox \* feeding the Document Service \* |
+
 Update a diagram in the same change that moves the thing it draws. The diagrams are generated
 with the `c4-architecture` skill (`.claude/skills/c4-architecture/`).
