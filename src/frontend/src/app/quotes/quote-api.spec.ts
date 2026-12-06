@@ -28,6 +28,7 @@ describe('QuoteApi', () => {
       insuredValueMax: 2000000,
       businessNameMaxLength: 200,
       businessTypes: [{ code: 'OFFICE', name: 'Office', ratePerThousand: 1.2 }],
+      rating: { largeValueThreshold: 500000, largeValueLoadingPercent: 10, minimumPremium: 150 },
     };
 
     const result = firstValueFrom(api.getOptions());

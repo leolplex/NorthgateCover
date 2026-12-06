@@ -22,6 +22,7 @@ const options: QuoteOptions = {
     { code: 'RESTAURANT', name: 'Restaurant', ratePerThousand: 3.4 },
     { code: 'WORKSHOP', name: 'Workshop', ratePerThousand: 4.5 },
   ],
+  rating: { largeValueThreshold: 500000, largeValueLoadingPercent: 10, minimumPremium: 150 },
 };
 
 describe('QuoteForm', () => {

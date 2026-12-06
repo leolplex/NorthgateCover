@@ -16,6 +16,7 @@ const options: QuoteOptions = {
   insuredValueMax: 2000000,
   businessNameMaxLength: 200,
   businessTypes: [{ code: 'RETAIL_SHOP', name: 'Retail shop', ratePerThousand: 2.1 }],
+  rating: { largeValueThreshold: 500000, largeValueLoadingPercent: 10, minimumPremium: 150 },
 };
 
 const request: CreateQuoteRequest = {
