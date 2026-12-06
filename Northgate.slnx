@@ -4,6 +4,16 @@
     <Project Path="src/backend/Northgate.Api/Northgate.Api.csproj" />
     <Project Path="src/backend/Northgate.Domain/Northgate.Domain.csproj" />
   </Folder>
+  <Folder Name="/src/backend/BuildingBlocks/">
+    <Project Path="src/backend/BuildingBlocks/Northgate.BuildingBlocks/Northgate.BuildingBlocks.csproj" />
+  </Folder>
+  <Folder Name="/src/backend/Modules/" />
+  <Folder Name="/src/backend/Modules/Quoting/">
+    <Project Path="src/backend/Modules/Quoting/Northgate.Quoting.Application/Northgate.Quoting.Application.csproj" />
+    <Project Path="src/backend/Modules/Quoting/Northgate.Quoting.Contracts/Northgate.Quoting.Contracts.csproj" />
+    <Project Path="src/backend/Modules/Quoting/Northgate.Quoting.Domain/Northgate.Quoting.Domain.csproj" />
+    <Project Path="src/backend/Modules/Quoting/Northgate.Quoting.Infrastructure/Northgate.Quoting.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/backend/">
     <Project Path="tests/backend/Northgate.Api.Tests/Northgate.Api.Tests.csproj" />
