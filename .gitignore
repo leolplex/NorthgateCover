@@ -1,0 +1,28 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+packages/
+TestResults/
+
+# SQLite databases created at run time
+*.db
+*.db-shm
+*.db-wal
+
+# Node / Angular
+node_modules/
+dist/
+coverage/
+.angular/
+*.log
+.env*
+
+# Editors and OS
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp

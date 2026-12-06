@@ -1,0 +1,7 @@
+# Text files are stored and checked out with LF, so prettier and dotnet format agree on
+# every OS (core.autocrlf would otherwise turn them into CRLF on Windows).
+* text=auto eol=lf
+
+*.ico binary
+*.png binary
+*.db binary

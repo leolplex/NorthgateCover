@@ -19,7 +19,7 @@ The rate table lives in one place in the domain (`RateTable`) and is exposed rea
 | Field | Type (domain) | Stored as | Rules | Spec |
 |-------|---------------|-----------|-------|------|
 | `Id` | int | INTEGER PK, autoincrement | identity | — |
-| `Reference` | string | not stored; derived as `Q-{Id:D6}` | unique by construction | FR-008 |
+| `Reference` | string | not stored; derived as `Q-{Id:D6}` | unique by construction; exists only once the quote is saved and has an `Id` | FR-008 |
 | `BusinessName` | string | TEXT NOT NULL | trimmed; 1–200 characters | FR-007, EC-010 |
 | `BusinessType` | BusinessType | TEXT NOT NULL (enum name) | one of the 4 values | FR-004, EC-011 |
 | `InsuredValue` | decimal | INTEGER cents NOT NULL | 10,000.00–2,000,000.00 inclusive; ≤ 2 decimals | FR-005, EC-001–003 |
@@ -32,6 +32,11 @@ The rate table lives in one place in the domain (`RateTable`) and is exposed rea
 | `CreatedAt` | DateTimeOffset | TEXT ISO-8601 UTC NOT NULL | instant from `TimeProvider` | FR-009 |
 | `CreatedOn` | DateOnly | TEXT NOT NULL | business date of `CreatedAt` in the business zone | FR-009, EC-008 |
 | `ValidUntil` | DateOnly | TEXT NOT NULL | `CreatedOn.AddDays(30)` | FR-009, EC-009 |
+
+**Creation**: `Quote.Create(businessName, businessType, insuredValue, startDate, BusinessCalendar)`
+takes the already validated values. The calendar supplies the current instant, "today",
+`TermEndDate` and `ValidUntil`, so the clock is passed in exactly once. `Id`, and with it
+`Reference`, are assigned when the quote is saved.
 
 **Invariants** (asserted on construction; the type exposes no setters):
 
