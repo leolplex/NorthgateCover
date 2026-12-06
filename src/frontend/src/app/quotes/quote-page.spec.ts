@@ -84,10 +84,20 @@ describe('QuotePage', () => {
     expect(root().querySelector('app-quote-form')).not.toBeNull();
   });
 
-  it('FR-006 EC-008 shows today from the options, not from the browser clock', () => {
-    expect(root().querySelector('[data-testid="today"]')?.textContent?.trim()).toBe(
-      'Today 05 Dec 2026',
-    );
+  it('FR-006 EC-008 shows today from the options, not from the browser clock', async () => {
+    // The browser says 15 Jun 2031; the page must still show the options' business day.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2031, 5, 15, 12, 0, 0));
+    try {
+      fixture = TestBed.createComponent(QuotePage);
+      await fixture.whenStable();
+
+      expect(root().querySelector('[data-testid="today"]')?.textContent?.trim()).toBe(
+        'Today 05 Dec 2026',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('FR-001 US1-AS1 a submit creates the quote and shows the priced result', async () => {
@@ -95,6 +105,30 @@ describe('QuotePage', () => {
 
     expect(api.created).toEqual([request]);
     expect(root().querySelector('[data-testid="reference"]')?.textContent?.trim()).toBe('Q-000001');
+    expect(root().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('FR-006 EC-008 reloads the options after each quote, so a page left open past midnight moves on', async () => {
+    api.optionsResult = of({ ...options, today: '2026-12-06', startDateMin: '2026-12-06' });
+
+    await submit();
+
+    expect(api.getOptionsCalls).toBe(2);
+    expect(root().querySelector('[data-testid="today"]')?.textContent?.trim()).toBe(
+      'Today 06 Dec 2026',
+    );
+    expect(root().querySelector('[data-testid="reference"]')?.textContent?.trim()).toBe('Q-000001');
+  });
+
+  it('FR-006 a failed refresh after a quote keeps the shown options and the quote, with no alert', async () => {
+    api.optionsResult = throwError(() => new HttpErrorResponse({ status: 0 }));
+
+    await submit();
+
+    expect(root().querySelector('[data-testid="today"]')?.textContent?.trim()).toBe(
+      'Today 05 Dec 2026',
+    );
+    expect(root().querySelector('[data-testid="reference"]')).not.toBeNull();
     expect(root().querySelector('[role="alert"]')).toBeNull();
   });
 
