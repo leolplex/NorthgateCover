@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -16,8 +17,12 @@ public static class ArchitectureRules
     public const string HostWithoutLogicName = "AR-4 host without logic";
     public const string ModuleIndependenceName = "AR-5 module independence";
 
-    /// <summary>Building-block types that carry business rules, as opposed to value types.</summary>
-    private static readonly string[] _ruleBearingBuildingBlocks = ["PremiumCalculator", "RateTable", "BusinessCalendar"];
+    /// <summary>
+    /// The only building-block types the host may use: the value types Quoting.Contracts exposes.
+    /// An allow-list, so a renamed or new building block is forbidden until it is listed here and
+    /// in contracts/architecture-rules.md.
+    /// </summary>
+    private static readonly string[] _contractValueTypes = ["BusinessType", "PremiumBreakdown"];
 
     /// <summary>Web, persistence and protocol frameworks (contracts/architecture-rules.md, Scope).</summary>
     private static readonly string[] _frameworks =
@@ -71,15 +76,20 @@ public static class ArchitectureRules
     }
 
     /// <summary>
-    /// AR-4: no host type depends on a module's domain or application types, or on a
-    /// rule-bearing building block. Contracts, the value types they expose (BusinessType,
-    /// PremiumBreakdown), registration entry points and frameworks are allowed.
+    /// AR-4: no host type depends on a module's domain or application types, or on any building
+    /// block other than the value types the contracts expose (BusinessType, PremiumBreakdown).
+    /// Contracts, registration entry points and frameworks are allowed. Because C# copies a
+    /// public const into its callers and leaves no dependency to see, a visible public const in
+    /// a building block or a module's domain or application is also a violation
+    /// ("Type.Field is a public const").
     /// </summary>
     public static IReadOnlyList<string> HostWithoutLogic(ArchitectureScope scope) =>
-        Violations(scope, (source, target, targetPlace) =>
-            source.Role == Role.Host
-            && (targetPlace.Role is Role.ModuleDomain or Role.ModuleApplication
-                || (targetPlace.Role == Role.BuildingBlocks && _ruleBearingBuildingBlocks.Contains(target.Name))));
+        [.. Violations(scope, (source, target, targetPlace) =>
+                source.Role == Role.Host
+                && (targetPlace.Role is Role.ModuleDomain or Role.ModuleApplication
+                    || (targetPlace.Role == Role.BuildingBlocks && !_contractValueTypes.Contains(target.Name))))
+            .Concat(PublicConstants(scope))
+            .Order(StringComparer.Ordinal)];
 
     /// <summary>AR-5: no module type depends on another module's types except its contracts.</summary>
     public static IReadOnlyList<string> ModuleIndependence(ArchitectureScope scope) =>
@@ -99,6 +109,16 @@ public static class ArchitectureRules
         using var context = (DbContext)Activator.CreateInstance(contextType, options)!;
         return [.. context.Model.GetEntityTypes()];
     }
+
+    private static IEnumerable<string> PublicConstants(ArchitectureScope scope) =>
+        scope.Types
+            .Where(type => type is { IsVisible: true, IsEnum: false }
+                && scope.PlaceOf(type).Role is Role.BuildingBlocks or Role.ModuleDomain or Role.ModuleApplication)
+            .SelectMany(type => type.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
+                // A const decimal compiles to a static readonly field marked [DecimalConstant],
+                // and callers inline it like any other const.
+                .Where(field => field.IsLiteral || field.IsDefined(typeof(System.Runtime.CompilerServices.DecimalConstantAttribute)))
+                .Select(field => $"{type.FullName}.{field.Name} is a public const"));
 
     private static bool IsRegistrationEntryPoint(TypeName target, Place place) =>
         place.Role == Role.ModuleInfrastructure && target.Name == $"{place.Module}ModuleRegistration";
