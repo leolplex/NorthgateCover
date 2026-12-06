@@ -1,4 +1,4 @@
-namespace Northgate.Domain.Quotes;
+namespace Northgate.Quoting.Contracts;
 
 /// <summary>A rule violation: stable code, request field (or null) and message.</summary>
 public sealed record QuoteError(string Code, string? Field, string Message);

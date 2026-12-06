@@ -2,6 +2,7 @@ using System.Globalization;
 using Northgate.BuildingBlocks.Calendar;
 using Northgate.BuildingBlocks.Money;
 using Northgate.BuildingBlocks.Rating;
+using Northgate.Quoting.Contracts;
 
 namespace Northgate.Domain.Quotes;
 
