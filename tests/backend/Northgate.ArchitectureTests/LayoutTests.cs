@@ -66,11 +66,16 @@ public sealed class LayoutTests
             .Select(type => type.Assembly)
             .SelectMany(assembly => assembly.GetReferencedAssemblies()
                 .Select(reference => reference.Name!)
-                .Where(name => !(name.StartsWith("System", StringComparison.Ordinal)
+                .Where(name => !((name.StartsWith("System", StringComparison.Ordinal) && !IsBclFramework(name))
                     || name is "netstandard" or "mscorlib"
                     || name.StartsWith("Northgate.", StringComparison.Ordinal)))
                 .Select(name => $"{assembly.GetName().Name} -> {name}"));
 
         Assert.Empty(offending);
     }
+
+    /// <summary>The BCL's persistence and protocol assemblies, as forbidden as EF Core or ASP.NET Core (AR-2).</summary>
+    private static bool IsBclFramework(string assembly) =>
+        assembly.StartsWith("System.Data", StringComparison.Ordinal)
+        || assembly is "System.Net.Http" or "System.Text.Json";
 }

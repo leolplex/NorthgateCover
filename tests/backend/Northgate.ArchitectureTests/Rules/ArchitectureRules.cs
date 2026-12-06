@@ -24,13 +24,19 @@ public static class ArchitectureRules
     /// </summary>
     private static readonly string[] _contractValueTypes = ["BusinessType", "PremiumBreakdown"];
 
-    /// <summary>Web, persistence and protocol frameworks (contracts/architecture-rules.md, Scope).</summary>
+    /// <summary>
+    /// Web, persistence and protocol frameworks (contracts/architecture-rules.md, Scope),
+    /// including the BCL's own: ADO.NET, HttpClient and System.Text.Json.
+    /// </summary>
     private static readonly string[] _frameworks =
     [
         "Microsoft.AspNetCore",
         "Microsoft.EntityFrameworkCore",
         "Microsoft.Extensions.Hosting",
         "ModelContextProtocol",
+        "System.Data",
+        "System.Net.Http",
+        "System.Text.Json",
     ];
 
     /// <summary>
