@@ -51,8 +51,25 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
         var decision = Domain.Policy.Issue(quote!, request.AgentName, now, calendar);
         var policy = decision.Policy
             ?? throw new InvalidOperationException("The issue rules passed, so the policy must be issued.");
-        await store.AddAsync(policy, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await store.AddAsync(policy, cancellationToken).ConfigureAwait(false);
+        }
+        catch (DuplicateQuoteException)
+        {
+            // Another request issued the quote between our check and our save; the unique index
+            // stopped this one (FR-004, research P-04). Answer as if the check had seen it.
+            return await LostRaceAsync(policy.QuoteReference, cancellationToken).ConfigureAwait(false);
+        }
         return IssuePolicyResult.Issued(ToIssued(policy));
+    }
+
+    private async Task<IssuePolicyResult> LostRaceAsync(string quoteReference, CancellationToken cancellationToken)
+    {
+        var winner = await store.FindByQuoteReferenceAsync(quoteReference, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"The unique index refused a second policy for {quoteReference}, so the first must exist.");
+        var number = winner.Number ?? throw new InvalidOperationException("A saved policy has a number.");
+        return IssuePolicyResult.Rejected(IssueFailure.AlreadyIssued, [IssueRules.QuoteAlreadyIssued(quoteReference, number)]);
     }
 
     private async Task<(IssuableQuote? Quote, PolicyError? Error, IssueFailure? Failure)> CheckQuoteAsync(

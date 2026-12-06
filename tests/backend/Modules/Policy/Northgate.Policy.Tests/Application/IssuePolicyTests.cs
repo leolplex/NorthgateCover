@@ -4,10 +4,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Northgate.BuildingBlocks.Rating;
+using Northgate.Policy.Application;
 using Northgate.Policy.Contracts;
 using Northgate.Policy.Infrastructure;
+using Northgate.Policy.Infrastructure.Persistence;
 using Northgate.Quoting.Contracts;
 using Northgate.Quoting.Infrastructure;
+using PolicyEntity = Northgate.Policy.Domain.Policy;
 
 namespace Northgate.Policy.Tests.Application;
 
@@ -28,7 +31,7 @@ public sealed class IssuePolicyTests : IAsyncDisposable
     {
     }
 
-    private IssuePolicyTests(TimeProvider clock)
+    private IssuePolicyTests(TimeProvider clock, Action<IServiceCollection>? replace = null)
     {
         Clock = clock;
         var connectionString = $"Data Source=issue-policy-{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
@@ -42,6 +45,7 @@ public sealed class IssuePolicyTests : IAsyncDisposable
         services.AddSingleton(clock);
         services.AddQuotingModule(configuration);
         services.AddPolicyModule(configuration);
+        replace?.Invoke(services);
         _provider = services.BuildServiceProvider();
         _provider.MigrateQuotingDatabase();
         _provider.MigratePolicyDatabase();
@@ -197,6 +201,56 @@ public sealed class IssuePolicyTests : IAsyncDisposable
             [new PolicyError("QUOTE_ALREADY_ISSUED", "quoteReference", "Quote Q-000001 has already been issued as policy P-000001.")],
             second.Errors);
         Assert.Equal(2, PolicyRows());
+    }
+
+    [Fact]
+    [Trait("Spec", "003:FR-004")]
+    [Trait("Spec", "003:US2-AS4")]
+    [Trait("Spec", "003:SC-002")]
+    public async Task A_request_that_loses_the_race_is_refused_naming_the_winners_policy()
+    {
+        // The loser's "already issued" check runs before the winner saves, so only the
+        // database's unique index stops it (research P-04).
+        var race = new LostRace();
+        await using var tests = new IssuePolicyTests(
+            new FakeTimeProvider(_created),
+            services => services.AddScoped<IPolicyStore>(provider =>
+                new LostRaceStore(new PolicyStore(provider.GetRequiredService<PolicyDbContext>()), race)));
+        await tests.CreateQuote();
+        await tests.Issue("Q-000001");
+        race.HideTheWinnerOnce = true;
+
+        var loser = await tests.Issue("Q-000001", "Luis");
+
+        Assert.False(race.HideTheWinnerOnce);
+        Assert.Equal(IssueFailure.AlreadyIssued, loser.Failure);
+        Assert.Null(loser.Policy);
+        Assert.Equal(
+            [new PolicyError("QUOTE_ALREADY_ISSUED", "quoteReference", "Quote Q-000001 has already been issued as policy P-000001.")],
+            loser.Errors);
+        Assert.Equal(2, tests.PolicyRows());
+    }
+
+    private sealed class LostRace
+    {
+        public bool HideTheWinnerOnce { get; set; }
+    }
+
+    /// <summary>The real store, except that one lookup misses the winner, as a racing request would.</summary>
+    private sealed class LostRaceStore(IPolicyStore inner, LostRace race) : IPolicyStore
+    {
+        public Task AddAsync(PolicyEntity policy, CancellationToken cancellationToken) =>
+            inner.AddAsync(policy, cancellationToken);
+
+        public Task<PolicyEntity?> FindByQuoteReferenceAsync(string quoteReference, CancellationToken cancellationToken)
+        {
+            if (race.HideTheWinnerOnce)
+            {
+                race.HideTheWinnerOnce = false;
+                return Task.FromResult<PolicyEntity?>(null);
+            }
+            return inner.FindByQuoteReferenceAsync(quoteReference, cancellationToken);
+        }
     }
 
     [Fact]
