@@ -22,6 +22,7 @@ const options: QuoteOptions = {
     { code: 'RESTAURANT', name: 'Restaurant', ratePerThousand: 3.4 },
     { code: 'WORKSHOP', name: 'Workshop', ratePerThousand: 4.5 },
   ],
+  rating: { largeValueThreshold: 500000, largeValueLoadingPercent: 10, minimumPremium: 150 },
 };
 
 describe('QuoteForm', () => {
@@ -37,6 +38,36 @@ describe('QuoteForm', () => {
     fixture.componentInstance.submitted.subscribe((request) => emitted.push(request));
     loader = TestbedHarnessEnvironment.loader(fixture);
     await fixture.whenStable();
+  });
+
+  describe('form bar layout (R-14)', () => {
+    function root(): HTMLElement {
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    it('SC-003 the form is a landmark named "Quote details"', () => {
+      const form = root().querySelector('form');
+
+      expect(form?.getAttribute('aria-label')).toBe('Quote details');
+    });
+
+    it('SC-003 fields come in the order name, type, value, date, then Get quote, also for the keyboard', () => {
+      const order = Array.from(
+        root().querySelectorAll<HTMLElement>('[formControlName], button[type="submit"]'),
+      ).map((el) => el.getAttribute('formControlName') ?? el.textContent?.trim());
+
+      expect(order).toEqual([
+        'businessName',
+        'businessType',
+        'insuredValue',
+        'startDate',
+        'Get quote',
+      ]);
+      // DOM order is the tab order only while no element forces its own position.
+      expect(
+        root().querySelector('[tabindex]:not([tabindex="0"]):not([tabindex="-1"])'),
+      ).toBeNull();
+    });
   });
 
   it('FR-004 lists the business types from the options', async () => {

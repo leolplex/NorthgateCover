@@ -1,9 +1,56 @@
+// The form bar (research R-14): one wrapping row of fields on a white card; one field per line
+// below 600 px. DOM order is the reading and keyboard order (SC-003).
 .quote-form {
-  display: grid;
-  gap: 0.5rem;
-  max-width: 28rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 1rem;
+  padding: 1.25rem 1.25rem 0.25rem;
+  background: #ffffff;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 10px;
 }
 
-button {
-  justify-self: start;
+.field-name {
+  flex: 2 1 13.75rem;
+}
+
+.field-type,
+.field-value {
+  flex: 1 1 10.5rem;
+}
+
+.field-date {
+  flex: 1 1 10rem;
+}
+
+.amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+// Level with the 56 px outlined fields, and at least 44 px tall to touch.
+.submit {
+  flex: 0 0 auto;
+  min-height: 44px;
+  margin-top: 6px;
+  padding-inline: 1.375rem;
+}
+
+@media (max-width: 600px) {
+  .quote-form {
+    padding-inline: 1rem;
+  }
+
+  .field-name,
+  .field-type,
+  .field-value,
+  .field-date,
+  .submit {
+    flex: 1 1 100%;
+  }
+
+  .submit {
+    margin: 0 0 1rem;
+  }
 }

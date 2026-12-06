@@ -16,6 +16,7 @@ const options: QuoteOptions = {
   insuredValueMax: 2000000,
   businessNameMaxLength: 200,
   businessTypes: [{ code: 'RETAIL_SHOP', name: 'Retail shop', ratePerThousand: 2.1 }],
+  rating: { largeValueThreshold: 500000, largeValueLoadingPercent: 10, minimumPremium: 150 },
 };
 
 const request: CreateQuoteRequest = {
@@ -81,6 +82,12 @@ describe('QuotePage', () => {
   it('FR-004 FR-006 loads the quote options on start and shows the form', () => {
     expect(api.getOptionsCalls).toBe(1);
     expect(root().querySelector('app-quote-form')).not.toBeNull();
+  });
+
+  it('FR-006 EC-008 shows today from the options, not from the browser clock', () => {
+    expect(root().querySelector('[data-testid="today"]')?.textContent?.trim()).toBe(
+      'Today 05 Dec 2026',
+    );
   });
 
   it('FR-001 US1-AS1 a submit creates the quote and shows the priced result', async () => {

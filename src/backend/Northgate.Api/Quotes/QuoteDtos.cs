@@ -6,6 +6,12 @@ namespace Northgate.Api.Quotes;
 /// <summary>A business type the form can offer (contracts/openapi.yaml BusinessTypeOption).</summary>
 public sealed record BusinessTypeOptionDto(BusinessType Code, string Name, decimal RatePerThousand);
 
+/// <summary>
+/// The rating parameters the quote document shows in each breakdown line's working
+/// (contracts/openapi.yaml RatingParameters, FR-002).
+/// </summary>
+public sealed record RatingParametersDto(decimal LargeValueThreshold, decimal LargeValueLoadingPercent, decimal MinimumPremium);
+
 /// <summary>Values and limits the quote form needs (contracts/openapi.yaml QuoteOptions).</summary>
 public sealed record QuoteOptionsDto(
     DateOnly Today,
@@ -14,7 +20,8 @@ public sealed record QuoteOptionsDto(
     decimal InsuredValueMin,
     decimal InsuredValueMax,
     int BusinessNameMaxLength,
-    IReadOnlyList<BusinessTypeOptionDto> BusinessTypes);
+    IReadOnlyList<BusinessTypeOptionDto> BusinessTypes,
+    RatingParametersDto Rating);
 
 /// <summary>
 /// Request body for POST /api/quotes. Every field is nullable so a missing value becomes a

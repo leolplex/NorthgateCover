@@ -5,8 +5,9 @@ using Northgate.Domain.Rating;
 namespace Northgate.Api.Quotes;
 
 /// <summary>
-/// GET /api/quote-options: lets the frontend build the form without hard-coding rates or
-/// computing "today" in the browser (FR-004, FR-005, FR-006).
+/// GET /api/quote-options: lets the frontend build the form and explain the premium without
+/// hard-coding rates, rating parameters or computing "today" in the browser (FR-002, FR-004,
+/// FR-005, FR-006).
 /// </summary>
 public static class QuoteOptionsEndpoint
 {
@@ -30,6 +31,10 @@ public static class QuoteOptionsEndpoint
             QuoteRequestValidator.InsuredValueMin,
             QuoteRequestValidator.InsuredValueMax,
             QuoteRequestValidator.BusinessNameMaxLength,
-            RateTable.All.Select(entry => new BusinessTypeOptionDto(entry.Type, entry.Name, entry.RatePerThousand)).ToArray());
+            RateTable.All.Select(entry => new BusinessTypeOptionDto(entry.Type, entry.Name, entry.RatePerThousand)).ToArray(),
+            new RatingParametersDto(
+                PremiumCalculator.LargeValueThreshold,
+                PremiumCalculator.LargeValueLoadingPercent,
+                PremiumCalculator.MinimumPremium));
     }
 }

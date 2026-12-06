@@ -10,12 +10,16 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('FR-001 renders the Northgate Cover shell with a router outlet', async () => {
+  it('FR-001 US1 renders a banner with Northgate Cover and the Quotes section, and the page in main', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
 
-    expect(root.querySelector('.brand')?.textContent).toContain('Northgate Cover');
-    expect(root.querySelector('router-outlet')).not.toBeNull();
+    // A header outside main, article, aside, nav and section is the page's banner landmark.
+    const banner = root.querySelector('header');
+    expect(banner?.closest('main, article, aside, nav, section')).toBeNull();
+    expect(banner?.textContent).toContain('Northgate Cover');
+    expect(banner?.textContent).toContain('Quotes');
+    expect(root.querySelector('main router-outlet')).not.toBeNull();
   });
 });

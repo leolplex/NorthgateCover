@@ -1,15 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { Quote } from '../core/api/api-models';
-import { formatEuro } from '../core/money';
+import { Quote, QuoteOptions } from '../core/api/api-models';
+import { daysBetween, displayBusinessDate } from '../core/business-date';
+import { formatEuro, formatRate, formatWorkingNumber } from '../core/money';
 
 interface BreakdownLine {
   testId: string;
   label: string;
   amount: string;
-  total: boolean;
+  /** How the line was worked out, or null when there is nothing to explain (a zero line). */
+  working: string | null;
+  muted: boolean;
 }
 
-/** A priced quote: reference, breakdown that adds up, term and validity (US1). */
+/**
+ * A priced quote laid out as a document (US1, research R-14): reference and issue date, what
+ * was insured, a breakdown that adds up with each line's working, validity and term. Rates
+ * and rating parameters come from the options, never from the browser (plan: Constraints).
+ */
 @Component({
   selector: 'app-quote-result',
   templateUrl: './quote-result.html',
@@ -18,33 +25,59 @@ interface BreakdownLine {
 })
 export class QuoteResult {
   readonly quote = input.required<Quote>();
+  readonly options = input.required<QuoteOptions>();
+
+  protected readonly display = displayBusinessDate;
+  protected readonly euro = formatEuro;
+
+  private readonly businessType = computed(() =>
+    this.options().businessTypes.find((type) => type.code === this.quote().businessType),
+  );
+
+  /** "Restaurant · 3.40", or the code alone if the options no longer list the type. */
+  protected readonly typeAndRate = computed(() => {
+    const type = this.businessType();
+    return type ? `${type.name} · ${formatRate(type.ratePerThousand)}` : this.quote().businessType;
+  });
+
+  protected readonly validityDays = computed(() =>
+    daysBetween(this.quote().createdOn, this.quote().validUntil),
+  );
 
   protected readonly lines = computed<BreakdownLine[]>(() => {
-    const b = this.quote().breakdown;
+    const quote = this.quote();
+    const { breakdown } = quote;
+    const { rating } = this.options();
+    const type = this.businessType();
     return [
       {
         testId: 'base-premium',
         label: 'Base premium',
-        amount: formatEuro(b.basePremium),
-        total: false,
+        amount: formatEuro(breakdown.basePremium),
+        working: type
+          ? `${formatWorkingNumber(quote.insuredValue)} ÷ 1,000 × ${formatRate(type.ratePerThousand)}`
+          : null,
+        muted: false,
       },
       {
         testId: 'large-value-loading',
         label: 'Large-value loading',
-        amount: formatEuro(b.largeValueLoading),
-        total: false,
+        amount: formatEuro(breakdown.largeValueLoading),
+        working:
+          breakdown.largeValueLoading !== 0
+            ? `${rating.largeValueLoadingPercent}% above ${formatEuro(rating.largeValueThreshold)}`
+            : null,
+        muted: breakdown.largeValueLoading === 0,
       },
       {
         testId: 'minimum-adjustment',
-        label: 'Minimum premium adjustment',
-        amount: formatEuro(b.minimumAdjustment),
-        total: false,
-      },
-      {
-        testId: 'annual-premium',
-        label: 'Annual premium',
-        amount: formatEuro(b.annualPremium),
-        total: true,
+        label: 'Minimum adjustment',
+        amount: formatEuro(breakdown.minimumAdjustment),
+        working:
+          breakdown.minimumAdjustment !== 0
+            ? `raised to the ${formatEuro(rating.minimumPremium)} minimum`
+            : null,
+        muted: breakdown.minimumAdjustment === 0,
       },
     ];
   });

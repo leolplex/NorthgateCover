@@ -15,8 +15,9 @@ paths:
       operationId: getQuoteOptions
       summary: Values and limits the quote form needs (business types, ranges, today's window).
       description: >
-        Lets the frontend build the form without hard-coding rates or computing "today" in the
-        browser. Spec: FR-004, FR-005, FR-006.
+        Lets the frontend build the form and explain the premium without hard-coding rates or
+        rating parameters, or computing "today" in the browser. Spec: FR-002, FR-004, FR-005,
+        FR-006.
       responses:
         "200":
           description: Current quote options.
@@ -36,6 +37,10 @@ paths:
                   - { code: RETAIL_SHOP, name: Retail shop, ratePerThousand: 2.10 }
                   - { code: RESTAURANT, name: Restaurant, ratePerThousand: 3.40 }
                   - { code: WORKSHOP, name: Workshop, ratePerThousand: 4.50 }
+                rating:
+                  largeValueThreshold: 500000.00
+                  largeValueLoadingPercent: 10
+                  minimumPremium: 150.00
   /quotes:
     post:
       operationId: createQuote
@@ -124,7 +129,7 @@ components:
         ratePerThousand: { type: number }
     QuoteOptions:
       type: object
-      required: [today, startDateMin, startDateMax, insuredValueMin, insuredValueMax, businessNameMaxLength, businessTypes]
+      required: [today, startDateMin, startDateMax, insuredValueMin, insuredValueMax, businessNameMaxLength, businessTypes, rating]
       properties:
         today: { $ref: "#/components/schemas/BusinessDate" }
         startDateMin: { $ref: "#/components/schemas/BusinessDate" }
@@ -138,6 +143,24 @@ components:
         businessTypes:
           type: array
           items: { $ref: "#/components/schemas/BusinessTypeOption" }
+        rating: { $ref: "#/components/schemas/RatingParameters" }
+    RatingParameters:
+      type: object
+      description: >
+        The rating rules' parameters, so the quote can show each breakdown line's working
+        without hard-coding them (FR-002, research R-14).
+      required: [largeValueThreshold, largeValueLoadingPercent, minimumPremium]
+      properties:
+        largeValueThreshold:
+          $ref: "#/components/schemas/Money"
+          description: The loading applies to insured values strictly above this amount (RC-02).
+        largeValueLoadingPercent:
+          type: number
+          description: The large-value loading as a percentage of the base premium (RC-02).
+          example: 10
+        minimumPremium:
+          $ref: "#/components/schemas/Money"
+          description: The annual premium is never below this amount (RC-03).
     CreateQuoteRequest:
       type: object
       description: >
