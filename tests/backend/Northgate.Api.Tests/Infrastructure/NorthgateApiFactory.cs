@@ -28,6 +28,9 @@ public class NorthgateApiFactory : WebApplicationFactory<Program>
 
     public FakeTimeProvider Clock { get; } = new(DefaultNow);
 
+    /// <summary>The open database connection the host uses, for plain-SQL checks.</summary>
+    public SqliteConnection Connection => _connection;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
