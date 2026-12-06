@@ -3,8 +3,8 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Northgate.Domain.Calendar;
-using Northgate.Domain.Rating;
+using Northgate.BuildingBlocks.Calendar;
+using Northgate.BuildingBlocks.Rating;
 
 namespace Northgate.Api.Tests.Infrastructure;
 

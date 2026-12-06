@@ -6,8 +6,8 @@
   error-codes.md is the single source of every error message. This check parses its table and
   compares it with:
   - the backend: QuoteErrorCode.cs (code consts plus the nested Messages class) and
-    Errors/ProblemResults.cs (code consts plus <Name>Message consts). Every catalog code must
-    exist there with the same message.
+    ProblemResults.cs (code consts plus <Name>Message consts), each found by file name under
+    src/backend. Every catalog code must exist there with the same message.
   - the frontend: error-messages.ts (CLIENT_ERROR_MESSAGES). It holds only the codes the form
     checks itself and the client-only codes; each must be in the catalog with the same message.
   Client-only codes (HTTP column an em dash) are raised by the frontend when no server response
@@ -25,6 +25,14 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 
 function Read-RepoFile([string]$relative) {
     return [System.IO.File]::ReadAllText((Join-Path $repoRoot $relative))
+}
+
+# Backend files are found by name, so moving them between projects does not break the check.
+function Find-BackendFile([string]$name) {
+    $found = @(Get-ChildItem -Path (Join-Path $repoRoot 'src/backend') -Filter $name -Recurse -File |
+            Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' })
+    if ($found.Count -ne 1) { throw "Expected exactly one $name under src/backend, found $($found.Count)" }
+    return [System.IO.File]::ReadAllText($found[0].FullName)
 }
 
 # Catalog: | `CODE` | field | http | when | message | spec |
@@ -52,14 +60,14 @@ function Get-Consts([string]$text) {
 }
 
 $backend = @{}
-$quoteCodes = Read-RepoFile 'src/backend/Northgate.Domain/Quotes/QuoteErrorCode.cs'
+$quoteCodes = Find-BackendFile 'QuoteErrorCode.cs'
 $split = $quoteCodes.IndexOf('class Messages')
 $codeConsts = Get-Consts $quoteCodes.Substring(0, $split)
 $messageConsts = Get-Consts $quoteCodes.Substring($split)
 foreach ($name in $codeConsts.Keys) {
     if ($messageConsts.ContainsKey($name)) { $backend[$codeConsts[$name]] = $messageConsts[$name] }
 }
-$problemConsts = Get-Consts (Read-RepoFile 'src/backend/Northgate.Api/Errors/ProblemResults.cs')
+$problemConsts = Get-Consts (Find-BackendFile 'ProblemResults.cs')
 foreach ($name in $problemConsts.Keys) {
     if ($problemConsts[$name] -cmatch '^[A-Z][A-Z_]+$' -and $problemConsts.ContainsKey("${name}Message")) {
         $backend[$problemConsts[$name]] = $problemConsts["${name}Message"]

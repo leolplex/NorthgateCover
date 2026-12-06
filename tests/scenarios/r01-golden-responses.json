@@ -1,0 +1,324 @@
+{
+  "description": "R01 responses recorded before the 002 restructure: status, content type, Location and the body verbatim. Each case on a fresh host (references from Q-000001), today 2026-12-05 Europe/Madrid. Written only on R01 code.",
+  "spec": [
+    "002:FR-001",
+    "002:FR-002",
+    "002:FR-003",
+    "002:US1-AS2",
+    "002:US1-AS3",
+    "002:US1-AS4",
+    "002:SC-002"
+  ],
+  "cases": [
+    {
+      "id": "quote-options",
+      "method": "GET",
+      "path": "/api/quote-options",
+      "requestBody": null,
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "body": "{\"today\":\"2026-12-05\",\"startDateMin\":\"2026-12-05\",\"startDateMax\":\"2027-02-03\",\"insuredValueMin\":10000.00,\"insuredValueMax\":2000000.00,\"businessNameMaxLength\":200,\"businessTypes\":[{\"code\":\"OFFICE\",\"name\":\"Office\",\"ratePerThousand\":1.20},{\"code\":\"RETAIL_SHOP\",\"name\":\"Retail shop\",\"ratePerThousand\":2.10},{\"code\":\"RESTAURANT\",\"name\":\"Restaurant\",\"ratePerThousand\":3.40},{\"code\":\"WORKSHOP\",\"name\":\"Workshop\",\"ratePerThousand\":4.50}],\"rating\":{\"largeValueThreshold\":500000.00,\"largeValueLoadingPercent\":10.00,\"minimumPremium\":150.00}}"
+    },
+    {
+      "id": "RC-01",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":200000.00,\"startDate\":\"2027-01-15\"}",
+      "status": 201,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "body": "{\"reference\":\"Q-000001\",\"businessName\":\"Corner Books\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":200000.00,\"startDate\":\"2027-01-15\",\"termEndDate\":\"2028-01-14\",\"breakdown\":{\"basePremium\":420.00,\"largeValueLoading\":0.00,\"minimumAdjustment\":0.00,\"annualPremium\":420.00},\"createdOn\":\"2026-12-05\",\"validUntil\":\"2027-01-04\"}"
+    },
+    {
+      "id": "RC-02",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"RESTAURANT\",\"insuredValue\":600000.00,\"startDate\":\"2027-01-15\"}",
+      "status": 201,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "body": "{\"reference\":\"Q-000001\",\"businessName\":\"Corner Books\",\"businessType\":\"RESTAURANT\",\"insuredValue\":600000.00,\"startDate\":\"2027-01-15\",\"termEndDate\":\"2028-01-14\",\"breakdown\":{\"basePremium\":2040.00,\"largeValueLoading\":204.00,\"minimumAdjustment\":0.00,\"annualPremium\":2244.00},\"createdOn\":\"2026-12-05\",\"validUntil\":\"2027-01-04\"}"
+    },
+    {
+      "id": "RC-03",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"OFFICE\",\"insuredValue\":100000.00,\"startDate\":\"2027-01-15\"}",
+      "status": 201,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "body": "{\"reference\":\"Q-000001\",\"businessName\":\"Corner Books\",\"businessType\":\"OFFICE\",\"insuredValue\":100000.00,\"startDate\":\"2027-01-15\",\"termEndDate\":\"2028-01-14\",\"breakdown\":{\"basePremium\":120.00,\"largeValueLoading\":0.00,\"minimumAdjustment\":30.00,\"annualPremium\":150.00},\"createdOn\":\"2026-12-05\",\"validUntil\":\"2027-01-04\"}"
+    },
+    {
+      "id": "RC-04",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"OFFICE\",\"insuredValue\":125000.00,\"startDate\":\"2027-01-15\"}",
+      "status": 201,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "body": "{\"reference\":\"Q-000001\",\"businessName\":\"Corner Books\",\"businessType\":\"OFFICE\",\"insuredValue\":125000.00,\"startDate\":\"2027-01-15\",\"termEndDate\":\"2028-01-14\",\"breakdown\":{\"basePremium\":150.00,\"largeValueLoading\":0.00,\"minimumAdjustment\":0.00,\"annualPremium\":150.00},\"createdOn\":\"2026-12-05\",\"validUntil\":\"2027-01-04\"}"
+    },
+    {
+      "id": "RC-05",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"WORKSHOP\",\"insuredValue\":500000.00,\"startDate\":\"2027-01-15\"}",
+      "status": 201,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "body": "{\"reference\":\"Q-000001\",\"businessName\":\"Corner Books\",\"businessType\":\"WORKSHOP\",\"insuredValue\":500000.00,\"startDate\":\"2027-01-15\",\"termEndDate\":\"2028-01-14\",\"breakdown\":{\"basePremium\":2250.00,\"largeValueLoading\":0.00,\"minimumAdjustment\":0.00,\"annualPremium\":2250.00},\"createdOn\":\"2026-12-05\",\"validUntil\":\"2027-01-04\"}"
+    },
+    {
+      "id": "RC-06",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"WORKSHOP\",\"insuredValue\":500000.01,\"startDate\":\"2027-01-15\"}",
+      "status": 201,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "body": "{\"reference\":\"Q-000001\",\"businessName\":\"Corner Books\",\"businessType\":\"WORKSHOP\",\"insuredValue\":500000.01,\"startDate\":\"2027-01-15\",\"termEndDate\":\"2028-01-14\",\"breakdown\":{\"basePremium\":2250.00,\"largeValueLoading\":225.00,\"minimumAdjustment\":0.00,\"annualPremium\":2475.00},\"createdOn\":\"2026-12-05\",\"validUntil\":\"2027-01-04\"}"
+    },
+    {
+      "id": "RC-07",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"WORKSHOP\",\"insuredValue\":2000000.00,\"startDate\":\"2027-01-15\"}",
+      "status": 201,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "body": "{\"reference\":\"Q-000001\",\"businessName\":\"Corner Books\",\"businessType\":\"WORKSHOP\",\"insuredValue\":2000000.00,\"startDate\":\"2027-01-15\",\"termEndDate\":\"2028-01-14\",\"breakdown\":{\"basePremium\":9000.00,\"largeValueLoading\":900.00,\"minimumAdjustment\":0.00,\"annualPremium\":9900.00},\"createdOn\":\"2026-12-05\",\"validUntil\":\"2027-01-04\"}"
+    },
+    {
+      "id": "RC-08",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"WORKSHOP\",\"insuredValue\":10000.00,\"startDate\":\"2027-01-15\"}",
+      "status": 201,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "body": "{\"reference\":\"Q-000001\",\"businessName\":\"Corner Books\",\"businessType\":\"WORKSHOP\",\"insuredValue\":10000.00,\"startDate\":\"2027-01-15\",\"termEndDate\":\"2028-01-14\",\"breakdown\":{\"basePremium\":45.00,\"largeValueLoading\":0.00,\"minimumAdjustment\":105.00,\"annualPremium\":150.00},\"createdOn\":\"2026-12-05\",\"validUntil\":\"2027-01-04\"}"
+    },
+    {
+      "id": "RC-09",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"RESTAURANT\",\"insuredValue\":123456.78,\"startDate\":\"2027-01-15\"}",
+      "status": 201,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "body": "{\"reference\":\"Q-000001\",\"businessName\":\"Corner Books\",\"businessType\":\"RESTAURANT\",\"insuredValue\":123456.78,\"startDate\":\"2027-01-15\",\"termEndDate\":\"2028-01-14\",\"breakdown\":{\"basePremium\":419.75,\"largeValueLoading\":0.00,\"minimumAdjustment\":0.00,\"annualPremium\":419.75},\"createdOn\":\"2026-12-05\",\"validUntil\":\"2027-01-04\"}"
+    },
+    {
+      "id": "RC-10",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"OFFICE\",\"insuredValue\":200412.50,\"startDate\":\"2027-01-15\"}",
+      "status": 201,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "body": "{\"reference\":\"Q-000001\",\"businessName\":\"Corner Books\",\"businessType\":\"OFFICE\",\"insuredValue\":200412.50,\"startDate\":\"2027-01-15\",\"termEndDate\":\"2028-01-14\",\"breakdown\":{\"basePremium\":240.50,\"largeValueLoading\":0.00,\"minimumAdjustment\":0.00,\"annualPremium\":240.50},\"createdOn\":\"2026-12-05\",\"validUntil\":\"2027-01-04\"}"
+    },
+    {
+      "id": "RC-11",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"OFFICE\",\"insuredValue\":125037.50,\"startDate\":\"2027-01-15\"}",
+      "status": 201,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "body": "{\"reference\":\"Q-000001\",\"businessName\":\"Corner Books\",\"businessType\":\"OFFICE\",\"insuredValue\":125037.50,\"startDate\":\"2027-01-15\",\"termEndDate\":\"2028-01-14\",\"breakdown\":{\"basePremium\":150.04,\"largeValueLoading\":0.00,\"minimumAdjustment\":0.00,\"annualPremium\":150.04},\"createdOn\":\"2026-12-05\",\"validUntil\":\"2027-01-04\"}"
+    },
+    {
+      "id": "001:US2-AS1 value 9999.99",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":9999.99,\"startDate\":\"2026-12-05\"}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/validation\",\"title\":\"The request has invalid fields.\",\"status\":400,\"detail\":\"1 field is invalid.\",\"errors\":[{\"code\":\"INSURED_VALUE_OUT_OF_RANGE\",\"field\":\"insuredValue\",\"message\":\"The insured value must be between 10,000.00 and 2,000,000.00.\"}]}"
+    },
+    {
+      "id": "001:US2-AS2 start yesterday",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":200000.00,\"startDate\":\"2026-12-04\"}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/validation\",\"title\":\"The request has invalid fields.\",\"status\":400,\"detail\":\"1 field is invalid.\",\"errors\":[{\"code\":\"START_DATE_OUT_OF_WINDOW\",\"field\":\"startDate\",\"message\":\"The start date must be between 2026-12-05 and 2027-02-03.\"}]}"
+    },
+    {
+      "id": "001:US2-AS3 empty name and 3000000",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":3000000.00,\"startDate\":\"2026-12-05\"}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/validation\",\"title\":\"The request has invalid fields.\",\"status\":400,\"detail\":\"2 fields are invalid.\",\"errors\":[{\"code\":\"BUSINESS_NAME_REQUIRED\",\"field\":\"businessName\",\"message\":\"Enter the business name.\"},{\"code\":\"INSURED_VALUE_OUT_OF_RANGE\",\"field\":\"insuredValue\",\"message\":\"The insured value must be between 10,000.00 and 2,000,000.00.\"}]}"
+    },
+    {
+      "id": "001:US2-AS4 every field null",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":null,\"businessType\":null,\"insuredValue\":null,\"startDate\":null}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/validation\",\"title\":\"The request has invalid fields.\",\"status\":400,\"detail\":\"4 fields are invalid.\",\"errors\":[{\"code\":\"BUSINESS_NAME_REQUIRED\",\"field\":\"businessName\",\"message\":\"Enter the business name.\"},{\"code\":\"BUSINESS_TYPE_REQUIRED\",\"field\":\"businessType\",\"message\":\"Choose a business type.\"},{\"code\":\"INSURED_VALUE_REQUIRED\",\"field\":\"insuredValue\",\"message\":\"Enter the insured value.\"},{\"code\":\"START_DATE_REQUIRED\",\"field\":\"startDate\",\"message\":\"Enter a valid start date.\"}]}"
+    },
+    {
+      "id": "001:EC-002 above the maximum",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":2000000.01,\"startDate\":\"2026-12-05\"}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/validation\",\"title\":\"The request has invalid fields.\",\"status\":400,\"detail\":\"1 field is invalid.\",\"errors\":[{\"code\":\"INSURED_VALUE_OUT_OF_RANGE\",\"field\":\"insuredValue\",\"message\":\"The insured value must be between 10,000.00 and 2,000,000.00.\"}]}"
+    },
+    {
+      "id": "001:EC-003 more than 2 decimals",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":150000.005,\"startDate\":\"2026-12-05\"}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/validation\",\"title\":\"The request has invalid fields.\",\"status\":400,\"detail\":\"1 field is invalid.\",\"errors\":[{\"code\":\"INSURED_VALUE_TOO_PRECISE\",\"field\":\"insuredValue\",\"message\":\"The insured value can have at most 2 decimals.\"}]}"
+    },
+    {
+      "id": "001:EC-003 zero",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":0,\"startDate\":\"2026-12-05\"}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/validation\",\"title\":\"The request has invalid fields.\",\"status\":400,\"detail\":\"1 field is invalid.\",\"errors\":[{\"code\":\"INSURED_VALUE_OUT_OF_RANGE\",\"field\":\"insuredValue\",\"message\":\"The insured value must be between 10,000.00 and 2,000,000.00.\"}]}"
+    },
+    {
+      "id": "001:EC-003 negative",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":-5000,\"startDate\":\"2026-12-05\"}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/validation\",\"title\":\"The request has invalid fields.\",\"status\":400,\"detail\":\"1 field is invalid.\",\"errors\":[{\"code\":\"INSURED_VALUE_OUT_OF_RANGE\",\"field\":\"insuredValue\",\"message\":\"The insured value must be between 10,000.00 and 2,000,000.00.\"}]}"
+    },
+    {
+      "id": "001:EC-010 whitespace name",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"   \",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":200000.00,\"startDate\":\"2026-12-05\"}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/validation\",\"title\":\"The request has invalid fields.\",\"status\":400,\"detail\":\"1 field is invalid.\",\"errors\":[{\"code\":\"BUSINESS_NAME_REQUIRED\",\"field\":\"businessName\",\"message\":\"Enter the business name.\"}]}"
+    },
+    {
+      "id": "001:EC-010 201 characters",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":200000.00,\"startDate\":\"2026-12-05\"}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/validation\",\"title\":\"The request has invalid fields.\",\"status\":400,\"detail\":\"1 field is invalid.\",\"errors\":[{\"code\":\"BUSINESS_NAME_TOO_LONG\",\"field\":\"businessName\",\"message\":\"The business name must be 200 characters or fewer.\"}]}"
+    },
+    {
+      "id": "001:EC-011 unknown type",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"WAREHOUSE\",\"insuredValue\":200000.00,\"startDate\":\"2026-12-05\"}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/validation\",\"title\":\"The request has invalid fields.\",\"status\":400,\"detail\":\"1 field is invalid.\",\"errors\":[{\"code\":\"BUSINESS_TYPE_UNKNOWN\",\"field\":\"businessType\",\"message\":\"Choose one of the listed business types.\"}]}"
+    },
+    {
+      "id": "001:EC-007 today plus 61",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"Corner Books\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":200000.00,\"startDate\":\"2027-02-04\"}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/validation\",\"title\":\"The request has invalid fields.\",\"status\":400,\"detail\":\"1 field is invalid.\",\"errors\":[{\"code\":\"START_DATE_OUT_OF_WINDOW\",\"field\":\"startDate\",\"message\":\"The start date must be between 2026-12-05 and 2027-02-03.\"}]}"
+    },
+    {
+      "id": "001:EC-015 text value",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":\"abc\",\"startDate\":\"2026-12-05\"}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/malformed\",\"title\":\"The request could not be read.\",\"status\":400,\"detail\":null,\"errors\":[{\"code\":\"REQUEST_MALFORMED\",\"field\":null,\"message\":\"The request could not be read. Check the values and try again.\"}]}"
+    },
+    {
+      "id": "001:EC-015 number as text",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":\"\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":\"200000.00\",\"startDate\":\"2026-12-05\"}",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/malformed\",\"title\":\"The request could not be read.\",\"status\":400,\"detail\":null,\"errors\":[{\"code\":\"REQUEST_MALFORMED\",\"field\":null,\"message\":\"The request could not be read. Check the values and try again.\"}]}"
+    },
+    {
+      "id": "malformed JSON body",
+      "method": "POST",
+      "path": "/api/quotes",
+      "requestBody": "{\"businessName\":",
+      "status": 400,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/malformed\",\"title\":\"The request could not be read.\",\"status\":400,\"detail\":null,\"errors\":[{\"code\":\"REQUEST_MALFORMED\",\"field\":null,\"message\":\"The request could not be read. Check the values and try again.\"}]}"
+    },
+    {
+      "id": "unknown route",
+      "method": "GET",
+      "path": "/api/nope",
+      "requestBody": null,
+      "status": 404,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/not-found\",\"title\":\"Not found.\",\"status\":404,\"detail\":null,\"errors\":[{\"code\":\"NOT_FOUND\",\"field\":null,\"message\":\"The requested address does not exist.\"}]}"
+    },
+    {
+      "id": "method not allowed",
+      "method": "DELETE",
+      "path": "/api/quotes",
+      "requestBody": null,
+      "status": 405,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/method-not-allowed\",\"title\":\"Method not allowed.\",\"status\":405,\"detail\":null,\"errors\":[{\"code\":\"METHOD_NOT_ALLOWED\",\"field\":null,\"message\":\"This action is not supported at this address.\"}]}"
+    },
+    {
+      "id": "OpenAPI document",
+      "method": "GET",
+      "path": "/openapi/v1.json",
+      "requestBody": null,
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "body": "{\n  \"openapi\": \"3.1.1\",\n  \"info\": {\n    \"title\": \"Northgate.Api | v1\",\n    \"version\": \"1.0.0\"\n  },\n  \"servers\": [\n    {\n      \"url\": \"http://localhost/\"\n    }\n  ],\n  \"paths\": {\n    \"/api/quote-options\": {\n      \"get\": {\n        \"tags\": [\n          \"QuoteOptionsEndpoint\"\n        ],\n        \"operationId\": \"getQuoteOptions\",\n        \"responses\": {\n          \"200\": {\n            \"description\": \"OK\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/QuoteOptionsDto\"\n                }\n              }\n            }\n          }\n        }\n      }\n    },\n    \"/api/quotes\": {\n      \"post\": {\n        \"tags\": [\n          \"CreateQuoteEndpoint\"\n        ],\n        \"operationId\": \"createQuote\",\n        \"requestBody\": {\n          \"content\": {\n            \"application/json\": {\n              \"schema\": {\n                \"$ref\": \"#/components/schemas/CreateQuoteRequestDto\"\n              }\n            }\n          },\n          \"required\": true\n        },\n        \"responses\": {\n          \"201\": {\n            \"description\": \"Created\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/QuoteDto\"\n                }\n              }\n            }\n          },\n          \"400\": {\n            \"description\": \"Bad Request\",\n            \"content\": {\n              \"application/problem+json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/ProblemBody\"\n                }\n              }\n            }\n          },\n          \"500\": {\n            \"description\": \"Internal Server Error\",\n            \"content\": {\n              \"application/problem+json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/ProblemBody\"\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  },\n  \"components\": {\n    \"schemas\": {\n      \"BusinessType\": {\n        \"enum\": [\n          \"OFFICE\",\n          \"RETAIL_SHOP\",\n          \"RESTAURANT\",\n          \"WORKSHOP\"\n        ]\n      },\n      \"BusinessTypeOptionDto\": {\n        \"required\": [\n          \"code\",\n          \"name\",\n          \"ratePerThousand\"\n        ],\n        \"type\": \"object\",\n        \"properties\": {\n          \"code\": {\n            \"$ref\": \"#/components/schemas/BusinessType\"\n          },\n          \"name\": {\n            \"type\": \"string\"\n          },\n          \"ratePerThousand\": {\n            \"type\": \"number\",\n            \"format\": \"double\"\n          }\n        }\n      },\n      \"CreateQuoteRequestDto\": {\n        \"required\": [\n          \"businessName\",\n          \"businessType\",\n          \"insuredValue\",\n          \"startDate\"\n        ],\n        \"type\": \"object\",\n        \"properties\": {\n          \"businessName\": {\n            \"type\": [\n              \"null\",\n              \"string\"\n            ]\n          },\n          \"businessType\": {\n            \"type\": [\n              \"null\",\n              \"string\"\n            ]\n          },\n          \"insuredValue\": {\n            \"type\": [\n              \"null\",\n              \"number\"\n            ],\n            \"format\": \"double\"\n          },\n          \"startDate\": {\n            \"type\": [\n              \"null\",\n              \"string\"\n            ]\n          }\n        }\n      },\n      \"PremiumBreakdownDto\": {\n        \"required\": [\n          \"basePremium\",\n          \"largeValueLoading\",\n          \"minimumAdjustment\",\n          \"annualPremium\"\n        ],\n        \"type\": \"object\",\n        \"properties\": {\n          \"basePremium\": {\n            \"type\": \"number\",\n            \"format\": \"double\"\n          },\n          \"largeValueLoading\": {\n            \"type\": \"number\",\n            \"format\": \"double\"\n          },\n          \"minimumAdjustment\": {\n            \"type\": \"number\",\n            \"format\": \"double\"\n          },\n          \"annualPremium\": {\n            \"type\": \"number\",\n            \"format\": \"double\"\n          }\n        }\n      },\n      \"ProblemBody\": {\n        \"required\": [\n          \"type\",\n          \"title\",\n          \"status\",\n          \"detail\",\n          \"errors\"\n        ],\n        \"type\": \"object\",\n        \"properties\": {\n          \"type\": {\n            \"type\": \"string\"\n          },\n          \"title\": {\n            \"type\": \"string\"\n          },\n          \"status\": {\n            \"type\": \"integer\",\n            \"format\": \"int32\"\n          },\n          \"detail\": {\n            \"type\": [\n              \"null\",\n              \"string\"\n            ]\n          },\n          \"errors\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"$ref\": \"#/components/schemas/ProblemError\"\n            }\n          }\n        }\n      },\n      \"ProblemError\": {\n        \"required\": [\n          \"code\",\n          \"field\",\n          \"message\"\n        ],\n        \"type\": \"object\",\n        \"properties\": {\n          \"code\": {\n            \"type\": \"string\"\n          },\n          \"field\": {\n            \"type\": [\n              \"null\",\n              \"string\"\n            ]\n          },\n          \"message\": {\n            \"type\": \"string\"\n          }\n        }\n      },\n      \"QuoteDto\": {\n        \"required\": [\n          \"reference\",\n          \"businessName\",\n          \"businessType\",\n          \"insuredValue\",\n          \"startDate\",\n          \"termEndDate\",\n          \"breakdown\",\n          \"createdOn\",\n          \"validUntil\"\n        ],\n        \"type\": \"object\",\n        \"properties\": {\n          \"reference\": {\n            \"type\": \"string\"\n          },\n          \"businessName\": {\n            \"type\": \"string\"\n          },\n          \"businessType\": {\n            \"$ref\": \"#/components/schemas/BusinessType\"\n          },\n          \"insuredValue\": {\n            \"type\": \"number\",\n            \"format\": \"double\"\n          },\n          \"startDate\": {\n            \"type\": \"string\",\n            \"format\": \"date\"\n          },\n          \"termEndDate\": {\n            \"type\": \"string\",\n            \"format\": \"date\"\n          },\n          \"breakdown\": {\n            \"$ref\": \"#/components/schemas/PremiumBreakdownDto\"\n          },\n          \"createdOn\": {\n            \"type\": \"string\",\n            \"format\": \"date\"\n          },\n          \"validUntil\": {\n            \"type\": \"string\",\n            \"format\": \"date\"\n          }\n        }\n      },\n      \"QuoteOptionsDto\": {\n        \"required\": [\n          \"today\",\n          \"startDateMin\",\n          \"startDateMax\",\n          \"insuredValueMin\",\n          \"insuredValueMax\",\n          \"businessNameMaxLength\",\n          \"businessTypes\",\n          \"rating\"\n        ],\n        \"type\": \"object\",\n        \"properties\": {\n          \"today\": {\n            \"type\": \"string\",\n            \"format\": \"date\"\n          },\n          \"startDateMin\": {\n            \"type\": \"string\",\n            \"format\": \"date\"\n          },\n          \"startDateMax\": {\n            \"type\": \"string\",\n            \"format\": \"date\"\n          },\n          \"insuredValueMin\": {\n            \"type\": \"number\",\n            \"format\": \"double\"\n          },\n          \"insuredValueMax\": {\n            \"type\": \"number\",\n            \"format\": \"double\"\n          },\n          \"businessNameMaxLength\": {\n            \"type\": \"integer\",\n            \"format\": \"int32\"\n          },\n          \"businessTypes\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"$ref\": \"#/components/schemas/BusinessTypeOptionDto\"\n            }\n          },\n          \"rating\": {\n            \"$ref\": \"#/components/schemas/RatingParametersDto\"\n          }\n        }\n      },\n      \"RatingParametersDto\": {\n        \"required\": [\n          \"largeValueThreshold\",\n          \"largeValueLoadingPercent\",\n          \"minimumPremium\"\n        ],\n        \"type\": \"object\",\n        \"properties\": {\n          \"largeValueThreshold\": {\n            \"type\": \"number\",\n            \"format\": \"double\"\n          },\n          \"largeValueLoadingPercent\": {\n            \"type\": \"number\",\n            \"format\": \"double\"\n          },\n          \"minimumPremium\": {\n            \"type\": \"number\",\n            \"format\": \"double\"\n          }\n        }\n      }\n    }\n  },\n  \"tags\": [\n    {\n      \"name\": \"QuoteOptionsEndpoint\"\n    },\n    {\n      \"name\": \"CreateQuoteEndpoint\"\n    }\n  ]\n}"
+    },
+    {
+      "id": "unexpected exception",
+      "method": "GET",
+      "path": "/test/throw",
+      "requestBody": null,
+      "status": 500,
+      "contentType": "application/problem+json",
+      "location": null,
+      "body": "{\"type\":\"https://northgate.example/problems/internal\",\"title\":\"Unexpected error.\",\"status\":500,\"detail\":null,\"errors\":[{\"code\":\"INTERNAL_ERROR\",\"field\":null,\"message\":\"Something went wrong. Try again later.\"}]}"
+    }
+  ]
+}

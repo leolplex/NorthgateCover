@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Northgate.Api.Errors;
-using Northgate.Domain.Quotes;
+using Northgate.Quoting.Contracts;
 
 namespace Northgate.Api.Tests.Errors;
 

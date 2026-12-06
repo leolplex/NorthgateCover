@@ -1,18 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Northgate.Api.Errors;
 using Northgate.Api.Infrastructure;
-using Northgate.Api.Persistence;
 using Northgate.Api.Quotes;
-using Northgate.Domain.Calendar;
-using Northgate.Domain.Quotes;
+using Northgate.Quoting.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Business clock: every "now" goes through TimeProvider and the business calendar (R-07).
-builder.Services.Configure<BusinessCalendarOptions>(builder.Configuration.GetSection("BusinessCalendar"));
+// Business clock: the host picks the clock; every "now" goes through TimeProvider and the
+// Quoting module's business calendar (R-07).
 var fixedNow = builder.Configuration.GetValue<DateTimeOffset?>("BusinessCalendar:FixedNow");
 if (builder.Environment.IsDevelopment() && fixedNow is not null)
 {
@@ -22,14 +18,9 @@ else
 {
     builder.Services.AddSingleton(TimeProvider.System);
 }
-builder.Services.AddSingleton(sp => new BusinessCalendar(
-    sp.GetRequiredService<TimeProvider>(),
-    sp.GetRequiredService<IOptions<BusinessCalendarOptions>>().Value));
-builder.Services.AddSingleton<QuoteRequestValidator>();
 
-// SQLite through EF Core, money as integer cents (research R-05).
-builder.Services.AddDbContext<NorthgateDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Northgate")));
+// The Quoting module: business calendar, validation, use cases and its SQLite tables.
+builder.Services.AddQuotingModule(builder.Configuration);
 
 builder.Services.AddNorthgateErrorHandling();
 builder.Services.AddOpenApi();
@@ -45,10 +36,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 var app = builder.Build();
 
 // Apply migrations (including the Quotes_NoUpdate trigger) before serving requests.
-using (var scope = app.Services.CreateScope())
-{
-    scope.ServiceProvider.GetRequiredService<NorthgateDbContext>().Database.Migrate();
-}
+app.Services.MigrateQuotingDatabase();
 
 app.UseNorthgateErrorHandling();
 app.MapOpenApi();

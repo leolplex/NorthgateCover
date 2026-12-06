@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
-using Northgate.Api.Persistence;
+using Northgate.Quoting.Infrastructure.Persistence;
 
 namespace Northgate.Api.Tests.Infrastructure;
 
@@ -19,14 +19,32 @@ public class NorthgateApiFactory : WebApplicationFactory<Program>
 {
     public static readonly DateTimeOffset DefaultNow = new(2026, 12, 5, 10, 0, 0, TimeSpan.FromHours(1));
 
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly SqliteConnection _connection;
+    private readonly bool _ownsConnection;
 
     public NorthgateApiFactory()
     {
+        _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
+        _ownsConnection = true;
     }
 
+    private NorthgateApiFactory(SqliteConnection connection)
+    {
+        _connection = connection;
+    }
+
+    /// <summary>
+    /// Hosts an existing open database, such as one built as R01 left it. The caller owns the
+    /// connection and disposes it after this factory. (A static method, because an xUnit
+    /// fixture may have only one public constructor.)
+    /// </summary>
+    public static NorthgateApiFactory OnExistingDatabase(SqliteConnection connection) => new(connection);
+
     public FakeTimeProvider Clock { get; } = new(DefaultNow);
+
+    /// <summary>The open database connection the host uses, for plain-SQL checks.</summary>
+    public SqliteConnection Connection => _connection;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -36,15 +54,15 @@ public class NorthgateApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
 
-            services.RemoveAll<DbContextOptions<NorthgateDbContext>>();
-            services.RemoveAll<IDbContextOptionsConfiguration<NorthgateDbContext>>();
-            services.AddDbContext<NorthgateDbContext>(options => options.UseSqlite(_connection));
+            services.RemoveAll<DbContextOptions<QuotingDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<QuotingDbContext>>();
+            services.AddDbContext<QuotingDbContext>(options => options.UseSqlite(_connection));
         });
     }
 
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing) { _connection.Dispose(); }
+        if (disposing && _ownsConnection) { _connection.Dispose(); }
     }
 }
