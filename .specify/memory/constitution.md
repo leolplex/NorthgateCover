@@ -1,17 +1,24 @@
 <!--
 Sync Impact Report
-- Version change: 1.3.0 → 1.4.0 (MINOR: materially expanded guidance)
-- Modified principles:
-  - II. Small Incremental Changes: added the `build` kind (build, CI and tooling configuration),
-    and stated that test-first tests land in the same commit as the behavior they drive, so every
-    commit stays green
-- Added sections: none
+- Version change: 1.4.0 → 1.5.0 (MINOR: new principle added)
+- Modified principles: none
+- Added sections:
+  - IX. Modular Monolith: modules are vertical slices (Contracts, Application, Domain,
+    Infrastructure); each owns its tables; access only through `*.Contracts`; hosts (REST, MCP)
+    hold no logic; Domain references only pure building blocks; integration events through
+    Contracts (outbox once it exists); rules enforced by architecture tests; transition clause
+    for the R01 code
+- Modified sections:
+  - Technology & Delivery Constraints: backend line references Principle IX
 - Removed sections: none
-- Source: /speckit-analyze on 001-quote found tooling tasks with no valid kind (C1) and
-  test-first commits that would not compile (C2).
-- Templates requiring updates: none edited by this command. The small-incremental-changes skill,
-  split-change and increment-reviewer were updated alongside, as the single source of kinds.
-- Deferred TODOs: none.
+- Source: architecture session, docs/architecture/target-*.md (Quoting + Policy modules,
+  vertical slices).
+- Templates requiring updates: none edited by this command. plan-template.md's Constitution
+  Check reads the principles at runtime.
+- Deferred TODOs:
+  - CLAUDE.md "Northgate.Domain is pure" describes the R01 layout; update it in the restructure
+    that removes Northgate.Domain (outside this command's scope).
+  - Architecture tests enforcing Principle IX arrive with the restructure.
 -->
 
 # Northgate Cover Small Business Policies Constitution
@@ -182,12 +189,50 @@ while the change is being written, and a loop that verifies its own fixes and kn
 stop raises the baseline before costlier review tiers. The reviewer shares the author's model
 assumptions, so this loop is the first tier of review, not the last.
 
+### IX. Modular Monolith
+
+The backend MUST be one deployable built from business modules, each of which can be moved into
+its own service without changing the others:
+
+- A module is a vertical slice for one business capability, with its own `Contracts`,
+  `Application`, `Domain` and `Infrastructure`. The module map is `Quoting` (R01) and `Policy`
+  (R02–R06: issue, endorsement, cancellation, history, search).
+- Each module owns its tables. No other module or host reads or writes them, no query joins
+  tables of two modules, and each module has its own persistence context and migrations.
+- Code outside a module (hosts and other modules) reaches it only through its `*.Contracts`
+  project: commands, queries, their results and integration events. Nothing references another
+  module's `Application`, `Domain` or `Infrastructure`.
+- Hosts (the REST API, the MCP server) hold no business logic. A host translates a request into
+  a use-case call, and its result or error back into the host's protocol; the error `code` and
+  `message` (Principle V) are the same on every host.
+- A module's `Domain` references only the building blocks (business calendar, rating rules,
+  money) and no framework (ASP.NET Core, EF Core, MCP SDK). Building blocks are pure and own no
+  data.
+- A change another module or service must react to is published as an integration event
+  declared in `Contracts`. Once the transactional outbox exists, the event is written in the
+  same transaction as the change.
+- These rules MUST be enforced by architecture tests that fail the build, not by review alone.
+
+Transition: the R01 code (`Northgate.Api`, `Northgate.Domain`) predates this principle. The
+restructure that brings it under these rules is a `refactor` (Principle II): behavior, tests'
+assertions and the API contract stay unchanged. New modules are created in this shape from the
+start.
+
+Humans own the module map: adding a module, or moving a capability between modules, is decided
+in a spec's plan and drawn in `docs/architecture/`.
+
+Rationale: the system must stay simple to run and test today (one deployable, one database)
+while keeping the option to split it into services later. Boundaries that are only conventions
+erode under fast, AI-assisted change; module-owned data, contract-only access and tests that
+enforce both keep each split a move rather than a rewrite. Hosts without logic guarantee that the
+web app and the AI Assistant get the same rules and the same errors.
+
 ## Technology & Delivery Constraints
 
 - Frontend: Angular single-page application in `src/frontend/`. It MUST obtain all data and
   perform all actions through the backend API; no isolated mocks in delivered code.
-- Backend: .NET Web API in `src/backend/`. The persistence choice MUST be documented with its
-  rationale in the README.
+- Backend: .NET Web API in `src/backend/`, structured as a modular monolith (Principle IX). The
+  persistence choice MUST be documented with its rationale in the README.
 - Tests live in `tests/` or next to the code; their location MUST be stated in the README.
 - Amounts are euros with two decimals; dates follow the term rule (start date to the day before
   the same calendar date one year later).
@@ -245,4 +290,4 @@ check the work. Any
 deviation MUST be justified in the plan's complexity tracking or the PR description. The skills and agents named here are the runtime
 guidance; when they and this document disagree, this document wins and the skill is updated.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.5.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-06

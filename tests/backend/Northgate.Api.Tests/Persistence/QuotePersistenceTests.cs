@@ -2,10 +2,10 @@ using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
-using Northgate.Api.Persistence;
-using Northgate.Domain.Calendar;
-using Northgate.Domain.Quotes;
-using Northgate.Domain.Rating;
+using Northgate.BuildingBlocks.Calendar;
+using Northgate.BuildingBlocks.Rating;
+using Northgate.Quoting.Domain;
+using Northgate.Quoting.Infrastructure.Persistence;
 
 namespace Northgate.Api.Tests.Persistence;
 
@@ -25,8 +25,8 @@ public sealed class QuotePersistenceTests : IDisposable
 
     public void Dispose() => _connection.Dispose();
 
-    private NorthgateDbContext NewContext() =>
-        new(new DbContextOptionsBuilder<NorthgateDbContext>().UseSqlite(_connection).Options);
+    private QuotingDbContext NewContext() =>
+        new(new DbContextOptionsBuilder<QuotingDbContext>().UseSqlite(_connection).Options);
 
     private int Save(Quote quote)
     {
