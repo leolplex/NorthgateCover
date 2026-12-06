@@ -88,8 +88,8 @@ describe('QuotePage', () => {
     expect(root().querySelector('[role="alert"]')).toBeNull();
   });
 
-  it('FR-011 a failed submit shows a generic alert and no result', async () => {
-    api.createResult = throwError(() => new HttpErrorResponse({ status: 400 }));
+  it('FR-011 a failure that is not a Problem shows a generic alert and no result', async () => {
+    api.createResult = throwError(() => new HttpErrorResponse({ status: 0 }));
 
     await submit();
 
@@ -97,5 +97,68 @@ describe('QuotePage', () => {
       'The quote could not be created',
     );
     expect(root().querySelector('app-quote-result')).toBeNull();
+  });
+
+  it('US2-AS1 US2-AS3 FR-011 a 400 puts each server message on its field and shows no result', async () => {
+    api.createResult = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 400,
+          error: {
+            type: 'https://northgate.example/problems/validation',
+            title: 'The request has invalid fields.',
+            status: 400,
+            errors: [
+              {
+                code: 'BUSINESS_NAME_REQUIRED',
+                field: 'businessName',
+                message: 'Enter the business name.',
+              },
+              {
+                code: 'INSURED_VALUE_OUT_OF_RANGE',
+                field: 'insuredValue',
+                message: 'The insured value must be between 10,000.00 and 2,000,000.00.',
+              },
+            ],
+          },
+        }),
+    );
+
+    await submit();
+
+    const form = fixture.debugElement.query(By.directive(QuoteForm)).componentInstance as QuoteForm;
+    expect(form.serverErrors()).toEqual({
+      businessName: 'Enter the business name.',
+      insuredValue: 'The insured value must be between 10,000.00 and 2,000,000.00.',
+    });
+    expect(root().querySelector('[role="alert"]')).toBeNull();
+    expect(root().querySelector('app-quote-result')).toBeNull();
+  });
+
+  it('EC-015 a form-level server error shows in the alert region', async () => {
+    api.createResult = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 400,
+          error: {
+            type: 'https://northgate.example/problems/malformed',
+            title: 'The request could not be read.',
+            status: 400,
+            errors: [
+              {
+                code: 'REQUEST_MALFORMED',
+                field: null,
+                message: 'The request could not be read. Check the values and try again.',
+              },
+            ],
+          },
+        }),
+    );
+
+    await submit();
+
+    expect(root().querySelector('[role="alert"]')?.textContent).toContain(
+      'The request could not be read. Check the values and try again.',
+    );
   });
 });

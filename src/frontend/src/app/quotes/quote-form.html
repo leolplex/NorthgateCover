@@ -2,6 +2,7 @@
   <mat-form-field>
     <mat-label>Business name</mat-label>
     <input matInput formControlName="businessName" autocomplete="organization" />
+    <mat-error>{{ errorFor('businessName') }}</mat-error>
   </mat-form-field>
 
   <mat-form-field>
@@ -11,11 +12,13 @@
         <mat-option [value]="type.code">{{ type.name }}</mat-option>
       }
     </mat-select>
+    <mat-error>{{ errorFor('businessType') }}</mat-error>
   </mat-form-field>
 
   <mat-form-field>
     <mat-label>Insured value (€)</mat-label>
     <input matInput type="number" step="0.01" formControlName="insuredValue" />
+    <mat-error>{{ errorFor('insuredValue') }}</mat-error>
   </mat-form-field>
 
   <mat-form-field>
@@ -29,6 +32,7 @@
     />
     <mat-datepicker-toggle matIconSuffix [for]="picker" />
     <mat-datepicker #picker />
+    <mat-error>{{ errorFor('startDate') }}</mat-error>
   </mat-form-field>
 
   <button mat-flat-button type="submit" [disabled]="busy()">Get quote</button>
