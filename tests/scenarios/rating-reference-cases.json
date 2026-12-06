@@ -1,0 +1,16 @@
+{
+  "description": "Rating reference cases RC-01..RC-11 from especificacion/001-quote/spec.md. Breakdown lines are derived per research R-04 so they add up to the annual premium; the annual premium is rounded once, half to even.",
+  "cases": [
+    { "id": "RC-01", "rule": "base only", "businessType": "RETAIL_SHOP", "insuredValue": 200000.00, "basePremium": 420.00, "largeValueLoading": 0.00, "minimumAdjustment": 0.00, "annualPremium": 420.00 },
+    { "id": "RC-02", "rule": "loading", "businessType": "RESTAURANT", "insuredValue": 600000.00, "basePremium": 2040.00, "largeValueLoading": 204.00, "minimumAdjustment": 0.00, "annualPremium": 2244.00 },
+    { "id": "RC-03", "rule": "minimum", "businessType": "OFFICE", "insuredValue": 100000.00, "basePremium": 120.00, "largeValueLoading": 0.00, "minimumAdjustment": 30.00, "annualPremium": 150.00 },
+    { "id": "RC-04", "rule": "exactly at minimum", "businessType": "OFFICE", "insuredValue": 125000.00, "basePremium": 150.00, "largeValueLoading": 0.00, "minimumAdjustment": 0.00, "annualPremium": 150.00 },
+    { "id": "RC-05", "rule": "loading threshold, not above", "businessType": "WORKSHOP", "insuredValue": 500000.00, "basePremium": 2250.00, "largeValueLoading": 0.00, "minimumAdjustment": 0.00, "annualPremium": 2250.00 },
+    { "id": "RC-06", "rule": "loading threshold, just above", "businessType": "WORKSHOP", "insuredValue": 500000.01, "basePremium": 2250.00, "largeValueLoading": 225.00, "minimumAdjustment": 0.00, "annualPremium": 2475.00 },
+    { "id": "RC-07", "rule": "maximum value", "businessType": "WORKSHOP", "insuredValue": 2000000.00, "basePremium": 9000.00, "largeValueLoading": 900.00, "minimumAdjustment": 0.00, "annualPremium": 9900.00 },
+    { "id": "RC-08", "rule": "minimum value", "businessType": "WORKSHOP", "insuredValue": 10000.00, "basePremium": 45.00, "largeValueLoading": 0.00, "minimumAdjustment": 105.00, "annualPremium": 150.00 },
+    { "id": "RC-09", "rule": "rounding down", "businessType": "RESTAURANT", "insuredValue": 123456.78, "basePremium": 419.75, "largeValueLoading": 0.00, "minimumAdjustment": 0.00, "annualPremium": 419.75 },
+    { "id": "RC-10", "rule": "half to even, rounds up", "businessType": "OFFICE", "insuredValue": 200412.50, "basePremium": 240.50, "largeValueLoading": 0.00, "minimumAdjustment": 0.00, "annualPremium": 240.50 },
+    { "id": "RC-11", "rule": "half to even, rounds down", "businessType": "OFFICE", "insuredValue": 125037.50, "basePremium": 150.04, "largeValueLoading": 0.00, "minimumAdjustment": 0.00, "annualPremium": 150.04 }
+  ]
+}
