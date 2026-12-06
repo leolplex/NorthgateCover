@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CreateQuoteRequest, Quote, QuoteOptions } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { toFormErrors } from '../core/api/problem-details';
+import { displayBusinessDate } from '../core/business-date';
 import { QuoteApi } from './quote-api';
 import { QuoteForm } from './quote-form';
 import { QuoteResult } from './quote-result';
@@ -15,7 +16,15 @@ import { QuoteResult } from './quote-result';
   selector: 'app-quote-page',
   imports: [QuoteForm, QuoteResult],
   template: `
-    <h1>New quote</h1>
+    <div class="page-heading">
+      <h1>New quote</h1>
+      @if (options(); as quoteOptions) {
+        <p class="today" data-testid="today">
+          Today
+          <time [attr.datetime]="quoteOptions.today">{{ display(quoteOptions.today) }}</time>
+        </p>
+      }
+    </div>
     @if (formErrors().length > 0) {
       <div class="form-errors" role="alert">
         @for (message of formErrors(); track $index) {
@@ -38,6 +47,31 @@ import { QuoteResult } from './quote-result';
     }
   `,
   styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .page-heading {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem 1rem;
+    }
+
+    h1 {
+      margin: 0;
+      font: var(--mat-sys-title-large);
+      font-weight: 600;
+    }
+
+    .today {
+      margin: 0;
+      color: var(--mat-sys-on-surface-variant);
+    }
+
     .form-errors {
       color: var(--mat-sys-error);
       margin: 1rem 0;
@@ -54,6 +88,7 @@ export class QuotePage {
   protected readonly fieldErrors = signal<Record<string, string>>({});
   protected readonly formErrors = signal<string[]>([]);
   protected readonly busy = signal(false);
+  protected readonly display = displayBusinessDate;
 
   constructor() {
     this.api

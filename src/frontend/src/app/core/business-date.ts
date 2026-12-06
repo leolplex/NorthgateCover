@@ -10,6 +10,20 @@ export function parseBusinessDate(value: BusinessDate): Date {
 }
 
 export function formatBusinessDate(date: Date): BusinessDate {
-  const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * Shows a business date as "05 Dec 2026". The month names are fixed here rather than taken
+ * from Intl, whose short English month varies by locale and engine ("Sep" or "Sept").
+ */
+export function displayBusinessDate(value: BusinessDate): string {
+  const [year, month, day] = value.split('-').map(Number);
+  return `${pad(day)} ${MONTHS[month - 1]} ${year}`;
+}
+
+function pad(n: number): string {
+  return String(n).padStart(2, '0');
 }
