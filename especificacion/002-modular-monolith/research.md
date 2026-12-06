@@ -18,6 +18,12 @@ here replaces one; M-02 replaces R01's R-02 (domain logic placement).
   | `Northgate.Quoting.Infrastructure` | `QuotingDbContext`, configuration, converter, migrations, `QuoteStore`, `QuotingModuleRegistration` | Application |
   | `Northgate.Api` (host) | endpoints, DTOs, `ProblemResults`, exception handling, composition | Quoting.Contracts, Quoting.Infrastructure (registration only) |
 
+  Packages: BuildingBlocks, Quoting.Contracts and Quoting.Domain have none. Quoting.Application
+  has `Microsoft.Extensions.DependencyInjection.Abstractions` (registration only).
+  Quoting.Infrastructure has EF Core Sqlite and `Microsoft.Extensions.Options.ConfigurationExtensions`.
+  Class libraries don't get the shared framework the host has, so each package arrives in
+  its own `deps` increment (tasks T017, T020).
+
 - **Rationale**: project references make most boundaries compile-time facts: `Quoting.Domain` and
   `BuildingBlocks` have no ASP.NET Core or EF Core package, so framework use there does not
   compile (AR-2). A module moves to its own service by moving its folder. The host keeps the
@@ -164,7 +170,7 @@ here replaces one; M-02 replaces R01's R-02 (domain logic placement).
 ## M-09 Spec IDs across features
 
 - **Decision**: tests for this feature cite its IDs qualified with the feature number:
-  `[Trait("Spec", "002:FR-008")]`, test names `MM_FR008_...`. `check-acceptance-coverage.ps1`
+  `[Trait("Spec", "002:FR-008")]`; test names follow no ID scheme. `check-acceptance-coverage.ps1`
   learns the rule: for `especificacion/NNN-*/spec.md` with NNN ≥ 002, an ID counts only when
   written `NNN:ID`; 001 keeps bare IDs. `CLAUDE.md`'s test convention states it. This is a
   `build` increment (the check) plus a `docs` increment (the convention), before any 002 test.

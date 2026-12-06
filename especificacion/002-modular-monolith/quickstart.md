@@ -57,11 +57,13 @@ violation). To see a real failure, add to any host endpoint a call to
 
 ```text
 ./scripts/preflight.ps1 -Stage pre-push
-git grep -n "Northgate.Domain" -- ':!especificacion/001-quote' ':!especificacion/002-modular-monolith'
+git grep -n "Northgate.Domain" -- CLAUDE.md README.md scripts .github "docs/architecture/c4-*.md"
 ```
 
 Expected: every preflight check passes, including acceptance coverage with 002 IDs counted as
-`002:…` (research M-09) and the error catalogue at its new paths; the grep prints nothing.
+`002:…` (research M-09) and the error catalogue at its new paths; the grep prints nothing. The
+constitution's transition clause, the target diagrams and the 001/002 specs still mention it on
+purpose: they record history or what is planned.
 (FR-012, FR-013, SC-006)
 
 ## 7. Database migrations still run from the tools

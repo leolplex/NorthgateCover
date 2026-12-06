@@ -163,9 +163,10 @@ names and compare the described layout with the code.
   recognises the existing schema as current and applies nothing to it.
 - **EC-004** — The error catalogue check runs: it still finds every error code in code and in
   the catalogue, at their new locations.
-- **EC-005** — A test project needs to reach a module's internals to test them (for example,
-  domain tests): this is allowed for that module's own tests only, and is not a boundary
-  violation.
+- **EC-005** — A test needs a module's internals (domain tests, or a host test that sets up the
+  module's database): test projects are outside the architecture rules, which apply to
+  production code only. Each module's own tests live next to it; other test projects reach
+  internals only to build fixtures, never to assert on them.
 - **EC-006** — A building block is needed by only one module today (for example, money handling):
   it stays a building block when the target architecture names it as shared, so R03 can reuse
   it without a move.
@@ -229,7 +230,8 @@ names and compare the described layout with the code.
 **Tooling and guidance**
 
 - **FR-012**: The deterministic checks (preflight stages, error catalogue check, acceptance
-  coverage check, CI) MUST run against the new layout with the same outcomes as the baseline.
+  coverage check, CI) MUST run against the new layout and pass; the acceptance coverage check
+  also counts this feature's qualified IDs (`002:FR-008`).
 - **FR-013**: The conventions file (`CLAUDE.md`), README and as-built architecture diagrams MUST
   describe the module layout, and MUST NOT name `Northgate.Domain` or any other removed part.
 
@@ -271,7 +273,8 @@ names and compare the described layout with the code.
 - **SC-004**: 5 of 5 architecture rules are checked on every backend test run, and each has a
   demonstrated failing case.
 - **SC-005**: 100% of quote business rules (validation, pricing, dates, invariants) live in the
-  Quoting module or the building blocks; the host contains 0.
+  Quoting module or the building blocks: the host depends on no rule-bearing type (AR-4), and
+  the verification review finds no rule written inline in the host (0 findings).
 - **SC-006**: 0 references to removed parts remain in the conventions, README, tooling, CI and
   as-built diagrams.
 - **SC-007**: Every intermediate commit of the feature builds and passes all tests (bisectable
@@ -288,5 +291,7 @@ names and compare the described layout with the code.
 - Tests may be regrouped by module (for example, quote domain tests next to the Quoting module)
   as long as FR-004 holds.
 - The development fixed clock remains host configuration, not a business rule.
+- R01's spec (`especificacion/001-quote/spec.md`) is marked Implemented as a prerequisite, so
+  the acceptance coverage check keeps enforcing 001 while this feature is in progress.
 - Architecture checks run as part of the existing backend test run, so they run at the same
   stages as other backend tests (pre-push and CI).

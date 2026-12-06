@@ -27,7 +27,9 @@ Details and alternatives are in [research.md](research.md).
 **Language/Version**: C# 14 / .NET 10 (SDK 10.0.401), as R01; frontend untouched
 
 **Primary Dependencies**: as R01 (ASP.NET Core minimal APIs, Microsoft.AspNetCore.OpenApi, EF
-Core 10 + SQLite); new test-only dependency TngTech.ArchUnitNET 0.13.5 (Apache-2.0)
+Core 10 + SQLite); the module class libraries add `Microsoft.Extensions` DI and options
+abstractions, which the host already gets from the shared framework (M-01); new test-only
+dependency TngTech.ArchUnitNET 0.13.5 (Apache-2.0)
 
 **Storage**: the R01 SQLite file, unchanged schema; `Quotes` owned by Quoting (data-model.md)
 
@@ -142,34 +144,40 @@ brief's delivery layout (`src/backend`, `src/frontend`, `tests/`) is kept.
 Safety net, then tooling, then moves from the leaves inward, then enforcement, then guidance.
 Every increment is one kind, green, committed. [tasks.md](tasks.md) expands this.
 
-1. `build`: acceptance-coverage check counts `NNN:ID` for features ≥ 002 (M-09); `docs`:
-   `CLAUDE.md` test convention for qualified IDs
-2. `build`: error-catalogue check locates `QuoteErrorCode.cs` and `ProblemResults.cs` by file
-   name under `src/backend`, so moves do not break it
-3. `test`: golden responses on R01 (`r01-golden-responses.json`) — 002:FR-001, FR-002, US1-AS2,
-   US1-AS3
-4. `test`: schema snapshot and R01 upgrade test — 002:FR-005, FR-006, US2-AS1..AS4, EC-003
-5. `generated`: `dotnet new classlib` for BuildingBlocks and the four Quoting projects,
-   `dotnet sln add`; `build`: project references per research M-01, remove template files
-6. `refactor`: Calendar → BuildingBlocks; `refactor`: Rating → BuildingBlocks; `refactor`:
-   `Money.WithCents` extracted from `QuoteDto.From`
-7. `refactor`: `QuoteError`/`QuoteErrorCode` → Quoting.Contracts; `refactor`: `Quote`,
+1. (T001–T003) `docs`: mark 001 Implemented; `build`: acceptance-coverage check counts
+   `NNN:ID` for features ≥ 002 (M-09); `docs`: `CLAUDE.md` test convention for qualified IDs
+2. (T004) `build`: error-catalogue check locates `QuoteErrorCode.cs` and `ProblemResults.cs` by
+   file name under `src/backend`, so moves do not break it
+3. (T005–T006) `generated`: `dotnet new classlib` for BuildingBlocks and the four Quoting
+   projects, `dotnet sln add`; `build`: project references per research M-01, remove template
+   files. Empty projects change no behavior, so they come before the safety net.
+4. (T007–T008) `test`: baseline test list with a test that it stays present; golden responses on
+   R01 (`r01-golden-responses.json`) — 002:FR-001..FR-004, US1-AS1..AS4
+5. (T009–T010) `test`: schema snapshot and R01 upgrade test — 002:FR-005, FR-006,
+   US2-AS1..AS4, EC-003
+6. (T011–T013) `refactor`: Calendar → BuildingBlocks; `refactor`: Rating → BuildingBlocks;
+   `refactor`: `Money` helpers extracted from `QuoteDto.From` and the converter
+7. (T014–T016) `refactor`: `QuoteErrorCode` → Quoting.Contracts; `refactor`: `Quote`,
    `QuoteRequestValidator` → Quoting.Domain; `build`: remove the empty `Northgate.Domain`
-8. `refactor`: Contracts records and `IQuotingModule`; Application `QuotingModule` with
-   `GetQuoteOptions` (logic from `QuoteOptionsEndpoint`), endpoint calls it
-9. `refactor`: `CreateQuoteAsync` with the `IQuoteStore` port (logic from
+8. (T017–T018) `deps`: DI abstractions for Quoting.Application; `refactor`: Contracts records
+   and `IQuotingModule`, Application `QuotingModule` with `GetQuoteOptions` (logic from
+   `QuoteOptionsEndpoint`), endpoint calls it
+9. (T019) `refactor`: `CreateQuoteAsync` with the `IQuoteStore` port (logic from
    `CreateQuoteEndpoint`, one clock reading), endpoint calls it — EC-001
-10. `refactor`: persistence → Quoting.Infrastructure (`QuotingDbContext`, migration id kept,
+10. (T020–T022) `deps`: EF Core Sqlite and options binding for Quoting.Infrastructure;
+    `refactor`: persistence → Quoting.Infrastructure (`QuotingDbContext`, migration id kept,
     `QuoteStore`); `refactor`: `QuotingModuleRegistration`, `Program.cs` uses it, test factory
     follows — high risk tier; upgrade test must stay green
-11. `refactor`: split `Northgate.Domain.Tests` into BuildingBlocks.Tests and Quoting.Tests with
-    `git mv`
-12. `generated`: architecture test project; `deps`: TngTech.ArchUnitNET 0.13.5
-13. `test`: AR-1, AR-2, AR-4, AR-5 with self-tests — 002:FR-008, FR-009, US3-AS1..AS3, AS5;
-    `test`: AR-3 table ownership with self-test — US3-AS4
-14. `docs`: `CLAUDE.md` (module rules replace the `Northgate.Domain` bullet), README layout and
-    test locations, as-built diagrams — 002:FR-013, US4-AS1, US4-AS2; then quickstart run —
-    SC-001..SC-007
+11. (T023–T026) `generated` test projects; `refactor`: split `Northgate.Domain.Tests` into
+    BuildingBlocks.Tests and Quoting.Tests with `git mv`; `test`: EC-001 clock and EC-002
+    development clock
+12. (T027–T028) `generated`: architecture test project; `deps`: TngTech.ArchUnitNET 0.13.5
+13. (T029–T033) `test`: AR-1, AR-2, AR-4, AR-5 with self-tests — 002:FR-008, FR-009,
+    US3-AS1..AS3, AS5; `test`: AR-3 table ownership with self-test — US3-AS4; `test`: layout and
+    error catalogue
+14. (T034–T041) `docs`: `CLAUDE.md` (module rules replace the `Northgate.Domain` bullet), README
+    layout and test locations, as-built diagrams; `test`: guidance — 002:FR-013, US4-AS1,
+    US4-AS2; then quickstart run and reviewers — SC-001..SC-007
 
 ## Complexity Tracking
 
