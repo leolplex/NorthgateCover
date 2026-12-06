@@ -106,9 +106,11 @@ public sealed class ArchitectureScope
     public Place PlaceOf(System.Type type) =>
         PlaceOf(new TypeName(type.Assembly.GetName().Name!, type.Namespace ?? "", type.Name, type.FullName ?? type.Name));
 
+    /// <summary>Every type of the scope's assemblies, public or not.</summary>
+    public IEnumerable<System.Type> Types => _assemblies.SelectMany(a => a.GetTypes());
+
     /// <summary>The loaded types placed in a role, for rules that inspect types at run time (AR-3).</summary>
-    public IEnumerable<System.Type> TypesIn(Role role) =>
-        _assemblies.SelectMany(a => a.GetTypes()).Where(type => PlaceOf(type).Role == role);
+    public IEnumerable<System.Type> TypesIn(Role role) => Types.Where(type => PlaceOf(type).Role == role);
 
     private static IEnumerable<Dependency> ArchUnitDependencies(IReadOnlyList<System.Reflection.Assembly> assemblies)
     {
