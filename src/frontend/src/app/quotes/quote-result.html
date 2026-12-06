@@ -56,10 +56,52 @@
     </div>
   </div>
 
-  <dl class="summary">
-    <dt>Term</dt>
-    <dd data-testid="term">{{ quote().startDate }} to {{ quote().termEndDate }}</dd>
-    <dt>Valid until</dt>
-    <dd data-testid="valid-until">{{ quote().validUntil }}</dd>
-  </dl>
+  <div class="summary">
+    <div>
+      <div class="label">Annual premium</div>
+      <div class="headline amount" data-testid="annual-premium-headline">
+        {{ euro(quote().breakdown.annualPremium) }}
+      </div>
+    </div>
+
+    <p class="validity" data-testid="valid-until">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+        <path
+          d="M9 4.5 V9 L12 10.8"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        />
+      </svg>
+      <span
+        >Valid until
+        <strong
+          ><time [attr.datetime]="quote().validUntil">{{
+            display(quote().validUntil)
+          }}</time></strong
+        >
+        · {{ validityDays() }} days</span
+      >
+    </p>
+
+    <div class="term">
+      <div class="label">Term</div>
+      <div class="timeline" aria-hidden="true">
+        <span class="dot start"></span>
+        <span class="line"></span>
+        <span class="dot end"></span>
+      </div>
+      <p class="term-dates value" data-testid="term">
+        <time data-testid="term-start" [attr.datetime]="quote().startDate">{{
+          display(quote().startDate)
+        }}</time>
+        <span class="visually-hidden"> to </span>
+        <time data-testid="term-end" [attr.datetime]="quote().termEndDate">{{
+          display(quote().termEndDate)
+        }}</time>
+      </p>
+    </div>
+  </div>
 </article>

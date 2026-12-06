@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Quote, QuoteOptions } from '../core/api/api-models';
-import { displayBusinessDate } from '../core/business-date';
+import { daysBetween, displayBusinessDate } from '../core/business-date';
 import { formatEuro, formatRate, formatWorkingNumber } from '../core/money';
 
 interface BreakdownLine {
@@ -39,6 +39,10 @@ export class QuoteResult {
     const type = this.businessType();
     return type ? `${type.name} · ${formatRate(type.ratePerThousand)}` : this.quote().businessType;
   });
+
+  protected readonly validityDays = computed(() =>
+    daysBetween(this.quote().createdOn, this.quote().validUntil),
+  );
 
   protected readonly lines = computed<BreakdownLine[]>(() => {
     const quote = this.quote();

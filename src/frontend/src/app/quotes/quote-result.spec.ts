@@ -101,6 +101,7 @@ describe('QuoteResult, the quote document (R-14)', () => {
     expect(text(root, 'minimum-adjustment')).toBe('€0.00');
     expect(root.querySelector('[data-testid="minimum-adjustment-working"]')).toBeNull();
     expect(text(root, 'annual-premium')).toBe('€2,244.00');
+    expect(text(root, 'annual-premium-headline')).toBe('€2,244.00');
   });
 
   it('FR-003 US1-AS3 RC-03 a premium raised to the minimum says so, and shows no loading working', async () => {
@@ -119,11 +120,16 @@ describe('QuoteResult, the quote document (R-14)', () => {
     expect(text(root, 'base-premium-working')).toBe('150,000.50 ÷ 1,000 × 1.20');
   });
 
-  it('FR-009 US1-AS4 shows the date the quote is valid until', async () => {
-    expect(text(await render(restaurant), 'valid-until')).toBe('2027-01-04');
+  it('FR-009 US1-AS4 shows the date the quote is valid until and how many days that is', async () => {
+    expect(text(await render(restaurant), 'valid-until')).toBe('Valid until 04 Jan 2027 · 30 days');
   });
 
-  it('FR-010 US1-AS5 shows the term', async () => {
-    expect(text(await render(restaurant), 'term')).toBe('2027-01-15 to 2028-01-14');
+  it('FR-010 US1-AS5 shows the term as a timeline from the start date to the end date', async () => {
+    const root = await render(restaurant);
+
+    expect(text(root, 'term-start')).toBe('15 Jan 2027');
+    expect(text(root, 'term-end')).toBe('14 Jan 2028');
+    // Read aloud or copied, the two dates are joined by a hidden "to".
+    expect(text(root, 'term')).toBe('15 Jan 2027 to 14 Jan 2028');
   });
 });
