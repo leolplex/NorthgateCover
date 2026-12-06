@@ -17,6 +17,7 @@ export interface QuoteOptions {
   startDateMax: BusinessDate;
   insuredValueMin: number;
   insuredValueMax: number;
+  businessNameMaxLength: number;
   businessTypes: BusinessTypeOption[];
 }
 

@@ -26,6 +26,7 @@ describe('QuoteApi', () => {
       startDateMax: '2027-02-03',
       insuredValueMin: 10000,
       insuredValueMax: 2000000,
+      businessNameMaxLength: 200,
       businessTypes: [{ code: 'OFFICE', name: 'Office', ratePerThousand: 1.2 }],
     };
 
