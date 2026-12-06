@@ -9,7 +9,9 @@
     Errors/ProblemResults.cs (code consts plus <Name>Message consts). Every catalog code must
     exist there with the same message.
   - the frontend: error-messages.ts (CLIENT_ERROR_MESSAGES). It holds only the codes the form
-    checks itself; each must be in the catalog with the same message.
+    checks itself and the client-only codes; each must be in the catalog with the same message.
+  Client-only codes (HTTP column an em dash) are raised by the frontend when no server response
+  can be read, so they are exempt from the backend check and must not exist there.
   Placeholders such as {startDateMin} are compared literally on both sides.
   Compatible with Windows PowerShell 5.1 and PowerShell 7.
 #>
@@ -26,11 +28,16 @@ function Read-RepoFile([string]$relative) {
 }
 
 # Catalog: | `CODE` | field | http | when | message | spec |
+# A row whose HTTP cell is an em dash is client-only: the frontend raises it when no server
+# response can be read, so the backend has no const for it.
 $documented = @{}
+$clientOnly = @{}
 foreach ($line in (Read-RepoFile $Catalog) -split "`n") {
     if ($line -match '^\|\s*`([A-Z_]+)`\s*\|') {
+        $code = $Matches[1]
         $cells = $line.Trim().Trim('|') -split '\|'
-        $documented[$Matches[1]] = $cells[4].Trim()
+        $documented[$code] = $cells[4].Trim()
+        if ($cells[2].Trim() -eq [string][char]0x2014) { $clientOnly[$code] = $true }
     }
 }
 if ($documented.Count -eq 0) { throw "No error codes found in $Catalog" }
@@ -68,6 +75,10 @@ foreach ($m in [regex]::Matches($frontendText, "(?m)^\s*([A-Z][A-Z_]+):\s*'((?:[
 
 $problems = @()
 foreach ($code in ($documented.Keys | Sort-Object)) {
+    if ($clientOnly.ContainsKey($code)) {
+        if ($backend.ContainsKey($code)) { $problems += "backend: $code is client-only in error-codes.md but has a backend const" }
+        continue
+    }
     if (-not $backend.ContainsKey($code)) {
         $problems += "backend: $code is in error-codes.md but has no code/message const"
     }
