@@ -1,18 +1,38 @@
+// App shell for UI direction C (research R-14): a dark header over a light grey page.
 .app-header {
-  display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-  padding: 1rem 1.5rem;
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
+  background: #111827;
+  color: #f3f4f6;
+}
+
+.app-header-inner {
+  max-width: 75rem;
+  margin: 0 auto;
+  padding: 0.875rem 2rem;
 }
 
 .brand {
-  font-size: 1.25rem;
+  font-size: 1rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.section {
+  font-weight: 400;
+  text-transform: none;
+  color: #c5cad3;
 }
 
 .app-main {
-  padding: 1.5rem;
-  max-width: 48rem;
+  box-sizing: border-box;
+  max-width: 75rem;
+  margin: 0 auto;
+  padding: 1.75rem 2rem;
+}
+
+@media (max-width: 600px) {
+  .app-header-inner,
+  .app-main {
+    padding-inline: 1rem;
+  }
 }
