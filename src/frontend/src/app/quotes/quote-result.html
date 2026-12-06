@@ -1,0 +1,27 @@
+<section class="quote-result" aria-labelledby="quote-result-title">
+  <h2 id="quote-result-title">
+    Quote <span data-testid="reference">{{ quote().reference }}</span>
+  </h2>
+  <p>{{ quote().businessName }}</p>
+
+  <table class="breakdown">
+    <caption>
+      How the premium was built
+    </caption>
+    <tbody>
+      @for (line of lines(); track line.testId) {
+        <tr [class.total]="line.total">
+          <th scope="row">{{ line.label }}</th>
+          <td [attr.data-testid]="line.testId">{{ line.amount }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <dl>
+    <dt>Term</dt>
+    <dd data-testid="term">{{ quote().startDate }} to {{ quote().termEndDate }}</dd>
+    <dt>Valid until</dt>
+    <dd data-testid="valid-until">{{ quote().validUntil }}</dd>
+  </dl>
+</section>
