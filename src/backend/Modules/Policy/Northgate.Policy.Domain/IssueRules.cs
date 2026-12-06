@@ -12,6 +12,8 @@ public static class IssueRules
     /// <summary>Longest agent name, after trimming (003 FR-010).</summary>
     public static readonly int AgentNameMaxLength = 100;
 
+    private const string DateFormat = "yyyy-MM-dd";
+    private const string QuoteReferenceField = "quoteReference";
     private const string AgentNameField = "agentName";
 
     /// <summary>The agent's name trimmed, or the error it breaks.</summary>
@@ -30,4 +32,30 @@ public static class IssueRules
         }
         return (name, null);
     }
+
+    /// <summary>
+    /// The first rule the quote breaks on <paramref name="today"/>, a business date: expiry
+    /// (today after validUntil), then a start date already passed. Null when it can be issued.
+    /// </summary>
+    public static PolicyError? CheckQuote(IssuableQuote quote, DateOnly today)
+    {
+        ArgumentNullException.ThrowIfNull(quote);
+        if (today > quote.ValidUntil)
+        {
+            var message = PolicyErrorCode.Messages.QuoteExpired
+                .Replace("{quoteReference}", quote.Reference, StringComparison.Ordinal)
+                .Replace("{validUntil}", Iso(quote.ValidUntil), StringComparison.Ordinal);
+            return new PolicyError(PolicyErrorCode.QuoteExpired, QuoteReferenceField, message);
+        }
+        if (quote.StartDate < today)
+        {
+            var message = PolicyErrorCode.Messages.QuoteStartDatePassed
+                .Replace("{quoteReference}", quote.Reference, StringComparison.Ordinal)
+                .Replace("{startDate}", Iso(quote.StartDate), StringComparison.Ordinal);
+            return new PolicyError(PolicyErrorCode.QuoteStartDatePassed, QuoteReferenceField, message);
+        }
+        return null;
+    }
+
+    private static string Iso(DateOnly date) => date.ToString(DateFormat, CultureInfo.InvariantCulture);
 }
