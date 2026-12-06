@@ -125,9 +125,11 @@ checks fail with a message naming the rule; remove it and confirm they pass.
 4. **US3-AS4** — **Given** a module that maps a table belonging to another module, or a table
    mapped by two modules, **When** the architecture checks run, **Then** they fail and name the
    table ownership rule.
-5. **US3-AS5** — **Given** host code that contains a business rule (validation, pricing, date
-   calculation), **When** the architecture checks run, **Then** they fail and name the
-   host-without-logic rule.
+5. **US3-AS5** — **Given** host code that uses a business rule (validation, pricing, date
+   calculation) by depending on a module's domain or application or on a building block other
+   than the value types the contracts expose, **When** the architecture checks run, **Then**
+   they fail and name the host-without-logic rule. A rule written out inline in the host, with
+   no such dependency, is caught by review (SC-005), not by these checks.
 
 ---
 
@@ -166,7 +168,9 @@ names and compare the described layout with the code.
 - **EC-005** — A test needs a module's internals (domain tests, or a host test that sets up the
   module's database): test projects are outside the architecture rules, which apply to
   production code only. Each module's own tests live next to it; other test projects reach
-  internals only to build fixtures, never to assert on them.
+  internals only to build fixtures. R01 tests that FR-004 keeps unchanged may still read rows
+  through the module's persistence context (for example, to count saved quotes); new tests
+  assert through the module's contracts or the HTTP API.
 - **EC-006** — A building block is needed by only one module today (for example, money handling):
   it stays a building block when the target architecture names it as shared, so R03 can reuse
   it without a move.
@@ -214,8 +218,10 @@ names and compare the described layout with the code.
   - **AR-2 pure domain**: a module's domain and the building blocks use no web, persistence or
     protocol framework;
   - **AR-3 table ownership**: every database table is mapped by exactly one module;
-  - **AR-4 host without logic**: the host references no module domain or building-block rule
-    (rating, calendar calculations, validation) and contains no business rule;
+  - **AR-4 host without logic**: the host references no module domain or application type and
+    no building block other than the value types the contracts expose, and the rule-bearing
+    parts expose no compile-time constant the host could copy out of the checks' sight;
+    business rules written inline in the host are left to review (SC-005);
   - **AR-5 module independence**: a module's domain and application reference no other module
     except through its contracts.
 - **FR-009**: Each architecture rule MUST be proven able to fail: for each rule, a check run
@@ -273,7 +279,7 @@ names and compare the described layout with the code.
 - **SC-004**: 5 of 5 architecture rules are checked on every backend test run, and each has a
   demonstrated failing case.
 - **SC-005**: 100% of quote business rules (validation, pricing, dates, invariants) live in the
-  Quoting module or the building blocks: the host depends on no rule-bearing type (AR-4), and
+  Quoting module or the building blocks: the host depends on no domain, application or rule-bearing type (AR-4), and
   the verification review finds no rule written inline in the host (0 findings).
 - **SC-006**: 0 references to removed parts remain in the conventions, README, tooling, CI and
   as-built diagrams.
@@ -282,6 +288,12 @@ names and compare the described layout with the code.
 
 ## Assumptions
 
+- The business time zone (`BusinessCalendar:TimeZone`) stays in the host's `appsettings.json`:
+  it is configuration the host supplies and the module reads, as FR-011 allows for the clock
+  (decided in review).
+- The architecture checks find the production projects under `src/backend` themselves: a new
+  module is checked as soon as its projects exist, and adding one does not fail the checks
+  until someone registers it (decided in review). A project they cannot place does fail.
 - One database file stays shared by all modules; ownership is by table, not by file. SQLite has
   no schemas, so table names stay as they are (`Quotes`), keeping the schema unchanged.
 - The host keeps its current name and HTTP address, so the published API description and the
