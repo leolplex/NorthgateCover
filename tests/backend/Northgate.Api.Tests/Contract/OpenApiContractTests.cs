@@ -105,7 +105,10 @@ public class OpenApiContractTests(NorthgateApiFactory factory) : IClassFixture<N
         var contract = await Contract();
         var generated = await Generated();
 
-        AssertSameShape("QuoteOptions", ResponseSchema(contract, "getQuoteOptions", "200"), ResponseSchema(generated, "getQuoteOptions", "200"));
+        var contractOptions = ResponseSchema(contract, "getQuoteOptions", "200");
+        var generatedOptions = ResponseSchema(generated, "getQuoteOptions", "200");
+        AssertSameShape("QuoteOptions", contractOptions, generatedOptions);
+        AssertSameShape("RatingParameters", contractOptions.Properties!["rating"], generatedOptions.Properties!["rating"]);
 
         var contractQuote = ResponseSchema(contract, "createQuote", "201");
         var generatedQuote = ResponseSchema(generated, "createQuote", "201");
