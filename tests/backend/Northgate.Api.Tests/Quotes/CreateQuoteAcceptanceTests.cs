@@ -67,6 +67,18 @@ public partial class CreateQuoteAcceptanceTests(NorthgateApiFactory factory) : I
     }
 
     [Fact]
+    [Trait("Spec", "FR-005")]
+    [Trait("Spec", "FR-003")]
+    public async Task FR005_FR003_trailing_zero_decimals_are_accepted_and_returned_with_two_decimals()
+    {
+        var (status, quote) = await Post(Request(value: 150_000.000m));
+
+        Assert.Equal(HttpStatusCode.Created, status);
+        Assert.Equal("150000.00", Raw(quote, "insuredValue"));
+        Assert.Equal("315.00", Raw(quote, "breakdown.annualPremium"));
+    }
+
+    [Fact]
     [Trait("Spec", "US1-AS2")]
     [Trait("Spec", "RC-02")]
     public async Task US1AS2_a_600000_restaurant_gets_the_large_value_loading()

@@ -41,6 +41,21 @@ public class QuoteRequestValidatorTests
             result.Value);
     }
 
+    [Theory]
+    [Trait("Spec", "FR-005")]
+    [Trait("Spec", "FR-003")]
+    [InlineData("150000")]
+    [InlineData("150000.0")]
+    [InlineData("150000.000")]
+    public void FR005_FR003_an_accepted_insured_value_always_has_two_decimals(string input)
+    {
+        var value = decimal.Parse(input, System.Globalization.CultureInfo.InvariantCulture);
+
+        var accepted = _validator.Validate(Valid() with { InsuredValue = value }).Value!.InsuredValue;
+
+        Assert.Equal("150000.00", accepted.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     // Business name: FR-007, EC-010
 
     [Theory]
