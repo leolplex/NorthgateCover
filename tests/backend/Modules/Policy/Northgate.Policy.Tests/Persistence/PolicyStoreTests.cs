@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Northgate.BuildingBlocks.Rating;
+using Northgate.Policy.Application;
 using Northgate.Policy.Contracts;
 using Northgate.Policy.Infrastructure.Persistence;
 using Northgate.Policy.Tests.Domain;
@@ -9,7 +10,8 @@ namespace Northgate.Policy.Tests.Persistence;
 
 /// <summary>
 /// A policy, its version 1 and its issue movement are saved together, or not at all, and read
-/// back with every value and exact cents (003 research P-05).
+/// back with every value and exact cents; a second policy for the same quote is refused by the
+/// database (003 research P-04, P-05).
 /// </summary>
 public sealed class PolicyStoreTests : IDisposable
 {
@@ -119,6 +121,35 @@ public sealed class PolicyStoreTests : IDisposable
         Assert.Equal(0, _database.Count("Policies"));
         Assert.Equal(0, _database.Count("PolicyVersions"));
         Assert.Equal(0, _database.Count("PremiumMovements"));
+    }
+
+    [Fact]
+    [Trait("Spec", "003:FR-004")]
+    [Trait("Spec", "003:EC-003")]
+    public async Task A_second_policy_for_the_same_quote_is_refused_as_a_duplicate_and_nothing_is_added()
+    {
+        await Save(Issued());
+
+        await Assert.ThrowsAsync<DuplicateQuoteException>(() => Save(Issued()));
+
+        Assert.Equal(1, _database.Count("Policies"));
+        Assert.Equal(1, _database.Count("PolicyVersions"));
+        Assert.Equal(1, _database.Count("PremiumMovements"));
+    }
+
+    [Fact]
+    [Trait("Spec", "003:FR-004")]
+    public async Task After_a_refused_duplicate_the_store_tracks_nothing_so_a_later_save_does_not_retry_it()
+    {
+        await Save(Issued());
+        await using var context = _database.NewContext();
+        var store = new PolicyStore(context);
+
+        await Assert.ThrowsAsync<DuplicateQuoteException>(() => store.AddAsync(Issued(), TestContext.Current.CancellationToken));
+
+        Assert.Empty(context.ChangeTracker.Entries());
+        await store.AddAsync(Issued("Q-000002"), TestContext.Current.CancellationToken);
+        Assert.Equal(2, _database.Count("Policies"));
     }
 
     [Fact]
