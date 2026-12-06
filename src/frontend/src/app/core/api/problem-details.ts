@@ -1,15 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Problem, ProblemError } from './api-models';
+import { clientErrorMessage } from './error-messages';
 
 /** Errors to show: one message per field, and form-level messages above the form. */
 export interface FormErrors {
   fieldErrors: Record<string, string>;
   formErrors: string[];
 }
-
-/** Shown when the response is not a Problem body (network failure, proxy error page). */
-export const GENERIC_FORM_ERROR =
-  'The quote could not be created. Check your connection and try again.';
 
 function isProblemError(value: unknown): value is ProblemError {
   if (typeof value !== 'object' || value === null) {
@@ -38,7 +35,8 @@ function isProblem(value: unknown): value is Problem & { errors: ProblemError[] 
 export function toFormErrors(error: unknown): FormErrors {
   const body = error instanceof HttpErrorResponse ? error.error : error;
   if (!isProblem(body)) {
-    return { fieldErrors: {}, formErrors: [GENERIC_FORM_ERROR] };
+    // Not a Problem body (network failure, proxy error page): the client-only catalog message.
+    return { fieldErrors: {}, formErrors: [clientErrorMessage('QUOTE_REQUEST_FAILED')] };
   }
 
   const result: FormErrors = { fieldErrors: {}, formErrors: [] };

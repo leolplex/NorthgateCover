@@ -50,7 +50,9 @@ public sealed class QuotePersistenceTests : IDisposable
     [Trait("Spec", "RC-06")]
     public void FR002_FR009_FR010_a_quote_round_trips_exactly()
     {
-        var original = Quote.Create("Big Workshop", BusinessType.Workshop, 500_000.01m, new DateOnly(2028, 2, 29), _calendar);
+        // Created on 2028-01-15, so a 29 February start is inside the 60-day window (FR-006).
+        var createdAt = new DateTimeOffset(2028, 1, 15, 10, 0, 0, TimeSpan.FromHours(1));
+        var original = Quote.Create("Big Workshop", BusinessType.Workshop, 500_000.01m, new DateOnly(2028, 2, 29), _calendar, createdAt);
         var id = Save(original);
 
         using var db = NewContext();
@@ -63,8 +65,8 @@ public sealed class QuotePersistenceTests : IDisposable
         Assert.Equal(new DateOnly(2028, 2, 29), loaded.StartDate);
         Assert.Equal(new DateOnly(2029, 2, 27), loaded.TermEndDate);
         Assert.Equal(original.CreatedAt, loaded.CreatedAt);
-        Assert.Equal(new DateOnly(2026, 12, 5), loaded.CreatedOn);
-        Assert.Equal(new DateOnly(2027, 1, 4), loaded.ValidUntil);
+        Assert.Equal(new DateOnly(2028, 1, 15), loaded.CreatedOn);
+        Assert.Equal(new DateOnly(2028, 2, 14), loaded.ValidUntil);
         Assert.Equal(Quote.ReferenceFor(id), loaded.Reference);
     }
 

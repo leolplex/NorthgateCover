@@ -48,9 +48,13 @@ public partial class CreateQuoteAcceptanceTests(NorthgateApiFactory factory) : I
     [Trait("Spec", "FR-008")]
     public async Task US1AS1_FR001_FR008_Corner_Books_is_saved_priced_and_referenced()
     {
+        var before = CountQuotes();
+
         var (status, quote) = await Post(Request());
 
         Assert.Equal(HttpStatusCode.Created, status);
+        Assert.Equal(before + 1, CountQuotes());
+        Assert.Equal("2027-12-04", Raw(quote, "termEndDate"));
         Assert.Matches(ReferencePattern(), Raw(quote, "reference"));
         Assert.Equal("Corner Books", Raw(quote, "businessName"));
         Assert.Equal("RETAIL_SHOP", Raw(quote, "businessType"));
@@ -60,6 +64,18 @@ public partial class CreateQuoteAcceptanceTests(NorthgateApiFactory factory) : I
         Assert.Equal("0.00", Raw(quote, "breakdown.minimumAdjustment"));
         Assert.Equal("420.00", Raw(quote, "breakdown.annualPremium"));
         Assert.Equal("2026-12-05", Raw(quote, "createdOn"));
+    }
+
+    [Fact]
+    [Trait("Spec", "FR-005")]
+    [Trait("Spec", "FR-003")]
+    public async Task FR005_FR003_trailing_zero_decimals_are_accepted_and_returned_with_two_decimals()
+    {
+        var (status, quote) = await Post(Request(value: 150_000.000m));
+
+        Assert.Equal(HttpStatusCode.Created, status);
+        Assert.Equal("150000.00", Raw(quote, "insuredValue"));
+        Assert.Equal("315.00", Raw(quote, "breakdown.annualPremium"));
     }
 
     [Fact]

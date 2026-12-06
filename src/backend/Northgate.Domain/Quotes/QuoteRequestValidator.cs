@@ -26,7 +26,13 @@ public sealed class QuoteRequestValidator(BusinessCalendar calendar)
     public const decimal InsuredValueMax = 2_000_000.00m;
     public const string DateFormat = "yyyy-MM-dd";
 
-    public QuoteValidationResult Validate(QuoteRequest request)
+    public QuoteValidationResult Validate(QuoteRequest request) => Validate(request, calendar.Now);
+
+    /// <summary>
+    /// Validates against the business day of <paramref name="now"/>, so a caller that also
+    /// creates the quote uses one reading of the clock for both (FR-006, EC-008).
+    /// </summary>
+    public QuoteValidationResult Validate(QuoteRequest request, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(request);
         var errors = new List<QuoteError>();
@@ -34,7 +40,7 @@ public sealed class QuoteRequestValidator(BusinessCalendar calendar)
         var name = ValidateName(request.BusinessName, errors);
         var type = ValidateType(request.BusinessType, errors);
         var value = ValidateInsuredValue(request.InsuredValue, errors);
-        var startDate = ValidateStartDate(request.StartDate, errors);
+        var startDate = ValidateStartDate(request.StartDate, BusinessCalendar.StartDateWindowOn(calendar.BusinessDateOf(now)), errors);
 
         if (errors.Count > 0)
         {
@@ -92,17 +98,18 @@ public sealed class QuoteRequestValidator(BusinessCalendar calendar)
             errors.Add(new(QuoteErrorCode.InsuredValueTooPrecise, "insuredValue", QuoteErrorCode.Messages.InsuredValueTooPrecise));
             return null;
         }
-        return value;
+        // Exactly 2 decimals from here on: 150000.000 and 150000 both become 150000.00, so the
+        // quote, the database and the response carry one representation (FR-003, FR-005).
+        return decimal.Round(value.Value, 2, MidpointRounding.ToEven) + 0.00m;
     }
 
-    private DateOnly? ValidateStartDate(string? raw, List<QuoteError> errors)
+    private static DateOnly? ValidateStartDate(string? raw, DateWindow window, List<QuoteError> errors)
     {
         if (!DateOnly.TryParseExact(raw, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
         {
             errors.Add(new(QuoteErrorCode.StartDateRequired, "startDate", QuoteErrorCode.Messages.StartDateRequired));
             return null;
         }
-        var window = calendar.StartDateWindow;
         if (!window.Contains(date))
         {
             var message = QuoteErrorCode.Messages.StartDateOutOfWindow

@@ -20,14 +20,9 @@ import { formatBusinessDate, parseBusinessDate } from '../core/business-date';
 
 export type QuoteField = 'businessName' | 'businessType' | 'insuredValue' | 'startDate';
 
-const BUSINESS_NAME_MAX_LENGTH = 200;
-
 /** Required after trimming, so a name of spaces is missing (EC-010). */
 const trimmedRequired: ValidatorFn = (control: AbstractControl<string | null>) =>
   (control.value ?? '').trim().length === 0 ? { required: true } : null;
-
-const trimmedMaxLength: ValidatorFn = (control: AbstractControl<string | null>) =>
-  (control.value ?? '').trim().length > BUSINESS_NAME_MAX_LENGTH ? { maxlength: true } : null;
 
 /** At most 2 decimals (EC-003), checked on the text so 150000.005 is never rounded away. */
 const atMostTwoDecimals: ValidatorFn = (control: AbstractControl<number | null>) => {
@@ -65,6 +60,16 @@ export class QuoteForm {
   readonly serverErrors = input<Readonly<Partial<Record<string, string>>>>({});
   readonly submitted = output<CreateQuoteRequest>();
 
+  /** Too long after trimming, against the limit from the options (FR-007, EC-010). */
+  private readonly trimmedMaxLength: ValidatorFn = (control: AbstractControl<string | null>) => {
+    const length = (control.value ?? '').trim().length;
+    // An empty name is trimmedRequired's case; it also runs before the options input is set.
+    if (length === 0) {
+      return null;
+    }
+    return length > this.options().businessNameMaxLength ? { maxlength: true } : null;
+  };
+
   private readonly insuredValueRange: ValidatorFn = (control: AbstractControl<number | null>) => {
     if (control.value === null || control.value === undefined) {
       return null;
@@ -76,7 +81,7 @@ export class QuoteForm {
   };
 
   readonly form = new FormGroup({
-    businessName: new FormControl<string | null>(null, [trimmedRequired, trimmedMaxLength]),
+    businessName: new FormControl<string | null>(null, [trimmedRequired, this.trimmedMaxLength]),
     businessType: new FormControl<BusinessTypeCode | null>(null, Validators.required),
     insuredValue: new FormControl<number | null>(null, [
       Validators.required,

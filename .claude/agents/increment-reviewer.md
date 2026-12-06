@@ -1,6 +1,6 @@
 ---
 name: increment-reviewer
-description: "Audits the shape of a branch, commit range or diff against the Small Incremental Changes pattern: flags commits that mix kinds of change (refactor, behavior, deps, generated, format, test, docs) or cross the size, file-count or subsystem thresholds, and proposes how to split them. Read-only. Use before opening a PR, after an unsupervised loop, or when a change feels too big to review."
+description: "Audits the shape of a branch, commit range or diff against the Small Incremental Changes pattern: flags commits that mix kinds of change (refactor, behavior, deps, generated, build, format, test, docs) or cross the size, file-count or subsystem thresholds, and proposes how to split them. Read-only. Use before opening a PR, after an unsupervised loop, or when a change feels too big to review."
 tools: Read, Grep, Glob, Bash
 ---
 

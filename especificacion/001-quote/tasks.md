@@ -8,270 +8,373 @@ description: "Task list for R01 Quote implementation"
 **Input**: Design documents from `especificacion/001-quote/`
 
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
-[data-model.md](data-model.md), [contracts/](contracts/), [quickstart.md](quickstart.md)
+[data-model.md](data-model.md), [contracts/](contracts/), [quickstart.md](quickstart.md).
 
-**Tests**: Required. Constitution Principles III and VII require tests written **first**, seen
-failing, and named with the spec ID they prove (e.g. `[Trait("Spec","US1-AS2")]` in .NET, or
-`describe('US1-AS2 …')` in Angular).
+Machine prerequisites: .NET SDK 10, Node 22, and gitleaks (`winget install gitleaks`). Windows
+PowerShell 5.1 is enough; `pwsh` (PowerShell 7) is used when present.
 
-**Organization**: tasks are grouped by user story. Each task is one **increment**
-(`small-incremental-changes`): one kind, green, its own commit. The kind is noted in
-parentheses. Before each commit, run the `shift-left` pre-commit checks and a `code-quality-loop`
-pre-commit pass.
+**Tests**: Required (constitution Principles III and VII). Inside a `behavior` task:
+1. Write the tests first.
+2. Run them and watch them fail for the right reason.
+3. Write the code that makes them pass.
+
+All of this is **one commit**. Constitution v1.4.0 says a commit never contains code that does
+not compile. A `test` task adds tests for behavior that already exists.
+
+**Spec IDs in tests**: every test carries, in its name or trait, every spec ID it proves: FR-*,
+US*-AS*, EC-* and RC-*. In .NET: `[Trait("Spec","FR-005")] [Trait("Spec","EC-001")]`. In
+Angular: `describe('FR-005 EC-001 …')`. T039 enforces this. Each task lists the IDs its tests
+must carry.
+
+**Organization**: grouped by user story. **Each task with a kind is exactly one increment**
+(`small-incremental-changes`): one kind (in parentheses), green, its own commit, with the kind as
+the message prefix. Tasks without a kind (T042, T043) are run-and-report tasks and produce no
+commit.
+
+Size follows the skill's Policy as written: about 200 changed hand-written lines, 10 files and 1
+subsystem, excluding only lockfiles, `generated` and `format` increments. A task that still
+crosses a limit justifies it in its commit message.
+
+Before each commit:
+- run `scripts/preflight.ps1 -Stage pre-commit`; from T015 on, the git hook runs it for you
+- run a `code-quality-loop` pre-commit pass
 
 ## Format: `[ID] [P?] [Story] Description`
 
-- **[P]**: can run in parallel (different files, no dependency on an incomplete task)
+- **[P]**: can run in parallel with the **previous task in the list** (different files, no
+  dependency between them)
 - **[Story]**: the user story the task belongs to (US1, US2)
 - Paths are relative to the repository root (`prueba/`)
+- Frontend files use Angular 20+ naming: `quote-form.ts` with class `QuoteForm`, no
+  `.component` or `.service` suffix
 
 ---
 
 ## Phase 1: Setup (Shared Infrastructure)
 
-**Purpose**: scaffold both subsystems, and switch on the shift-left tooling before any feature
+**Purpose**: scaffold both subsystems, then switch on every shift-left check before any feature
 code exists.
 
-- [ ] T001 (generated) Create the backend solution and projects:
+- [X] T001 (generated) Create the backend solution and projects at the repository root:
   - `dotnet new sln --format slnx -n Northgate` → `Northgate.slnx`
   - `dotnet new classlib -n Northgate.Domain -o src/backend/Northgate.Domain`
   - `dotnet new web -n Northgate.Api -o src/backend/Northgate.Api`
   - after `dotnet new install xunit.v3.templates`: `dotnet new xunit3 -n Northgate.Domain.Tests -o tests/backend/Northgate.Domain.Tests` and `dotnet new xunit3 -n Northgate.Api.Tests -o tests/backend/Northgate.Api.Tests`
-  - `dotnet sln add` all four, plus references Api→Domain, Domain.Tests→Domain, Api.Tests→Api
+  - `dotnet sln Northgate.slnx add` all four
+  - `dotnet add reference`: Api→Domain, Domain.Tests→Domain, Api.Tests→Api
 
-  Name the commands in the commit message. No hand edits.
-- [ ] T002 (generated) Create the Angular workspace with
+  List every command in the commit message. No hand edits.
+- [X] T002 (deps) Add the backend test packages:
+  - `Microsoft.Extensions.TimeProvider.Testing` to `tests/backend/Northgate.Domain.Tests/Northgate.Domain.Tests.csproj` and `tests/backend/Northgate.Api.Tests/Northgate.Api.Tests.csproj`
+  - `Microsoft.AspNetCore.Mvc.Testing` and `Microsoft.OpenApi.YamlReader` to `tests/backend/Northgate.Api.Tests/Northgate.Api.Tests.csproj`
+- [X] T003 [P] (generated) Create the Angular workspace with
   `npx @angular/cli@22 new northgate-agents --directory src/frontend --style=scss --routing --ssr=false --skip-git`,
   naming the command in the commit.
-- [ ] T003 (deps) Add Angular Material with `npx ng add @angular/material` in `src/frontend/`
-  (theme: Azure/Blue; typography: yes).
-- [ ] T004 [P] (docs/tooling) Add `.editorconfig` and `Directory.Build.props` at the repository
-  root: `Nullable` enabled, `TreatWarningsAsErrors` true, `AnalysisLevel` latest-recommended,
-  `ImplicitUsings` enabled. Run `dotnet format` and `dotnet build -warnaserror` to confirm green.
-- [ ] T005 [P] (deps + docs/tooling) Add frontend lint and format:
-  - `npx ng add angular-eslint` in `src/frontend/`
-  - `src/frontend/.prettierrc` (singleQuote, printWidth 100) and `src/frontend/.prettierignore`
-
-  Confirm green with `npx ng lint` and `npx prettier --check .`.
-- [ ] T006 [P] (docs) Create `CLAUDE.md` at the repository root with the conventions the quality
+- [X] T004 (deps) Add Angular Material with `npx ng add @angular/material` in `src/frontend/`
+  (theme: Azure/Blue; typography: yes). Only the files the schematic changes in
+  `src/frontend/`.
+- [X] T005 (deps) Add frontend lint and format tooling in `src/frontend/`:
+  `npx ng add angular-eslint` (with the config files its schematic generates) and
+  `npm install --save-dev prettier`, recorded in `src/frontend/package.json`.
+- [X] T006 (build) Add `src/frontend/.prettierrc` (singleQuote, printWidth 100) and
+  `src/frontend/.prettierignore` (dist, coverage, node_modules). `npx ng lint` passes.
+- [X] T007 (format) Run `npx prettier --write .` in `src/frontend/`, naming the command in the
+  commit. Skip this task if it changes nothing.
+- [X] T008 (build) Add `.editorconfig` and `Directory.Build.props` at the repository root:
+  `Nullable` enable, `TreatWarningsAsErrors` true, `AnalysisLevel` latest-recommended,
+  `ImplicitUsings` enable. Confirm with `dotnet build -warnaserror`. If template code needs fixes
+  to build, make them in their own `refactor` increment first. Needs T001.
+- [X] T009 (format) Run `dotnet format` at the repository root, naming the command in the
+  commit. Skip this task if it changes nothing.
+- [X] T010 [P] (docs) Create `CLAUDE.md` at the repository root with the conventions the quality
   loop reads:
-  - money is `decimal` / integer cents, never double
-  - "today" comes only from `BusinessCalendar` / `TimeProvider`
-  - errors go only through the Problem Details factory, with codes from
+  - money is `decimal` in code and integer cents in storage, never `double`
+  - "today" comes only from `BusinessCalendar`
+  - errors go only through `ProblemResults`, with codes and messages from
     `especificacion/*/contracts/error-codes.md`
-  - the domain has no ASP.NET or EF references
-  - tests carry spec IDs
+  - `Northgate.Domain` has no ASP.NET or EF references
+  - tests carry FR, AS, EC and RC IDs
   - quotes and premium movements are append-only
-  - frontend amounts are formatted with the `en-IE` euro format, 2 decimals
+  - frontend amounts use the `en-IE` euro format with 2 decimals
+  - Angular 20+ file naming (`quote-form.ts`, class `QuoteForm`)
+  - the frontend shows the server's message for server errors, and `error-messages.ts` only for
+    its own checks
 
-  Link the patterns' skills.
-- [ ] T007 [P] (docs/tooling) Add `src/frontend/proxy.conf.json` (`/api` →
-  `http://localhost:5080`), wire it into `serve` in `src/frontend/angular.json`, and set the API
-  port to 5080 in `src/backend/Northgate.Api/Properties/launchSettings.json`.
-- [ ] T008 (docs/tooling) Add `scripts/preflight.ps1`. It runs the shift-left Policy commands for
-  a stage parameter (`pre-commit`, `pre-push`, `ci`):
-  - `dotnet format --verify-no-changes`
-  - `dotnet build -warnaserror`
-  - `dotnet test`
-  - `npx prettier --check .`
-  - `npx ng lint`
-  - `npx ng test --watch=false`
-  - the determinism grep (`DateTime.Now`, `DateTime.UtcNow`, `new Date()`, `Thread.Sleep`,
-    `setTimeout`, `Math.random` in test files)
+  Link the skills in `.claude/skills/`.
+- [X] T011 (build) Frontend dev proxy: add `src/frontend/proxy.conf.json` (`/api` →
+  `http://localhost:5080`) and reference it from the `serve` options in
+  `src/frontend/angular.json`. Needs T003.
+- [X] T012 (build) Backend dev port: set the `http` profile to `http://localhost:5080` in
+  `src/backend/Northgate.Api/Properties/launchSettings.json`. Needs T001.
+- [X] T013 (build) Add the pre-commit stage of `scripts/preflight.ps1 -Stage pre-commit`.
+  - **Compatibility**: compatible with Windows PowerShell 5.1 and PowerShell 7; no `&&`, ternary
+    or `??` operators.
+  - **Staged files only**, to stay within the 10-second budget (H2):
+    - `dotnet format --verify-no-changes --include <staged .cs files>`
+    - `npx prettier --check <staged frontend files>`
+    - `npx eslint <staged .ts and .html files>`
+    - the determinism grep over staged test files (`DateTime.Now`, `DateTime.UtcNow`,
+      `new Date()`, `Thread.Sleep`, `setTimeout`, `Math.random`)
+    - `gitleaks git --pre-commit --staged --redact` (gitleaks 8.19 or later, version pinned in
+      the CI workflow). If gitleaks is missing, the script fails with the install command,
+      because the Policy says block.
+  - **Whole project** (Policy stage `author`): `dotnet build -warnaserror --no-restore` when .cs
+    files are staged, and `npx tsc --noEmit -p tsconfig.app.json` when .ts files are staged.
+  - **Timing**: print each check's time and the total, and warn when the total exceeds
+    10 seconds. Moving a check to a later stage changes the shift-left Policy, so propose it in
+    the PR for the human to approve; never move it silently.
 
-  It exits non-zero on any blocking failure.
-- [ ] T009 (docs/tooling) Add `.github/workflows/ci.yml` running `scripts/preflight.ps1 -Stage ci`
-  on pull requests (setup-dotnet 10.x, setup-node 22), so CI runs the same commands as local.
+  Exit non-zero on any blocking failure.
+- [X] T014 (build) Add the `pre-push` and `ci` stages to `scripts/preflight.ps1`. Each stage also
+  runs every earlier stage over all files.
+  - **pre-push**: `dotnet test` and `npx ng test --watch=false`
+  - **ci**:
+    - `dotnet list package --vulnerable --include-transitive` (block on any finding)
+    - `npm audit --audit-level=high` (warn)
+    - flake detection: test files changed against `origin/main`, rerun 3 times (block if the
+      results differ)
+- [X] T015 (build) Add the git hooks `.githooks/pre-commit` and `.githooks/pre-push`. They are sh
+  scripts, run by Git for Windows' sh, that call `pwsh -NoProfile -File scripts/preflight.ps1
+  -Stage <stage>` when `pwsh` exists, and otherwise `powershell.exe -NoProfile -ExecutionPolicy
+  Bypass -File …` (H1). Add `scripts/install-hooks.ps1`, which runs
+  `git config core.hooksPath .githooks`. Run it once, and confirm a commit triggers the hook.
+- [X] T016 (build) Add `.github/workflows/ci.yml`. On pull requests it runs
+  `pwsh scripts/preflight.ps1 -Stage ci` with:
+  - setup-dotnet 10.x and setup-node 22
+  - gitleaks installed at the pinned version
+  - `fetch-depth: 0`, for the flake diff
 
-**Checkpoint**: an empty solution and app build; `scripts/preflight.ps1 -Stage pre-push` is
-green.
+  CI runs the same commands as local.
+
+**Checkpoint**: the empty solution and app build; `scripts/preflight.ps1 -Stage pre-push` is
+green locally (on Windows PowerShell 5.1) and in CI; the hooks run on commit and push.
 
 ---
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-**Purpose**: the rating rules, the business calendar and the API host shared by both stories.
+**Purpose**: rating rules, business calendar, input validation, and the API host with its error
+format. Validation comes before any endpoint, so the API never accepts invalid input in any
+commit.
 
 **⚠️ CRITICAL**: no user story work can begin until this phase is complete.
 
-### Tests first
+- [X] T017 (behavior) Business types and rates. Tests first:
+  `tests/backend/Northgate.Domain.Tests/Rating/RateTableTests.cs` checks the four codes, their
+  display names and rates (FR-004). Then implement
+  `src/backend/Northgate.Domain/Rating/BusinessType.cs` and
+  `src/backend/Northgate.Domain/Rating/RateTable.cs`.
+- [X] T018 (behavior) Premium calculation. Tests first:
+  1. Create the dataset `tests/scenarios/rating-reference-cases.json`: RC-01..RC-11 from spec.md,
+     each with `id`, `businessType`, `insuredValue`, the expected `basePremium`,
+     `largeValueLoading`, `minimumAdjustment` and `annualPremium` lines (research R-04), and the
+     `rule` exercised. Copy it to test output from the Domain.Tests csproj.
+  2. Write `tests/backend/Northgate.Domain.Tests/Rating/PremiumCalculatorTests.cs`:
+     - a theory over the dataset asserting exact cents per line (traits FR-002, FR-003, the
+       case's RC id)
+     - facts for EC-004, EC-005 and EC-006 (RC-10 rounds up, RC-11 rounds down)
+     - the invariant that the lines sum to the annual premium (FR-003)
 
-- [ ] T010 [P] (test) Create `tests/scenarios/rating-reference-cases.json`: RC-01..RC-11 from
-  spec.md, each with `id`, `businessType`, `insuredValue`, and the expected `basePremium`,
-  `largeValueLoading`, `minimumAdjustment` and `annualPremium` lines (research R-04: lines sum to
-  the annual premium), plus the `rule` exercised. Copy it to test output from
-  `tests/backend/Northgate.Domain.Tests/Northgate.Domain.Tests.csproj`.
-- [ ] T011 [P] (test) Write `tests/backend/Northgate.Domain.Tests/Rating/PremiumCalculatorTests.cs`:
-  - a data-driven theory over `rating-reference-cases.json`, asserting exact cents for every line,
-    with each case's RC id as its trait
-  - facts for EC-004 (500,000.00 vs 500,000.01), EC-005 (minimum and exactly-at-minimum) and
-    EC-006 (half-to-even both directions, RC-10 and RC-11)
-  - the invariant base + loading + minimum = annual
-
-  Watch it fail to compile or fail.
-- [ ] T012 [P] (test) Write `tests/backend/Northgate.Domain.Tests/Calendar/BusinessCalendarTests.cs`
-  using `FakeTimeProvider`:
-  - EC-007: window from 2026-12-05 to 2027-02-03
-  - EC-008: 23:59 Europe/Madrid on 2026-12-05 is that business day, while UTC is already the 6th
-  - EC-009: validUntil 2027-01-04
+  Then implement `src/backend/Northgate.Domain/Rating/PremiumCalculator.cs` and
+  `src/backend/Northgate.Domain/Rating/PremiumBreakdown.cs` per data-model.md (Calculation,
+  `MidpointRounding.ToEven`).
+- [X] T019 [P] (behavior) Business calendar. Tests first:
+  `tests/backend/Northgate.Domain.Tests/Calendar/BusinessCalendarTests.cs` with
+  `FakeTimeProvider` covers:
+  - EC-007 and FR-006: window 2026-12-05 to 2027-02-03
+  - EC-008: 23:59 Europe/Madrid on 2026-12-05 is that business day
+  - EC-009 and FR-009: validUntil 2027-01-04
   - EC-012: 2028-02-29 → 2029-02-27
   - EC-013: 2027-03-01 → 2028-02-29
-  - US1-AS5: 2027-01-15 → 2028-01-14
+  - FR-010 and US1-AS5: 2027-01-15 → 2028-01-14
 
-  Add the `Microsoft.Extensions.TimeProvider.Testing` package to the test project. Watch it fail.
+  Then implement `src/backend/Northgate.Domain/Calendar/BusinessCalendar.cs` (`Now`, `Today`,
+  `StartDateWindow`, `TermEnd`, `ValidUntil`) and
+  `src/backend/Northgate.Domain/Calendar/BusinessCalendarOptions.cs` (`TimeZone`, default
+  `Europe/Madrid`).
+- [X] T020 (behavior) Quote input validation. Tests first:
+  `tests/backend/Northgate.Domain.Tests/Quotes/QuoteRequestValidatorTests.cs`, one fact per row
+  of `contracts/error-codes.md` except `REQUEST_MALFORMED` and `INTERNAL_ERROR`, asserting both
+  the code and the exact message:
+  - FR-004 and EC-011: type required, unknown type
+  - FR-005: EC-001 (10,000.00 / 9,999.99), EC-002 (2,000,000.00 / 2,000,000.01), EC-003
+    (150,000.005, 0, negative)
+  - FR-006 and EC-007: today, +60, yesterday, +61
+  - FR-007 and EC-010: empty, whitespace, 200 and 201 characters, trimming
+  - FR-011: one error per field; out-of-range wins over too-precise; every field reported
+    together
 
-### Implementation
+  Then implement `src/backend/Northgate.Domain/Quotes/QuoteErrorCode.cs` and
+  `src/backend/Northgate.Domain/Quotes/QuoteRequestValidator.cs`.
+- [X] T021 (behavior) API host. Tests first: write
+  `tests/backend/Northgate.Api.Tests/Infrastructure/NorthgateApiFactory.cs`. It is a
+  `WebApplicationFactory<Program>` with a `FakeTimeProvider` at 2026-12-05T10:00 Europe/Madrid
+  and a shared in-memory SQLite connection. Write
+  `tests/backend/Northgate.Api.Tests/Infrastructure/HostTests.cs`: `/openapi/v1.json` returns
+  200, and enums serialize as `RETAIL_SHOP` style codes.
 
-- [ ] T013 (behavior) Implement `BusinessType` and `RateTable` (codes, display names, rates per
-  1,000) in `src/backend/Northgate.Domain/Rating/BusinessType.cs` and
-  `src/backend/Northgate.Domain/Rating/RateTable.cs`.
-- [ ] T014 (behavior) Implement `PremiumCalculator` and `PremiumBreakdown` in
-  `src/backend/Northgate.Domain/Rating/PremiumCalculator.cs` and
-  `src/backend/Northgate.Domain/Rating/PremiumBreakdown.cs`, exactly as in data-model.md
-  (Calculation; `MidpointRounding.ToEven`). Done when T011 is green.
-- [ ] T015 (behavior) Implement `BusinessCalendar` and its options in
-  `src/backend/Northgate.Domain/Calendar/BusinessCalendar.cs` and
-  `src/backend/Northgate.Domain/Calendar/BusinessCalendarOptions.cs`:
-  - `Today` from `TimeProvider` converted to `TimeZone`, which defaults to `Europe/Madrid`
-  - `StartDateWindow`, `TermEnd(start)` and `ValidUntil(createdOn)`
+  Then compose `src/backend/Northgate.Api/Program.cs`:
+  - register `TimeProvider.System` and `BusinessCalendar`, with options from the
+    `BusinessCalendar` section
+  - in Development only, honor `BusinessCalendar:FixedNow` (research R-07)
+  - `AddOpenApi()` and `MapOpenApi()`
+  - `ConfigureHttpJsonOptions`: camelCase, with
+    `JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper)`
+  - `public partial class Program`, for the test factory
+- [X] T022 (behavior) Single error format. Tests first:
+  `tests/backend/Northgate.Api.Tests/Errors/ErrorFormatTests.cs`, using test-only endpoints mapped
+  through `WithWebHostBuilder`:
+  - a validation result becomes a 400 `application/problem+json` with `type`, `title`, `status`,
+    `detail` and `errors[{code, field, message}]` (FR-011, US2-AS4)
+  - an unreadable JSON body becomes `REQUEST_MALFORMED` alone (EC-015)
+  - a thrown exception becomes a 500 `INTERNAL_ERROR` with no stack trace or exception text in
+    the body
 
-  Done when T012 is green.
-- [ ] T016 (behavior) Compose the API host in `src/backend/Northgate.Api/Program.cs`:
-  - register `TimeProvider.System`
-  - bind `BusinessCalendarOptions` from the `BusinessCalendar` section; in Development only,
-    honor `BusinessCalendar:FixedNow` with a fixed `TimeProvider` (research R-07)
-  - `AddProblemDetails()`, `AddOpenApi()`, `MapOpenApi()`
-  - set JSON options so camelCase and enums serialize as their string codes
-- [ ] T017 (test) Create the shared test host
-  `tests/backend/Northgate.Api.Tests/Infrastructure/NorthgateApiFactory.cs`: a
-  `WebApplicationFactory<Program>` that replaces `TimeProvider` with a `FakeTimeProvider` set to
-  2026-12-05T10:00 Europe/Madrid and uses a shared in-memory SQLite connection. Add the
-  `Microsoft.AspNetCore.Mvc.Testing` and `Microsoft.Extensions.TimeProvider.Testing` packages.
+  Then implement `src/backend/Northgate.Api/Errors/ProblemResults.cs` and
+  `src/backend/Northgate.Api/Errors/ExceptionHandling.cs`, registered in
+  `src/backend/Northgate.Api/Program.cs` (L2):
+  - set `RouteHandlerOptions.ThrowOnBadRequest = true`, so a binding failure throws
+    `BadHttpRequestException` in every environment
+  - `UseExceptionHandler` maps `BadHttpRequestException` to 400 `REQUEST_MALFORMED`, and any
+    other exception to 500 `INTERNAL_ERROR`
 
-**Checkpoint**: rating and calendar rules are proven (RC-01..RC-11, EC-004..EC-009, EC-012,
-EC-013) and the API host starts.
+**Checkpoint**:
+- rating, calendar and validation rules are proven (RC-01..RC-11, EC-001..EC-013, EC-015)
+- the host serves OpenAPI
+- every error already uses the single format
 
 ---
 
 ## Phase 3: User Story 1 - Price a quote for a business (Priority: P1) 🎯 MVP
 
-**Goal**: an agent submits valid quote data and gets a saved, priced quote: reference, breakdown
-that adds up, term and validity date.
+**Goal**: an agent submits valid quote data and gets a saved, priced quote: reference, a
+breakdown that adds up, the term and the validity date.
 
-**Independent Test**: create quotes for RC-01..RC-11 through the API and the UI; every annual
-premium matches the spec table to the cent (SC-001), and identical inputs always give identical
-premiums (SC-002).
+**Independent Test**: create quotes for RC-01..RC-11 through the API and the UI. Every annual
+premium matches the spec table to the cent (SC-001), and identical inputs give identical premiums
+(SC-002).
 
-### Tests for User Story 1 (write first, watch fail) ⚠️
+### Backend for User Story 1
 
-- [ ] T018 [P] [US1] (test) Write `tests/backend/Northgate.Domain.Tests/Quotes/QuoteTests.cs`.
-  `Quote.Create` with a fixed calendar sets:
-  - the trimmed name
-  - termEndDate (US1-AS5)
-  - createdOn and validUntil (US1-AS4)
-  - breakdown lines from `PremiumCalculator`
+- [X] T023 [US1] (behavior) Quote aggregate. Tests first:
+  `tests/backend/Northgate.Domain.Tests/Quotes/QuoteTests.cs`.
+  `Quote.Create(businessName, businessType, insuredValue, startDate, BusinessCalendar)` must:
+  - trim the name (FR-007)
+  - set termEndDate (FR-010, US1-AS5), createdOn and validUntil (FR-009, US1-AS4)
+  - build the breakdown from `PremiumCalculator` (FR-002, FR-003)
+  - expose no setters (FR-012, EC-014)
+  - give `Reference` as `Q-000042` once the `Id` is 42 (FR-008)
 
-  The type exposes no setters (EC-014, FR-012).
-- [ ] T019 [P] [US1] (test) Write
-  `tests/backend/Northgate.Api.Tests/Quotes/CreateQuoteAcceptanceTests.cs` against
-  `NorthgateApiFactory`:
-  - US1-AS1: Corner Books → 201, 420.00, a reference matching `^Q-\d{6,}$`, the breakdown
-  - US1-AS2: Restaurant 600,000.00 → 2,244.00, loading 204.00
-  - US1-AS3: Office 100,000.00 → 150.00, minimum line 30.00
-  - US1-AS4: validUntil 2027-01-04
-  - US1-AS5: term 2027-01-15 → 2028-01-14
-  - US1-AS6: two identical requests give equal premiums and different references
-  - a theory over `rating-reference-cases.json` asserting the annual premium for every RC
-    (SC-001)
-- [ ] T020 [P] [US1] (test) Write
-  `tests/backend/Northgate.Api.Tests/Quotes/QuoteOptionsTests.cs`: `GET /api/quote-options` on
-  2026-12-05 returns today, startDateMin 2026-12-05, startDateMax 2027-02-03, the insured value
-  limits, and the four business types with their rates (FR-004..FR-006).
-- [ ] T021 [P] [US1] (test) Write
-  `tests/backend/Northgate.Api.Tests/Contract/OpenApiContractTests.cs`. It loads
+  Then implement `src/backend/Northgate.Domain/Quotes/Quote.cs` per data-model.md (Creation,
+  Invariants).
+- [X] T024 [US1] (deps) Add `Microsoft.EntityFrameworkCore.Sqlite` and
+  `Microsoft.EntityFrameworkCore.Design` 10.x to `src/backend/Northgate.Api/Northgate.Api.csproj`.
+  Add the `dotnet-ef` local tool in `.config/dotnet-tools.json` (`dotnet new tool-manifest`,
+  `dotnet tool install dotnet-ef`).
+- [X] T025 [US1] (behavior) Persistence mapping. Tests first:
+  `tests/backend/Northgate.Api.Tests/Persistence/QuotePersistenceTests.cs`, using in-memory SQLite
+  with `EnsureCreated`. A quote round-trips with every amount exact to the cent and every date
+  intact; amounts are stored as INTEGER cents (FR-002, FR-009, FR-010).
+
+  Then implement:
+  - `src/backend/Northgate.Api/Persistence/NorthgateDbContext.cs`
+  - `src/backend/Northgate.Api/Persistence/QuoteConfiguration.cs`: no `Reference` column; dates
+    as `yyyy-MM-dd`; the type as text
+  - `src/backend/Northgate.Api/Persistence/MoneyCentsConverter.cs`
+  - registration in `Program.cs` with `ConnectionStrings:Northgate` = `Data Source=northgate.db`
+- [X] T026 [US1] (generated) Create the initial migration with
+  `dotnet ef migrations add InitialQuotes --project src/backend/Northgate.Api --output-dir Persistence/Migrations`,
+  naming the command in the commit. No hand edits.
+- [X] T027 [US1] (behavior) Immutability. Tests first:
+  `tests/backend/Northgate.Api.Tests/Persistence/QuoteImmutabilityTests.cs`. After saving a quote,
+  a raw `UPDATE Quotes SET AnnualPremium = 1` fails with "Quotes are immutable", and the stored
+  values are unchanged (FR-012, EC-014).
+
+  Then add the `Quotes_NoUpdate` trigger via `migrationBuilder.Sql(...)` in `Up`/`Down` of
+  `src/backend/Northgate.Api/Persistence/Migrations/*_InitialQuotes.cs`. Apply migrations at
+  startup in `src/backend/Northgate.Api/Program.cs`, and switch `NorthgateApiFactory` from
+  `EnsureCreated` to `Migrate`.
+- [X] T028 [US1] (behavior) Quote options. Tests first:
+  `tests/backend/Northgate.Api.Tests/Quotes/QuoteOptionsTests.cs`. `GET /api/quote-options` on
+  2026-12-05 returns:
+  - today, startDateMin 2026-12-05 and startDateMax 2027-02-03 (FR-006)
+  - the insured value limits (FR-005)
+  - the four types with rates (FR-004)
+
+  Then implement `src/backend/Northgate.Api/Quotes/QuoteOptionsEndpoint.cs`, with the DTO in
+  `src/backend/Northgate.Api/Quotes/QuoteDtos.cs`. Declare `.Produces<QuoteOptionsDto>(200)` and
+  `.WithName("getQuoteOptions")`, so the generated OpenAPI matches the contract.
+- [X] T029 [US1] (behavior) Create a quote, validated from the first commit. Tests first:
+  `tests/backend/Northgate.Api.Tests/Quotes/CreateQuoteAcceptanceTests.cs`:
+  - US1-AS1 and FR-001, FR-008: Corner Books → 201, 420.00, a reference matching `^Q-\d{6,}$`,
+    the breakdown
+  - US1-AS2: 2,244.00, loading 204.00
+  - US1-AS3: 150.00, minimum line 30.00
+  - US1-AS4 and FR-009: validUntil 2027-01-04
+  - US1-AS5 and FR-010: term 2027-01-15 → 2028-01-14
+  - US1-AS6 and SC-002: equal premiums, different references
+  - one invalid request → 400 with every violation, nothing saved (FR-011)
+
+  No timing assertions (M2). Then implement
+  `src/backend/Northgate.Api/Quotes/CreateQuoteEndpoint.cs`, with the DTOs in
+  `src/backend/Northgate.Api/Quotes/QuoteDtos.cs`:
+  - nullable request fields → `QuoteRequestValidator` → on errors, a 400 via `ProblemResults`
+  - otherwise `Quote.Create` → save → 201
+  - declare `.Produces<QuoteDto>(201)`, `.ProducesProblem(400)`, `.ProducesProblem(500)` and
+    `.WithName("createQuote")`
+- [X] T030 [US1] (test) Reference cases through the API:
+  `tests/backend/Northgate.Api.Tests/Quotes/ReferenceCaseApiTests.cs`, a theory over
+  `tests/scenarios/rating-reference-cases.json` posting each case and asserting all four
+  breakdown lines to the cent (SC-001, FR-002, FR-003, each RC id). Split from T029 to keep both
+  within the size limit (L1).
+- [X] T031 [US1] (test) Contract test:
+  `tests/backend/Northgate.Api.Tests/Contract/OpenApiContractTests.cs`. Load
   `especificacion/001-quote/contracts/openapi.yaml` with the `Microsoft.OpenApi` YAML reader and
-  the app's generated `/openapi/v1.json`, then asserts the same paths, methods and response
-  status codes, and the same required property names for `Quote`, `PremiumBreakdown`,
+  compare it with the app's `/openapi/v1.json`: the same paths, methods, operation ids and
+  response status codes, and the same required property names for `Quote`, `PremiumBreakdown`,
   `QuoteOptions` and `Problem`.
-- [ ] T022 [P] [US1] (test) Write
-  `tests/backend/Northgate.Api.Tests/Persistence/QuoteImmutabilityTests.cs`: after creating a
-  quote, a raw `UPDATE Quotes SET AnnualPremium = 1` fails with "Quotes are immutable", and the
-  stored values are unchanged (FR-012, EC-014).
 
-### Backend implementation for User Story 1
+### Frontend for User Story 1
 
-- [ ] T023 [US1] (behavior) Implement the immutable `Quote` aggregate in
-  `src/backend/Northgate.Domain/Quotes/Quote.cs`:
-  - a factory `Quote.Create(name, type, insuredValue, startDate, BusinessCalendar, TimeProvider)`
-  - the invariants from data-model.md
-  - `Reference` derived as `Q-{Id:D6}`
+- [X] T032 [P] [US1] (behavior) API types and service. Tests first:
+  `src/frontend/src/app/quotes/quote-api.spec.ts` with `HttpTestingController`:
+  - `getOptions()` calls `GET /api/quote-options` (FR-004, FR-005, FR-006)
+  - `createQuote()` posts the body unchanged and returns a typed `Quote` (FR-001)
 
-  Done when T018 is green.
-- [ ] T024 [US1] (deps) Add `Microsoft.EntityFrameworkCore.Sqlite` and
-  `Microsoft.EntityFrameworkCore.Design` 10.x to
-  `src/backend/Northgate.Api/Northgate.Api.csproj`, and the `dotnet-ef` local tool
-  (`dotnet new tool-manifest`, `dotnet tool install dotnet-ef`).
-- [ ] T025 [US1] (behavior) Implement the EF Core mapping in
-  `src/backend/Northgate.Api/Persistence/NorthgateDbContext.cs`,
-  `src/backend/Northgate.Api/Persistence/QuoteConfiguration.cs` and
-  `src/backend/Northgate.Api/Persistence/MoneyCentsConverter.cs`:
-  - money as INTEGER cents, DateOnly as `yyyy-MM-dd` text, the business type as text
-  - no `Reference` column
-  - register the context with a `ConnectionStrings:Northgate` connection string
-    (`Data Source=northgate.db`)
-- [ ] T026 [US1] (generated) Create the initial migration with
-  `dotnet ef migrations add InitialQuotes --project src/backend/Northgate.Api`, into
-  `src/backend/Northgate.Api/Persistence/Migrations/`. No hand edits.
-- [ ] T027 [US1] (behavior) Add the `Quotes_NoUpdate` trigger to the migration's `Up`/`Down` via
-  `migrationBuilder.Sql(...)` in
-  `src/backend/Northgate.Api/Persistence/Migrations/*_InitialQuotes.cs`, and apply migrations at
-  startup in `src/backend/Northgate.Api/Program.cs`. Done when T022 is green.
-- [ ] T028 [US1] (behavior) Implement `GET /api/quote-options` in
-  `src/backend/Northgate.Api/Quotes/QuoteOptionsEndpoint.cs`, with DTOs in
-  `src/backend/Northgate.Api/Quotes/QuoteDtos.cs` matching `QuoteOptions` in openapi.yaml. Done
-  when T020 is green.
-- [ ] T029 [US1] (behavior) Implement `POST /api/quotes` for valid input in
-  `src/backend/Northgate.Api/Quotes/CreateQuoteEndpoint.cs`: map `CreateQuoteRequest` →
-  `Quote.Create` → save → 201 with the `Quote` DTO. Add the DTOs to
-  `src/backend/Northgate.Api/Quotes/QuoteDtos.cs`. Done when T019 and T021 are green.
+  Then implement:
+  - `src/frontend/src/app/core/api/api-models.ts` (`QuoteOptions`, `CreateQuoteRequest`, `Quote`,
+    `PremiumBreakdown`, `Problem`, `ProblemError`, per openapi.yaml)
+  - `src/frontend/src/app/quotes/quote-api.ts` (class `QuoteApi`)
+  - `provideHttpClient()` in `src/frontend/src/app/app.config.ts`
+- [X] T033 [US1] (behavior) Quote form. Tests first:
+  `src/frontend/src/app/quotes/quote-form.spec.ts`:
+  - the types are listed from the options (FR-004)
+  - the date picker's min and max come from the options (FR-006)
+  - a valid submit emits the typed request (FR-001)
 
-### Frontend implementation for User Story 1
+  Then implement `src/frontend/src/app/quotes/quote-form.ts`, `quote-form.html` and
+  `quote-form.scss` (class `QuoteForm`): a typed reactive form with Material input, select and
+  date picker.
+- [X] T034 [P] [US1] (behavior) Quote result. Tests first:
+  `src/frontend/src/app/quotes/quote-result.spec.ts` renders:
+  - the reference (FR-008)
+  - four breakdown lines in `en-IE` euro format that add up (FR-003, US1-AS1..AS3)
+  - the term (FR-010, US1-AS5)
+  - "valid until" (FR-009, US1-AS4)
 
-- [ ] T030 [P] [US1] (test) Write `src/frontend/src/app/quotes/quote-api.service.spec.ts` with
-  `HttpTestingController`:
-  - `getOptions()` calls `GET /api/quote-options`
-  - `createQuote()` posts the request body unchanged and returns the typed `Quote`
-- [ ] T031 [P] [US1] (test) Write `src/frontend/src/app/quotes/quote-form.component.spec.ts`
-  (US1):
-  - the business types are listed from the options
-  - the date picker's min and max come from `startDateMin` and `startDateMax`
-  - submitting a valid form calls `createQuote` with the typed values
-- [ ] T032 [P] [US1] (test) Write `src/frontend/src/app/quotes/quote-result.component.spec.ts`
-  (US1-AS1..AS5): it renders the reference, the four breakdown lines in `en-IE` euro format
-  (e.g. `€2,244.00`), the term start and end, and "valid until".
-- [ ] T033 [P] [US1] (behavior) Define the API types matching openapi.yaml (`QuoteOptions`,
-  `CreateQuoteRequest`, `Quote`, `PremiumBreakdown`, `Problem`, `ProblemError`) in
-  `src/frontend/src/app/core/api/api-models.ts`.
-- [ ] T034 [US1] (behavior) Implement `QuoteApiService` (`getOptions`, `createQuote`) in
-  `src/frontend/src/app/quotes/quote-api.service.ts`, and provide `HttpClient` in
-  `src/frontend/src/app/app.config.ts`. Done when T030 is green.
-- [ ] T035 [US1] (behavior) Implement `QuoteFormComponent` in
-  `src/frontend/src/app/quotes/quote-form.component.ts`, `.html` and `.scss`:
-  - a typed reactive form with Material inputs, a select list and a date picker
-  - limits from the options
-  - emits the request on submit
+  Then implement `src/frontend/src/app/quotes/quote-result.ts`, `quote-result.html` and
+  `quote-result.scss` (class `QuoteResult`).
+- [X] T035 [US1] (behavior) Quote page. Tests first: `src/frontend/src/app/quotes/quote-page.spec.ts`:
+  - options are loaded on start
+  - a submit shows the result
+  - a failed submit shows a generic "The quote could not be created" alert (field detail comes
+    in US2)
 
-  Done when T031 is green.
-- [ ] T036 [US1] (behavior) Implement `QuoteResultComponent` in
-  `src/frontend/src/app/quotes/quote-result.component.ts`, `.html` and `.scss`. Done when T032 is
-  green.
-- [ ] T037 [US1] (behavior) Implement `QuotePageComponent` in
-  `src/frontend/src/app/quotes/quote-page.component.ts`: load the options, submit through the
-  service, and show the result. Route it as the default route in
-  `src/frontend/src/app/app.routes.ts`.
+  Then implement `src/frontend/src/app/quotes/quote-page.ts` (class `QuotePage`) and route it as
+  the default in `src/frontend/src/app/app.routes.ts`.
 
-**Checkpoint**: quickstart scenarios 1–5 and 8 pass against the running app. Invalid input is
-not yet handled; US2 must land in the same PR, so nothing ships without validation.
+**Checkpoint**: quickstart scenarios 1–5 and 8 pass. The API already rejects invalid input
+(T020, T029); the UI shows a generic alert until US2.
 
 ---
 
@@ -280,187 +383,160 @@ not yet handled; US2 must land in the same PR, so nothing ships without validati
 **Goal**: invalid input saves nothing and shows every problem, each on its own field, with a
 stable code in the single error format.
 
-**Independent Test**: submit each invalid input from the Edge Cases section. No quote is saved,
-and each problem shows on its field with its code (SC-005).
+**Independent Test**: submit each invalid form input from the Edge Cases section. No quote is
+saved and each problem shows on its field (SC-005). An unreadable request (EC-015) gets its
+single form-level error.
 
-### Tests for User Story 2 (write first, watch fail) ⚠️
-
-- [ ] T038 [P] [US2] (test) Write
-  `tests/backend/Northgate.Domain.Tests/Quotes/QuoteRequestValidatorTests.cs`. There is one fact
-  per row of `contracts/error-codes.md` (except `REQUEST_MALFORMED` and `INTERNAL_ERROR`),
-  covering:
-  - EC-001: 10,000.00 is accepted, 9,999.99 is rejected
-  - EC-002: 2,000,000.00 is accepted, 2,000,000.01 is rejected
-  - EC-003: 150,000.005, 0 and negative values are rejected
-  - EC-007: today, today + 60, yesterday and today + 61
-  - EC-010: empty, whitespace-only, 200 and 201 characters, trimming
-  - EC-011: an unknown type
-  - the combination rules: one error per field, out-of-range wins over too-precise, all fields
-    reported
-- [ ] T039 [P] [US2] (test) Write
+- [X] T036 [US2] (test) API validation matrix:
   `tests/backend/Northgate.Api.Tests/Quotes/CreateQuoteValidationTests.cs`:
-  - US2-AS1: 9,999.99 → 400 `INSURED_VALUE_OUT_OF_RANGE` on `insuredValue`
-  - US2-AS2: 2026-12-04 → `START_DATE_OUT_OF_WINDOW`, with the message naming 2026-12-05 and
-    2027-02-03
-  - US2-AS3: an empty name and 3,000,000.00 → both errors in one response
-  - US2-AS4: content type `application/problem+json`, with `type`, `title`, `status` and an
-    `errors` array whose codes come only from error-codes.md
-  - malformed JSON and text in `insuredValue` → `REQUEST_MALFORMED` alone
-  - after every 400, the `Quotes` table is still empty
-  - a forced exception → 500 `INTERNAL_ERROR` with no stack trace in the body
-- [ ] T040 [P] [US2] (test) Write `src/frontend/src/app/core/api/problem-details.spec.ts`:
-  - a Problem body maps to `{ fieldErrors: Record<field, message>, formErrors: string[] }`
-  - errors with `field: null` go to `formErrors`
-  - a non-Problem error body becomes a generic form error
-- [ ] T041 [P] [US2] (test) Extend `src/frontend/src/app/quotes/quote-form.component.spec.ts` with
-  US2 cases:
-  - client-side required, range and date-window errors show on their fields before submit
-  - server field errors from a 400 show on the matching fields
-  - form-level errors show above the form
-  - no result is shown after a 400
+  - US2-AS1 and EC-001: 9,999.99 → 400 `INSURED_VALUE_OUT_OF_RANGE` on `insuredValue`
+  - US2-AS2 and EC-007: 2026-12-04 → `START_DATE_OUT_OF_WINDOW`, with the message naming
+    2026-12-05 and 2027-02-03
+  - US2-AS3: empty name and 3,000,000.00 → both errors in one response
+  - US2-AS4: `application/problem+json`; every code is listed in error-codes.md
+  - EC-002, EC-003, EC-010 and EC-011 through the API, each giving its field error (SC-005)
+  - EC-015: text in `insuredValue` → `REQUEST_MALFORMED` alone, with `field: null` (M1)
+  - FR-011: after every 400, the `Quotes` table is empty
+- [X] T037 [P] [US2] (behavior) Error mapping and client-check messages. Tests first:
+  `src/frontend/src/app/core/api/problem-details.spec.ts` and
+  `src/frontend/src/app/core/api/error-messages.spec.ts`:
+  - a Problem body maps to `{ fieldErrors: Record<field, string>, formErrors: string[] }`, using
+    each server error's `message` (FR-011, US2-AS4)
+  - `field: null` goes to `formErrors` (EC-015)
+  - a non-Problem body becomes a generic form error
+  - `error-messages.ts` has a message for every client-checkable code
 
-### Backend implementation for User Story 2
+  Then implement `src/frontend/src/app/core/api/problem-details.ts` and
+  `src/frontend/src/app/core/api/error-messages.ts`: code → message, used only for client-side
+  checks, copied from error-codes.md.
+- [X] T038 [US2] (behavior) Field and form errors in the UI. Tests first: extend
+  `src/frontend/src/app/quotes/quote-form.spec.ts` and
+  `src/frontend/src/app/quotes/quote-page.spec.ts`:
+  - client checks show on their fields before submit, with messages from `error-messages.ts`:
+    required, range, at most 2 decimals, date window (EC-001, EC-002, EC-003, EC-007, EC-010)
+  - server field errors from a 400 show their server message on the matching field (US2-AS1,
+    US2-AS2, US2-AS3)
+  - form errors show in a `role="alert"` region
+  - no result is shown after a 400 (FR-011)
 
-- [ ] T042 [US2] (behavior) Implement the codes and the validator:
-  - `QuoteErrorCode` constants matching error-codes.md, in
-    `src/backend/Northgate.Domain/Quotes/QuoteErrorCode.cs`
-  - `QuoteRequestValidator`, returning every violation as `(code, field, message)` with the
-    combination rules, in `src/backend/Northgate.Domain/Quotes/QuoteRequestValidator.cs`
+  Then update `src/frontend/src/app/quotes/quote-form.ts` and `quote-form.html`, replacing the
+  generic alert in `src/frontend/src/app/quotes/quote-page.ts`.
 
-  Done when T038 is green.
-- [ ] T043 [US2] (behavior) Implement the single error format in
-  `src/backend/Northgate.Api/Errors/ProblemResults.cs` and
-  `src/backend/Northgate.Api/Errors/ExceptionHandling.cs`:
-  - a Problem Details factory building `type`, `title`, `status`, `detail` and `errors[]`
-  - JSON binding and read failures → 400 `REQUEST_MALFORMED`
-  - unhandled exceptions → 500 `INTERNAL_ERROR` with no internal detail
-
-  Register both in `src/backend/Northgate.Api/Program.cs`.
-- [ ] T044 [US2] (behavior) Run `QuoteRequestValidator` before `Quote.Create` in
-  `src/backend/Northgate.Api/Quotes/CreateQuoteEndpoint.cs`, returning 400 through
-  `ProblemResults` and saving nothing. Done when T039 is green.
-
-### Frontend implementation for User Story 2
-
-- [ ] T045 [P] [US2] (behavior) Implement the problem-details mapping in
-  `src/frontend/src/app/core/api/problem-details.ts`. Done when T040 is green.
-- [ ] T046 [US2] (behavior) Add field and form errors to `QuoteFormComponent` in
-  `src/frontend/src/app/quotes/quote-form.component.ts` and `.html`:
-  - client-side validators mirroring error-codes.md messages (required, range, at most
-    2 decimals, date window from the options)
-  - server field errors set on the controls; form errors in an alert region with
-    `role="alert"`
-
-  Handle the 400 in `src/frontend/src/app/quotes/quote-page.component.ts`. Done when T041 is
-  green.
-
-**Checkpoint**: quickstart scenarios 6 and 7 and the API spot checks pass. US1 and US2 work
-together.
+**Checkpoint**: quickstart scenarios 6 and 7 and the API spot checks pass.
 
 ---
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T047 [P] (docs/tooling) Add `scripts/check-acceptance-coverage.ps1`. It extracts every
-  `FR-*`, `US*-AS*`, `EC-*` and `RC-*` id from `especificacion/001-quote/spec.md` and fails if
-  any id is missing from the test names, traits and `tests/scenarios/*.json`. Wire it into
-  `scripts/preflight.ps1` at `pre-push` (shift-left acceptance coverage check).
-- [ ] T048 [P] (docs) Write the README sections in `README.md` at the repository root:
-  - how to run (from quickstart.md)
+- [X] T039 (build) Add `scripts/check-acceptance-coverage.ps1`. It extracts every `FR-*`,
+  `US*-AS*`, `EC-*` and `RC-*` id from `especificacion/001-quote/spec.md`, and fails if any id is
+  missing from the test names and traits (`tests/backend/**/*.cs`,
+  `src/frontend/src/**/*.spec.ts`) and from `tests/scenarios/*.json`. Wire it into
+  `scripts/preflight.ps1` at `pre-push`.
+- [X] T040 [P] (build) Add `scripts/check-error-catalog.ps1` (L6). It parses the table in
+  `especificacion/001-quote/contracts/error-codes.md`, and fails if any code's message differs
+  from the message in `src/backend/Northgate.Domain/Quotes/QuoteRequestValidator.cs` or in
+  `src/frontend/src/app/core/api/error-messages.ts`. Placeholders such as `{startDateMin}` match
+  the corresponding interpolation. Wire it into `scripts/preflight.ps1` at `pre-push`.
+- [X] T041 [P] (docs) Write the README sections in `README.md` at the repository root:
+  - prerequisites, including gitleaks, and `scripts/install-hooks.ps1`
+  - how to run, from quickstart.md
   - the persistence choice and why (research R-05)
-  - where tests live (`tests/backend/`, `tests/scenarios/`, and frontend `*.spec.ts` next to
+  - where the tests live (`tests/backend/`, `tests/scenarios/`, and frontend `*.spec.ts` next to
     the code)
-  - R01 scope and what was cut (reopening quotes moved to R02)
-- [ ] T049 Run [quickstart.md](quickstart.md) end to end: the automated verification, all eight
-  manual scenarios, the API spot checks and the immutability check. Fix any gap as its own
-  increment.
-- [ ] T050 Run the pre-push gates and put their summaries in the PR description:
-  - `scripts/preflight.ps1 -Stage pre-push` (or the `preflight` agent)
+  - R01 scope and cuts (reopening quotes moved to R02)
+- [X] T042 Run [quickstart.md](quickstart.md) end to end: the automated verification, all ten
+  manual scenarios (including the SC-003 and SC-004 timings), the API spot checks and the
+  immutability check. Each gap found is fixed as its own increment.
+- [X] T043 Run the pre-push gates and paste their summaries into the PR description:
+  - `scripts/preflight.ps1 -Stage pre-push` (or the `preflight` agent), including any pre-commit
+    budget warning from T013 for the human to decide on
   - the `increment-reviewer` agent on the branch
-  - the `verification-reviewer` agent on the branch: every FR, AS, EC and RC id verified
+  - the `verification-reviewer` agent: every FR, AS, EC and RC id verified
   - the `code-quality-loop` pre-push pass (high risk tier: rating, calendar, persistence)
 
 ---
 
 ## Dependencies & Execution Order
 
-### Phase Dependencies
+### Phase dependencies
 
-- **Setup (Phase 1)**: no dependencies. T001 comes before T004 and T008; T002 before T003, T005
-  and T007; T008 before T009.
-- **Foundational (Phase 2)**: depends on Setup. It blocks both user stories.
-- **US1 (Phase 3)**: depends on Foundational.
-- **US2 (Phase 4)**: depends on Foundational. It reuses US1's endpoint (T029) and form (T035),
-  so in practice it runs after US1. **US1 and US2 ship together in one PR**, so the app never
-  reaches review without validation (Principle II: nothing incomplete is user-visible).
-- **Polish (Phase 5)**: depends on US1 and US2.
+- **Setup (Phase 1)**: two lines that run in parallel.
+  - Backend: T001 → T002, T008 → T009, T012.
+  - Frontend: T003 → T004 → T005 → T006 → T007, T011.
+  - T010 can run at any time.
+  - T013 needs both lines. T014 needs T013. T015 needs T014. T016 needs T014.
+- **Foundational (Phase 2)**: needs Setup. T017 → T018. T019 runs alongside T017–T018. T020
+  needs T017 and T019. T021 needs T019. T022 needs T020 and T021. Phase 2 blocks both stories.
+- **US1 (Phase 3)**: needs Foundational.
+  - Backend: T023 → T024 → T025 → T026 → T027 → T028 → T029 → T030, T031.
+  - Frontend: T032 → T033 → T035, with T034 after T032. It can start in parallel with the
+    backend, working from the contract.
+- **US2 (Phase 4)**: T036 needs T029. T037 is independent of the backend. T038 needs T033, T035
+  and T037.
+- **Polish (Phase 5)**: T039 and T040 need US1 and US2. T041 can run at any time. T042 and T043
+  come last.
 
-### Within each phase
+### Rules within tasks
 
-- Tests (T011, T012, T018–T022, T030–T032, T038–T041) are written and seen **failing** before the
-  task that makes them pass (Principle VII).
-- Backend lands before frontend, along the contract (`small-incremental-changes` decomposition
-  convention).
-- Domain → persistence → endpoints; API types → service → components → page.
+- Tests are written and seen failing before the code, inside the same `behavior` commit.
+- The backend lands before the frontend, along the contract.
+- At no commit does the API accept invalid input: validation (T020) and the error format (T022)
+  exist before the first endpoint (T028).
 
-### Parallel Opportunities
+### Parallel opportunities
 
-- Setup: T004, T005, T006 and T007 after their scaffolds.
-- Foundational: the tests T010, T011 and T012 together; then T013–T014 alongside T015.
-- US1: the backend tests T018–T022 together; the frontend tests T030–T032 together, with T033
-  alongside them. Frontend work (T030–T033) can start once T021's contract is agreed, in parallel
-  with backend T023–T029.
-- US2: the tests T038–T041 together; T045 alongside T042–T044.
+- Setup: the backend and frontend lines; T010 at any time.
+- Foundational: T019 alongside T017–T018.
+- US1: the frontend T032–T035 alongside the backend T023–T031.
+- US2: T037 alongside T036.
+- Polish: T040 alongside T039; T041 alongside both.
 
 ---
 
 ## Parallel Example: User Story 1
 
 ```text
-# Backend tests together (all fail first):
-Task: "T018 Quote domain tests in tests/backend/Northgate.Domain.Tests/Quotes/QuoteTests.cs"
-Task: "T019 Acceptance tests in tests/backend/Northgate.Api.Tests/Quotes/CreateQuoteAcceptanceTests.cs"
-Task: "T020 Options tests in tests/backend/Northgate.Api.Tests/Quotes/QuoteOptionsTests.cs"
-Task: "T021 Contract tests in tests/backend/Northgate.Api.Tests/Contract/OpenApiContractTests.cs"
-Task: "T022 Immutability tests in tests/backend/Northgate.Api.Tests/Persistence/QuoteImmutabilityTests.cs"
+# Backend line (sequential, one green commit each):
+T023 Quote → T024 EF deps → T025 mapping → T026 migration → T027 trigger → T028 options → T029 create → T030 RC via API → T031 contract
 
-# Frontend, against the contract, while the backend is built:
-Task: "T030 quote-api.service.spec.ts"
-Task: "T031 quote-form.component.spec.ts"
-Task: "T032 quote-result.component.spec.ts"
-Task: "T033 api-models.ts"
+# Frontend line, in parallel, against contracts/openapi.yaml:
+Task: "T032 API types and QuoteApi (quote-api.ts + spec)"
+Task: "T034 QuoteResult (quote-result.ts + spec)"
+then T033 QuoteForm → T035 QuotePage
 ```
 
 ---
 
 ## Implementation Strategy
 
-### MVP (User Story 1, then User Story 2 before review)
+### MVP (User Story 1, with User Story 2 before review)
 
-1. Phase 1 (Setup): scaffolds and shift-left tooling, so the checks are green on an empty
-   solution.
-2. Phase 2 (Foundational): rating and calendar rules proven against RC and EC.
+1. Phase 1 (Setup): scaffolds, then every check on. Hooks and CI are green on an empty solution,
+   on Windows PowerShell 5.1 and in CI.
+2. Phase 2 (Foundational): rules proven; validation and the error format exist before any
+   endpoint.
 3. Phase 3 (US1): priced quotes end to end. **Validate** with quickstart scenarios 1–5 and 8.
-4. Phase 4 (US2): validation and errors. **Validate** with scenarios 6–7 and the spot checks.
-5. Phase 5 (Polish), then open the PR with the gate summaries (T050).
+4. Phase 4 (US2): field-level feedback. **Validate** with scenarios 6–7 and the spot checks.
+5. Phase 5 (Polish), then the PR with the gate summaries (T043).
 
 ### Commit discipline
 
-- One task is one increment and one commit, with its kind as prefix:
-  `test: RC-01..RC-11 rating reference cases`.
-- A test task commits its failing tests as `test` only if the suite stays green. Otherwise mark
-  the tests skipped with the implementing task id, and un-skip them in that task (the
-  `replay-regression` convention).
-- Each increment stays within the thresholds: about 200 hand-written lines, 10 files,
-  1 subsystem.
+- One task with a kind is one increment and one commit, with the kind as prefix, e.g.
+  `behavior: premium calculation for RC-01..RC-11`.
+- Tests written first land in the same `behavior` commit as the code that makes them pass. Every
+  commit compiles and is green.
+- The size limits come from the skill's Policy, unchanged. A task that crosses one justifies it in
+  its commit message.
 
 ---
 
 ## Notes
 
-- [P] tasks touch different files and have no dependency on an incomplete task.
-- Every test name or trait carries its spec ID; T047 enforces this.
-- "Today" in every test comes from `FakeTimeProvider` or a fixed options object, never the wall
-  clock.
-- Out of scope here, and owned by later specs: reopening and finding quotes (R02), issuing a
-  policy (R02), review rules (R07).
+- Every test name or trait carries all the spec IDs it proves, FR included; T039 enforces this.
+- Error wording has one source, error-codes.md; T040 enforces that the backend and frontend copies
+  match it.
+- "Today" in every test comes from `FakeTimeProvider` or a fixed options object, never from the
+  wall clock. No test asserts on elapsed time.
+- Out of scope, owned by later specs: reopening and finding quotes (R02), issuing a policy (R02),
+  review rules (R07).

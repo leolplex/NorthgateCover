@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Problem } from './api-models';
-import { GENERIC_FORM_ERROR, toFormErrors } from './problem-details';
+import { clientErrorMessage } from './error-messages';
+import { toFormErrors } from './problem-details';
 
 const validation: Problem = {
   type: 'https://northgate.example/problems/validation',
@@ -77,13 +78,13 @@ describe('toFormErrors', () => {
       toFormErrors(new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') })),
     ).toEqual({
       fieldErrors: {},
-      formErrors: [GENERIC_FORM_ERROR],
+      formErrors: [clientErrorMessage('QUOTE_REQUEST_FAILED')],
     });
     expect(
       toFormErrors(new HttpErrorResponse({ status: 502, error: '<html>Bad gateway</html>' })),
     ).toEqual({
       fieldErrors: {},
-      formErrors: [GENERIC_FORM_ERROR],
+      formErrors: [clientErrorMessage('QUOTE_REQUEST_FAILED')],
     });
   });
 });

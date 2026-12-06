@@ -20,13 +20,16 @@ public static class QuoteOptionsEndpoint
 
     private static QuoteOptionsDto Handle(BusinessCalendar calendar)
     {
-        var window = calendar.StartDateWindow;
+        // One reading of the clock: today and the window share one business day.
+        var today = calendar.Today;
+        var window = BusinessCalendar.StartDateWindowOn(today);
         return new QuoteOptionsDto(
-            calendar.Today,
+            today,
             window.Min,
             window.Max,
             QuoteRequestValidator.InsuredValueMin,
             QuoteRequestValidator.InsuredValueMax,
+            QuoteRequestValidator.BusinessNameMaxLength,
             RateTable.All.Select(entry => new BusinessTypeOptionDto(entry.Type, entry.Name, entry.RatePerThousand)).ToArray());
     }
 }

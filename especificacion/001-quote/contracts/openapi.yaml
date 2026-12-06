@@ -30,6 +30,7 @@ paths:
                 startDateMax: "2027-02-03"
                 insuredValueMin: 10000.00
                 insuredValueMax: 2000000.00
+                businessNameMaxLength: 200
                 businessTypes:
                   - { code: OFFICE, name: Office, ratePerThousand: 1.20 }
                   - { code: RETAIL_SHOP, name: Retail shop, ratePerThousand: 2.10 }
@@ -123,13 +124,17 @@ components:
         ratePerThousand: { type: number }
     QuoteOptions:
       type: object
-      required: [today, startDateMin, startDateMax, insuredValueMin, insuredValueMax, businessTypes]
+      required: [today, startDateMin, startDateMax, insuredValueMin, insuredValueMax, businessNameMaxLength, businessTypes]
       properties:
         today: { $ref: "#/components/schemas/BusinessDate" }
         startDateMin: { $ref: "#/components/schemas/BusinessDate" }
         startDateMax: { $ref: "#/components/schemas/BusinessDate" }
         insuredValueMin: { $ref: "#/components/schemas/Money" }
         insuredValueMax: { $ref: "#/components/schemas/Money" }
+        businessNameMaxLength:
+          type: integer
+          description: Most characters a business name may have after trimming (FR-007).
+          example: 200
         businessTypes:
           type: array
           items: { $ref: "#/components/schemas/BusinessTypeOption" }

@@ -33,14 +33,10 @@ public sealed class BusinessCalendar
     public DateOnly Today => BusinessDateOf(Now);
 
     /// <summary>Start dates accepted today: today to today + 60 days, inclusive (FR-006).</summary>
-    public DateWindow StartDateWindow
-    {
-        get
-        {
-            var today = Today;
-            return new DateWindow(today, today.AddDays(StartDateWindowDays));
-        }
-    }
+    public DateWindow StartDateWindow => StartDateWindowOn(Today);
+
+    /// <summary>Start dates accepted on a given business day (FR-006).</summary>
+    public static DateWindow StartDateWindowOn(DateOnly today) => new(today, today.AddDays(StartDateWindowDays));
 
     public DateOnly BusinessDateOf(DateTimeOffset instant) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, _zone).DateTime);

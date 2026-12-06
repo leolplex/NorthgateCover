@@ -38,6 +38,16 @@ public class QuoteOptionsTests(NorthgateApiFactory factory) : IClassFixture<Nort
     }
 
     [Fact]
+    [Trait("Spec", "FR-007")]
+    [Trait("Spec", "EC-010")]
+    public async Task FR007_the_business_name_length_limit_is_listed()
+    {
+        var options = await GetOptions();
+
+        Assert.Equal(200, options.GetProperty("businessNameMaxLength").GetInt32());
+    }
+
+    [Fact]
     [Trait("Spec", "FR-004")]
     public async Task FR004_the_four_business_types_are_listed_with_their_rates()
     {

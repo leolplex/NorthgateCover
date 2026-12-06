@@ -15,6 +15,10 @@ public static class ProblemResults
 
     public const string RequestMalformed = "REQUEST_MALFORMED";
     public const string RequestMalformedMessage = "The request could not be read. Check the values and try again.";
+    public const string NotFound = "NOT_FOUND";
+    public const string NotFoundMessage = "The requested address does not exist.";
+    public const string MethodNotAllowed = "METHOD_NOT_ALLOWED";
+    public const string MethodNotAllowedMessage = "This action is not supported at this address.";
     public const string InternalError = "INTERNAL_ERROR";
     public const string InternalErrorMessage = "Something went wrong. Try again later.";
 
@@ -40,6 +44,19 @@ public static class ProblemResults
         StatusCodes.Status400BadRequest,
         null,
         [new ProblemError(RequestMalformed, null, RequestMalformedMessage)]));
+
+    /// <summary>
+    /// The body for a 404 or 405 the routing layer produced with no body; null for any other
+    /// status, which keeps its own response.
+    /// </summary>
+    public static IResult? ForEmptyStatus(int status) => status switch
+    {
+        StatusCodes.Status404NotFound => Problem(new ProblemBody(
+            TypeBase + "not-found", "Not found.", status, null, [new ProblemError(NotFound, null, NotFoundMessage)])),
+        StatusCodes.Status405MethodNotAllowed => Problem(new ProblemBody(
+            TypeBase + "method-not-allowed", "Method not allowed.", status, null, [new ProblemError(MethodNotAllowed, null, MethodNotAllowedMessage)])),
+        _ => null,
+    };
 
     /// <summary>500 with a generic body: no exception text or stack trace.</summary>
     public static IResult Internal() => Problem(new ProblemBody(
