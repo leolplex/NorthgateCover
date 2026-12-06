@@ -1,0 +1,43 @@
+# Containers — Northgate Cover (R01)
+
+The three parts that run: the Angular app in the agent's browser, the API, and its SQLite
+database. `Northgate.Domain` is a library inside the API, not a container (see
+[c4-components-api.md](c4-components-api.md)).
+
+```mermaid
+flowchart LR
+  agent["<b>Agent</b><br/><i>[Person]</i><br/>Northgate employee<br/>who prices cover"]
+
+  subgraph northgate["Northgate Cover [Software system]"]
+    direction LR
+    webApp["<b>Quote web app</b><br/><i>[Container: Angular 20, TypeScript]</i><br/>Quote form and quote document;<br/>runs in the agent's browser"]
+    api["<b>Quote API</b><br/><i>[Container: ASP.NET Core minimal API]</i><br/>Validates, prices and saves quotes;<br/>owns every business rule"]
+    db[("<b>Quote store</b><br/><i>[Container: SQLite, northgate.db]</i><br/>Append-only Quotes table,<br/>money as integer cents")]
+  end
+
+  agent -- "Fills in the quote form<br/><i>[web browser]</i>" --> webApp
+  webApp -- "GET /api/quote-options: today, window, rates<br/>POST /api/quotes: create a quote<br/><i>[JSON/HTTP]</i>" --> api
+  api -- "Inserts quotes;<br/>migrates at startup<br/><i>[EF Core]</i>" --> db
+
+  classDef person fill:#08427b,stroke:#052e56,color:#fff
+  classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+  class agent person
+  class webApp,api,db container
+  style northgate fill:none,stroke:#666,stroke-dasharray:5 5
+```
+
+## Notes
+
+- **The browser holds no business rules of its own.** Today, the start-date window, the insured
+  value range, the business types and their rates all come from `GET /api/quote-options`, so
+  the form never hard-codes a limit (FR-002, FR-005, FR-006). The app re-reads them after each
+  quote so a page left open past midnight moves to the new day.
+- **Errors in one format.** Every error from the API is RFC 9457 Problem Details with
+  `errors[{code, field, message}]`; the app shows the server's `message` on the field it names
+  (US2, `contracts/error-codes.md`).
+- **Money.** `decimal` in code, INTEGER cents in SQLite (research R-05).
+- **Saved quotes never change.** There is no update or delete path, and the `Quotes_NoUpdate`
+  trigger rejects any UPDATE (FR-012, EC-014).
+- **Running locally.** `ng serve` serves the app and proxies `/api` to the API on
+  `http://localhost:5080` (`src/frontend/proxy.conf.json`). No production hosting is defined in
+  R01, so there is no deployment diagram yet.
