@@ -65,7 +65,7 @@ cd src/frontend; npm ci; npx ng serve    # http://localhost:4200, /api proxied t
 | # | Do | Expect | Spec |
 |---|----|--------|------|
 | 1 | Open http://localhost:4200, quote "Corner Books", Retail shop, 200000, start 2026-12-05 | The page shows "Today 05 Dec 2026". The quote document: reference `Q-…` in monospace, issued 05 Dec 2026, "Retail shop · 2.10"; annual premium **€420.00**; base €420.00 with "200,000 ÷ 1,000 × 2.10", loading €0.00, minimum adjustment €0.00; "Valid until **04 Jan 2027** · 30 days"; term 05 Dec 2026 → 04 Dec 2027 | US1-AS1, US1-AS4, FR-006 |
-| 2 | Quote a Restaurant, 600000 | Annual premium **€2,244.00**; base €2,040.00 with "600,000 ÷ 1,000 × 3.40", loading €204.00 with "10% above €500,000.00" | US1-AS2, RC-02 |
+| 2 | Quote a Restaurant, 600000 | Annual premium **€2,244.00**; base €2,040.00 with "600,000 ÷ 1,000 × 3.40", loading €204.00 with "10% of base, value above €500,000.00" | US1-AS2, RC-02 |
 | 3 | Quote an Office, 100000 | Annual premium **€150.00**; minimum adjustment €30.00 with "raised to the €150.00 minimum"; no working on the €0.00 loading | US1-AS3, RC-03 |
 | 4 | Quote an Office, 125037.50 | Annual premium **€150.04** (half to even); base working "125,037.50 ÷ 1,000 × 1.20" | RC-11 |
 | 5 | Start date 2027-01-15 | Term timeline 15 Jan 2027 → **14 Jan 2028** | US1-AS5 |

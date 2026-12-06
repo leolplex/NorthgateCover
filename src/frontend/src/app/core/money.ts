@@ -24,6 +24,11 @@ export function formatWorkingNumber(value: number): string {
   return Number.isInteger(value) ? plainWhole.format(value) : plainCents.format(value);
 }
 
+/** Formats an amount without the euro sign, with 2 decimals: 10000 → "10,000.00". */
+export function formatAmount(amount: number): string {
+  return plainCents.format(amount);
+}
+
 /** Formats a rate per 1,000 with 2 decimals: 3.4 → "3.40". */
 export function formatRate(rate: number): string {
   return plainCents.format(rate);

@@ -467,10 +467,10 @@ API's error handling are unchanged; every US1 and US2 test stays green.
 **Independent Test**: quickstart scenarios 1–10 still pass, plus scenarios 11 and 12: the page
 at 390 px wide, and a keyboard-only quote.
 
-- [ ] T044 (deps) Self-hosted fonts: add `@fontsource/ibm-plex-sans` and
+- [X] T044 (deps) Self-hosted fonts: add `@fontsource/ibm-plex-sans` and
   `@fontsource/ibm-plex-mono` to `src/frontend/package.json` (lockfile included). Nothing uses
   them yet.
-- [ ] T045 (behavior) Theme and app shell. Tests first:
+- [X] T045 (behavior) Theme and app shell. Tests first:
   - `src/frontend/src/app/app.spec.ts`: a `banner` landmark with "Northgate Cover" and the
     section name "Quotes"; the quote page in `main` (US1)
   - `src/frontend/src/app/quotes/quote-page.spec.ts`: the page shows "today" from the options as
@@ -479,14 +479,14 @@ at 390 px wide, and a keyboard-only quote.
   Then implement: `src/frontend/src/styles.scss` (Material theme with primary #0B4F8A, IBM Plex
   Sans for text, IBM Plex Mono for references), `src/frontend/src/app/app.html` and `app.scss`
   (dark header), and today's date in `quote-page.ts`.
-- [ ] T046 (behavior) Rating parameters in the options. Tests first, in
+- [X] T046 (behavior) Rating parameters in the options. Tests first, in
   `tests/backend/Northgate.Api.Tests/Quotes/QuoteOptionsTests.cs`: `GET /api/quote-options`
   returns `rating` with `largeValueThreshold` 500000.00, `largeValueLoadingPercent` 10 and
   `minimumPremium` 150.00, read from `PremiumCalculator` (FR-002, RC-02, RC-03). Then implement
   them in `src/backend/Northgate.Api/Quotes/QuoteDtos.cs` and `QuoteOptionsEndpoint.cs`. The
   contract (`contracts/openapi.yaml`, `QuoteOptions.rating`) changes in the same commit, because
   `OpenApiContractTests` compares the two.
-- [ ] T047 (behavior) The form bar. Tests first, extending
+- [X] T047 (behavior) The form bar. Tests first, extending
   `src/frontend/src/app/quotes/quote-form.spec.ts`:
   - the form is a region named "Quote details", with the fields in the order name, type, insured
     value, start date, then "Get quote", which is also the keyboard order (SC-003)
@@ -495,7 +495,7 @@ at 390 px wide, and a keyboard-only quote.
 
   Then implement `quote-form.html` and `quote-form.scss`: one wrapping row of Material fields;
   below 600 px wide, one field per line.
-- [ ] T048 (behavior) The quote document. Tests first, rewriting
+- [X] T048 (behavior) The quote document. Tests first, rewriting
   `src/frontend/src/app/quotes/quote-result.spec.ts`:
   - the reference in the monospaced style and the issue date `05 Dec 2026` (FR-008, US1-AS1)
   - business, type with its rate per 1,000 from the options, and the insured value in `en-IE`
@@ -503,21 +503,21 @@ at 390 px wide, and a keyboard-only quote.
   - a table captioned "How the premium is built" whose rows add up to the annual premium
     (FR-003, SC-002):
     - base with "600,000 ÷ 1,000 × 3.40" (US1-AS2, RC-02)
-    - loading with "10% above €500,000.00" only when it is not zero (US1-AS2, RC-02)
+    - loading with "10% of base, value above €500,000.00" only when it is not zero (US1-AS2, RC-02)
     - minimum adjustment with "raised to the €150.00 minimum" only when it is not zero
       (US1-AS3, RC-03)
   - "Valid until 04 Jan 2027 · 30 days" (FR-009, US1-AS4)
-  - the term timeline from 05 Dec 2026 to 04 Dec 2027 (FR-010, US1-AS5)
+  - the term timeline from 15 Jan 2027 to 14 Jan 2028 (FR-010, US1-AS5)
 
   Then implement `quote-result.ts`, `quote-result.html` and `quote-result.scss`. `QuoteResult`
   gains an `options` input; `quote-page.ts` passes it; `QuoteOptions` in
   `src/frontend/src/app/core/api/api-models.ts` gains `rating`, and the spec fixtures carry it.
   Below 600 px wide, the document's two columns stack.
-- [ ] T049 [P] (docs) `quickstart.md` and `README.md`: manual scenarios 1–5 read from the quote
+- [X] T049 [P] (docs) `quickstart.md` and `README.md`: manual scenarios 1–5 read from the quote
   document; new scenario 11 (the page at 390 px wide: nothing cut off, no sideways scrolling
   except inside the table) and scenario 12 (a full quote with the keyboard only, focus always
   visible); README Known limits updated with the production bundle size after the fonts.
-- [ ] T050 Run quickstart scenarios 1–12 and the pre-push gates, as in T042 and T043:
+- [X] T050 Run quickstart scenarios 1–12 and the pre-push gates, as in T042 and T043:
   preflight, `increment-reviewer`, `verification-reviewer` and a `code-quality-loop` pre-push
   pass (normal risk tier: frontend only, plus T046's options). Report the bundle size against
   the 500 kB warning budget.

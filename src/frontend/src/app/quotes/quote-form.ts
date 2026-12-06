@@ -17,6 +17,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { BusinessTypeCode, CreateQuoteRequest, QuoteOptions } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { formatBusinessDate, parseBusinessDate } from '../core/business-date';
+import { formatAmount } from '../core/money';
 
 export type QuoteField = 'businessName' | 'businessType' | 'insuredValue' | 'startDate';
 
@@ -122,7 +123,9 @@ export class QuoteForm {
       case 'businessName':
         return errors['required']
           ? clientErrorMessage('BUSINESS_NAME_REQUIRED')
-          : clientErrorMessage('BUSINESS_NAME_TOO_LONG');
+          : clientErrorMessage('BUSINESS_NAME_TOO_LONG', {
+              businessNameMaxLength: String(this.options().businessNameMaxLength),
+            });
       case 'businessType':
         return clientErrorMessage('BUSINESS_TYPE_REQUIRED');
       case 'insuredValue':
@@ -130,7 +133,10 @@ export class QuoteForm {
           return clientErrorMessage('INSURED_VALUE_REQUIRED');
         }
         return errors['range']
-          ? clientErrorMessage('INSURED_VALUE_OUT_OF_RANGE')
+          ? clientErrorMessage('INSURED_VALUE_OUT_OF_RANGE', {
+              insuredValueMin: formatAmount(this.options().insuredValueMin),
+              insuredValueMax: formatAmount(this.options().insuredValueMax),
+            })
           : clientErrorMessage('INSURED_VALUE_TOO_PRECISE');
       case 'startDate':
         if (errors['matDatepickerMin'] || errors['matDatepickerMax']) {

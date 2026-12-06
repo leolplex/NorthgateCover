@@ -93,13 +93,18 @@ export class QuotePage {
   protected readonly display = displayBusinessDate;
 
   constructor() {
+    this.loadOptions(() => this.formErrors.set([clientErrorMessage('QUOTE_OPTIONS_UNAVAILABLE')]));
+  }
+
+  /**
+   * Reads today, the date window and the rates from the API. Called on start and after each
+   * quote, so a page left open past midnight in the business time zone moves on (FR-006).
+   */
+  private loadOptions(onError: () => void): void {
     this.api
       .getOptions()
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: (options) => this.options.set(options),
-        error: () => this.formErrors.set([clientErrorMessage('QUOTE_OPTIONS_UNAVAILABLE')]),
-      });
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (options) => this.options.set(options), error: onError });
   }
 
   protected create(request: CreateQuoteRequest): void {
@@ -114,6 +119,8 @@ export class QuotePage {
         next: (quote) => {
           this.quote.set(quote);
           this.busy.set(false);
+          // A failed refresh keeps the options already shown; the quote just made stays valid.
+          this.loadOptions(() => undefined);
         },
         error: (error: unknown) => {
           const { fieldErrors, formErrors } = toFormErrors(error);

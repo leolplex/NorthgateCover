@@ -30,9 +30,18 @@ describe('client-check error messages', () => {
     );
   });
 
-  it('EC-001 uses the catalog wording for the insured value range', () => {
-    expect(clientErrorMessage('INSURED_VALUE_OUT_OF_RANGE')).toBe(
-      'The insured value must be between 10,000.00 and 2,000,000.00.',
+  it('EC-001 FR-005 fills the insured value range into the catalog wording', () => {
+    expect(
+      clientErrorMessage('INSURED_VALUE_OUT_OF_RANGE', {
+        insuredValueMin: '10,000.00',
+        insuredValueMax: '2,000,000.00',
+      }),
+    ).toBe('The insured value must be between 10,000.00 and 2,000,000.00.');
+  });
+
+  it('FR-007 EC-010 fills the name length limit into the catalog wording', () => {
+    expect(clientErrorMessage('BUSINESS_NAME_TOO_LONG', { businessNameMaxLength: '200' })).toBe(
+      'The business name must be 200 characters or fewer.',
     );
   });
 

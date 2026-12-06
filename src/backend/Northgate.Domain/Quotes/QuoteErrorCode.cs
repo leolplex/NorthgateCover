@@ -22,11 +22,11 @@ public static class QuoteErrorCode
     public static class Messages
     {
         public const string BusinessNameRequired = "Enter the business name.";
-        public const string BusinessNameTooLong = "The business name must be 200 characters or fewer.";
+        public const string BusinessNameTooLong = "The business name must be {businessNameMaxLength} characters or fewer.";
         public const string BusinessTypeRequired = "Choose a business type.";
         public const string BusinessTypeUnknown = "Choose one of the listed business types.";
         public const string InsuredValueRequired = "Enter the insured value.";
-        public const string InsuredValueOutOfRange = "The insured value must be between 10,000.00 and 2,000,000.00.";
+        public const string InsuredValueOutOfRange = "The insured value must be between {insuredValueMin} and {insuredValueMax}.";
         public const string InsuredValueTooPrecise = "The insured value can have at most 2 decimals.";
         public const string StartDateRequired = "Enter a valid start date.";
         public const string StartDateOutOfWindow = "The start date must be between {startDateMin} and {startDateMax}.";
