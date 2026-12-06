@@ -4,7 +4,7 @@ using Northgate.BuildingBlocks.Rating;
 using Northgate.Quoting.Contracts;
 using Northgate.Quoting.Domain;
 
-namespace Northgate.Domain.Tests.Quotes;
+namespace Northgate.Quoting.Tests.Quotes;
 
 public class QuoteRequestValidatorTests
 {

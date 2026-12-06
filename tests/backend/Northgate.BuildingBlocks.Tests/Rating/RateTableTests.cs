@@ -1,6 +1,6 @@
 using Northgate.BuildingBlocks.Rating;
 
-namespace Northgate.Domain.Tests.Rating;
+namespace Northgate.BuildingBlocks.Tests.Rating;
 
 public class RateTableTests
 {

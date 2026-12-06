@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Northgate.BuildingBlocks.Rating;
 
-namespace Northgate.Domain.Tests.Rating;
+namespace Northgate.BuildingBlocks.Tests.Rating;
 
 /// <summary>One row of tests/scenarios/rating-reference-cases.json.</summary>
 public sealed record ReferenceCase(

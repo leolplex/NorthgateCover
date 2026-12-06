@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using Northgate.BuildingBlocks.Calendar;
 
-namespace Northgate.Domain.Tests.Calendar;
+namespace Northgate.BuildingBlocks.Tests.Calendar;
 
 public class BusinessCalendarTests
 {

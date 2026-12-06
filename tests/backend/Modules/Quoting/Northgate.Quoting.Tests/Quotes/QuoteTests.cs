@@ -4,7 +4,7 @@ using Northgate.BuildingBlocks.Calendar;
 using Northgate.BuildingBlocks.Rating;
 using Northgate.Quoting.Domain;
 
-namespace Northgate.Domain.Tests.Quotes;
+namespace Northgate.Quoting.Tests.Quotes;
 
 public class QuoteTests
 {

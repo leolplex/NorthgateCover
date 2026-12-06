@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Northgate.Api.Errors;
 using Northgate.Api.Tests.Infrastructure;
-using Northgate.Domain.Tests.Rating;
+using Northgate.BuildingBlocks.Tests.Rating;
 
 namespace Northgate.Api.Tests.Characterization;
 
