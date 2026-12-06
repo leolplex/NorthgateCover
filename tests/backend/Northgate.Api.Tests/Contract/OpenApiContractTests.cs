@@ -9,7 +9,7 @@ namespace Northgate.Api.Tests.Contract;
 /// The running API matches especificacion/001-quote/contracts/openapi.yaml, the source of truth
 /// for the frontend-backend contract (constitution Principles I and V; shift-left contract check).
 /// </summary>
-public class OpenApiContractTests(NorthgateApiFactory factory) : IClassFixture<NorthgateApiFactory>
+public partial class OpenApiContractTests(NorthgateApiFactory factory) : IClassFixture<NorthgateApiFactory>
 {
     private static string SpecificationRoot()
     {

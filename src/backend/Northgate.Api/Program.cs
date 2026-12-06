@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Northgate.Api.Errors;
 using Northgate.Api.Infrastructure;
+using Northgate.Api.Policies;
 using Northgate.Api.Quotes;
 using Northgate.Policy.Infrastructure;
 using Northgate.Quoting.Infrastructure;
@@ -48,6 +49,7 @@ app.UseNorthgateErrorHandling();
 app.MapOpenApi();
 app.MapQuoteOptions();
 app.MapCreateQuote();
+app.MapPolicyOptions();
 
 app.Run();
 
