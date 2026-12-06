@@ -1,3 +1,4 @@
+using Northgate.Policy.Contracts;
 using Northgate.Quoting.Contracts;
 
 namespace Northgate.Api.Errors;
@@ -28,13 +29,45 @@ public static class ProblemResults
     public static IResult Validation(IReadOnlyList<QuoteError> errors)
     {
         ArgumentNullException.ThrowIfNull(errors);
-        var detail = errors.Count == 1 ? "1 field is invalid." : $"{errors.Count} fields are invalid.";
         return Problem(new ProblemBody(
             TypeBase + "validation",
             "The request has invalid fields.",
             StatusCodes.Status400BadRequest,
-            detail,
+            InvalidFieldsDetail(errors.Count),
             errors.Select(e => new ProblemError(e.Code, e.Field, e.Message)).ToArray()));
+    }
+
+    /// <summary>
+    /// A refused issue (003 research P-09): field errors 400, with any quote error; an already
+    /// issued quote 409; an unknown, expired or past-start quote 422. The status comes from the
+    /// failure kind, never from the codes.
+    /// </summary>
+    public static IResult ForPolicy(IssueFailure failure, IReadOnlyList<PolicyError> errors)
+    {
+        ArgumentNullException.ThrowIfNull(errors);
+        var problems = errors.Select(e => new ProblemError(e.Code, e.Field, e.Message)).ToArray();
+        return failure switch
+        {
+            IssueFailure.Invalid => Problem(new ProblemBody(
+                TypeBase + "validation",
+                "The request has invalid fields.",
+                StatusCodes.Status400BadRequest,
+                InvalidFieldsDetail(problems.Length),
+                problems)),
+            IssueFailure.AlreadyIssued => Problem(new ProblemBody(
+                TypeBase + "quote-already-issued",
+                "The quote has already been issued.",
+                StatusCodes.Status409Conflict,
+                null,
+                problems)),
+            IssueFailure.QuoteNotFound or IssueFailure.NotIssuable => Problem(new ProblemBody(
+                TypeBase + "quote-not-issuable",
+                "The quote cannot be issued.",
+                StatusCodes.Status422UnprocessableEntity,
+                null,
+                problems)),
+            _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, "Unknown issue failure."),
+        };
     }
 
     /// <summary>400 for a body that cannot be read; the only error, field null (EC-015).</summary>
@@ -65,6 +98,10 @@ public static class ProblemResults
         StatusCodes.Status500InternalServerError,
         null,
         [new ProblemError(InternalError, null, InternalErrorMessage)]));
+
+    // One validation problem type, one detail wording, for quotes and policies alike.
+    private static string InvalidFieldsDetail(int count) =>
+        count == 1 ? "1 field is invalid." : $"{count} fields are invalid.";
 
     private static IResult Problem(ProblemBody body) =>
         Results.Json(body, contentType: ContentType, statusCode: body.Status);
