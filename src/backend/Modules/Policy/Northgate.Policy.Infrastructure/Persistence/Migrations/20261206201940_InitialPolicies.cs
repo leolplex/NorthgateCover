@@ -98,11 +98,32 @@ namespace Northgate.Policy.Infrastructure.Persistence.Migrations
                 name: "IX_PremiumMovements_PolicyId",
                 table: "PremiumMovements",
                 column: "PolicyId");
+
+            // Hand-written: UPDATE and DELETE statements on policies, versions and movements
+            // fail, whoever runs them (003 FR-012, constitution Principle IV). INSERT OR REPLACE
+            // is not covered: SQLite fires no delete trigger for it unless recursive_triggers is on.
+            foreach (var table in AppendOnlyTables)
+            {
+                migrationBuilder.Sql(
+                    $"CREATE TRIGGER {table}_NoUpdate BEFORE UPDATE ON {table} " +
+                    $"BEGIN SELECT RAISE(ABORT, '{table} are append-only'); END;");
+                migrationBuilder.Sql(
+                    $"CREATE TRIGGER {table}_NoDelete BEFORE DELETE ON {table} " +
+                    $"BEGIN SELECT RAISE(ABORT, '{table} are append-only'); END;");
+            }
         }
+
+        private static readonly string[] AppendOnlyTables = ["Policies", "PolicyVersions", "PremiumMovements"];
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            foreach (var table in AppendOnlyTables)
+            {
+                migrationBuilder.Sql($"DROP TRIGGER IF EXISTS {table}_NoUpdate;");
+                migrationBuilder.Sql($"DROP TRIGGER IF EXISTS {table}_NoDelete;");
+            }
+
             migrationBuilder.DropTable(
                 name: "PolicyVersions");
 
