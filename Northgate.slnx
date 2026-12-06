@@ -16,6 +16,11 @@
   <Folder Name="/tests/" />
   <Folder Name="/tests/backend/">
     <Project Path="tests/backend/Northgate.Api.Tests/Northgate.Api.Tests.csproj" />
+    <Project Path="tests/backend/Northgate.BuildingBlocks.Tests/Northgate.BuildingBlocks.Tests.csproj" />
     <Project Path="tests/backend/Northgate.Domain.Tests/Northgate.Domain.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/backend/Modules/" />
+  <Folder Name="/tests/backend/Modules/Quoting/">
+    <Project Path="tests/backend/Modules/Quoting/Northgate.Quoting.Tests/Northgate.Quoting.Tests.csproj" />
   </Folder>
 </Solution>
