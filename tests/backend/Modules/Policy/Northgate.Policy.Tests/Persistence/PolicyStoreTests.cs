@@ -19,15 +19,15 @@ public sealed class PolicyStoreTests : IDisposable
 
     public void Dispose() => _database.Dispose();
 
-    // RC-06: Restaurant, 750,000.00 → 2,250.00 + 225.00 = 2,475.00 (cents that do not round).
+    // 001 RC-06: Workshop, 500,000.01 → 2,250.00 + 225.00 = 2,475.00 (a value with odd cents).
     private static PolicyEntity Issued(string reference = "Q-000001")
     {
         var @case = IssueCases.Get("IC-01");
         var quote = @case.Quote with
         {
             Reference = reference,
-            BusinessType = BusinessType.Restaurant,
-            InsuredValue = 750_000.00m,
+            BusinessType = BusinessType.Workshop,
+            InsuredValue = 500_000.01m,
             Breakdown = new PremiumBreakdown(2_250.00m, 225.00m, 0.00m, 2_475.00m),
         };
         return Assert.IsType<PolicyEntity>(PolicyEntity.Issue(quote, "  Ana Garcia ", @case.Now, IssueCases.Calendar).Policy);
@@ -59,7 +59,7 @@ public sealed class PolicyStoreTests : IDisposable
         Assert.Equal("P-000001", policy.Number);
         Assert.Equal("Q-000001", policy.QuoteReference);
         Assert.Equal("Corner Books", policy.BusinessName);
-        Assert.Equal(BusinessType.Restaurant, policy.BusinessType);
+        Assert.Equal(BusinessType.Workshop, policy.BusinessType);
         Assert.Equal(new DateOnly(2027, 1, 15), policy.StartDate);
         Assert.Equal(new DateOnly(2028, 1, 14), policy.TermEndDate);
         Assert.Equal(issued.IssuedAt, policy.IssuedAt);
@@ -69,7 +69,7 @@ public sealed class PolicyStoreTests : IDisposable
         var version = Assert.Single(policy.Versions);
         Assert.Equal(1, version.Number);
         Assert.Equal(new DateOnly(2027, 1, 15), version.EffectiveDate);
-        Assert.Equal("750000.00", version.InsuredValue.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("500000.01", version.InsuredValue.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Assert.Equal(new PremiumBreakdown(2_250.00m, 225.00m, 0.00m, 2_475.00m), version.Breakdown);
         Assert.Equal("2475.00", policy.PremiumInForce.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
@@ -84,10 +84,10 @@ public sealed class PolicyStoreTests : IDisposable
 
         // Stored as data-model.md says: cents, codes, ISO dates.
         Assert.Equal(
-            "1|75000000|225000|22500|0|247500",
+            "1|50000001|225000|22500|0|247500",
             _database.Rows("SELECT PolicyId, InsuredValue, BasePremium, LargeValueLoading, MinimumAdjustment, AnnualPremium FROM PolicyVersions"));
         Assert.Equal(
-            "RESTAURANT|2027-01-15|2028-01-14|2026-12-10",
+            "WORKSHOP|2027-01-15|2028-01-14|2026-12-10",
             _database.Rows("SELECT BusinessType, StartDate, TermEndDate, IssuedOn FROM Policies"));
         Assert.Equal(
             "1|1|ISSUE|2027-01-15|247500|Ana Garcia",
