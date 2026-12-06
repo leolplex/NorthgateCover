@@ -16,6 +16,7 @@
   <Folder Name="/tests/" />
   <Folder Name="/tests/backend/">
     <Project Path="tests/backend/Northgate.Api.Tests/Northgate.Api.Tests.csproj" />
+    <Project Path="tests/backend/Northgate.ArchitectureTests/Northgate.ArchitectureTests.csproj" />
     <Project Path="tests/backend/Northgate.BuildingBlocks.Tests/Northgate.BuildingBlocks.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/backend/Modules/" />

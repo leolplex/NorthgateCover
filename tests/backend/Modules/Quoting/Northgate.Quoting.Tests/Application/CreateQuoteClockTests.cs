@@ -13,22 +13,14 @@ namespace Northgate.Quoting.Tests.Application;
 /// </summary>
 public sealed class CreateQuoteClockTests
 {
-    /// <summary>The first reading is 23:59:59.999 in Madrid; every later one is past midnight.</summary>
-    private sealed class MidnightCrossingClock : TimeProvider
-    {
-        private static readonly DateTimeOffset _beforeMidnight = new(2026, 12, 5, 23, 59, 59, 999, TimeSpan.FromHours(1));
-        private int _readings;
-
-        public override DateTimeOffset GetUtcNow() =>
-            (_readings++ == 0 ? _beforeMidnight : _beforeMidnight.AddMilliseconds(2)).ToUniversalTime();
-    }
 
     [Fact]
     [Trait("Spec", "002:EC-001")]
     public async Task A_quote_validated_before_midnight_is_dated_that_business_day()
     {
-        // A named shared in-memory database lives while one connection to it stays open.
-        const string connectionString = "Data Source=clock-test;Mode=Memory;Cache=Shared";
+        // A named shared in-memory database lives while one connection to it stays open. The name
+        // is this test's own, so no other test in the process can see or change its rows.
+        const string connectionString = "Data Source=create-quote-clock-test;Mode=Memory;Cache=Shared";
         using var keepAlive = new SqliteConnection(connectionString);
         keepAlive.Open();
         var configuration = new ConfigurationBuilder()

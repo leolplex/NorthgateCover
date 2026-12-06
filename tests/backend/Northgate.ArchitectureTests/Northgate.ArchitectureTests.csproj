@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TngTech.ArchUnitNET" Version="0.13.5" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\backend\Northgate.Api\Northgate.Api.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\BuildingBlocks\Northgate.BuildingBlocks\Northgate.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\Modules\Quoting\Northgate.Quoting.Contracts\Northgate.Quoting.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\Modules\Quoting\Northgate.Quoting.Domain\Northgate.Quoting.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\Modules\Quoting\Northgate.Quoting.Application\Northgate.Quoting.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\Modules\Quoting\Northgate.Quoting.Infrastructure\Northgate.Quoting.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

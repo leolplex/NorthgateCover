@@ -12,8 +12,8 @@ public sealed record DateWindow(DateOnly Min, DateOnly Max)
 /// </summary>
 public sealed class BusinessCalendar
 {
-    public const int StartDateWindowDays = 60;
-    public const int QuoteValidityDays = 30;
+    public static readonly int StartDateWindowDays = 60;
+    public static readonly int QuoteValidityDays = 30;
 
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _zone;
