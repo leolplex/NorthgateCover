@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
 using Northgate.Api.Persistence;
-using Northgate.Domain.Calendar;
+using Northgate.BuildingBlocks.Calendar;
 using Northgate.Domain.Quotes;
 using Northgate.Domain.Rating;
 

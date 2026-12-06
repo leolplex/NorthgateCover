@@ -6,7 +6,7 @@ using Northgate.Api.Errors;
 using Northgate.Api.Infrastructure;
 using Northgate.Api.Persistence;
 using Northgate.Api.Quotes;
-using Northgate.Domain.Calendar;
+using Northgate.BuildingBlocks.Calendar;
 using Northgate.Domain.Quotes;
 
 var builder = WebApplication.CreateBuilder(args);

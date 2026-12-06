@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
-using Northgate.Domain.Calendar;
+using Northgate.BuildingBlocks.Calendar;
 
 namespace Northgate.Domain.Tests.Calendar;
 

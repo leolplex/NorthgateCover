@@ -1,4 +1,4 @@
-namespace Northgate.Domain.Calendar;
+namespace Northgate.BuildingBlocks.Calendar;
 
 /// <summary>An inclusive range of business dates.</summary>
 public sealed record DateWindow(DateOnly Min, DateOnly Max)

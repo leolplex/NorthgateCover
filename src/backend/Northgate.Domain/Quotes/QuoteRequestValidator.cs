@@ -1,5 +1,5 @@
 using System.Globalization;
-using Northgate.Domain.Calendar;
+using Northgate.BuildingBlocks.Calendar;
 using Northgate.Domain.Rating;
 
 namespace Northgate.Domain.Quotes;

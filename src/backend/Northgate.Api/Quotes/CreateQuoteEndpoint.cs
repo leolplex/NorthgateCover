@@ -1,6 +1,6 @@
 using Northgate.Api.Errors;
 using Northgate.Api.Persistence;
-using Northgate.Domain.Calendar;
+using Northgate.BuildingBlocks.Calendar;
 using Northgate.Domain.Quotes;
 
 namespace Northgate.Api.Quotes;

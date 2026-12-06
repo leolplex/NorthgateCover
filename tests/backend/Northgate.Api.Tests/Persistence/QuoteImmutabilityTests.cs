@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Northgate.Api.Persistence;
 using Northgate.Api.Tests.Infrastructure;
-using Northgate.Domain.Calendar;
+using Northgate.BuildingBlocks.Calendar;
 using Northgate.Domain.Quotes;
 using Northgate.Domain.Rating;
 

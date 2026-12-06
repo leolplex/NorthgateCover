@@ -1,4 +1,4 @@
-namespace Northgate.Domain.Calendar;
+namespace Northgate.BuildingBlocks.Calendar;
 
 /// <summary>Configuration section "BusinessCalendar".</summary>
 public sealed class BusinessCalendarOptions
