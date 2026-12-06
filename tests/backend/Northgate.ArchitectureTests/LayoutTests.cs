@@ -49,7 +49,8 @@ public sealed class LayoutTests
     [Trait("Spec", "002:FR-010")]
     public void Building_blocks_and_Quoting_contracts_and_domain_reference_no_package(string project)
     {
-        var path = Path.Combine(RepoRoot(), project);
+        var path = RepoFiles.Path(project);
+
 
         var packages = XDocument.Load(path).Descendants()
             .Where(element => element.Name.LocalName is "PackageReference" or "FrameworkReference")
@@ -74,13 +75,4 @@ public sealed class LayoutTests
         Assert.Empty(offending);
     }
 
-    private static string RepoRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Northgate.slnx")))
-        {
-            directory = directory.Parent;
-        }
-        return directory?.FullName ?? throw new InvalidOperationException("Northgate.slnx not found above the test output.");
-    }
 }
