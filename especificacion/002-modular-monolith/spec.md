@@ -34,7 +34,8 @@ be built as a second module, **Policy**, without touching Quoting's internals.
   the business calendar, the rating rules and money handling.
 - **Host**: an entry point that turns a protocol (today, HTTP for the web app) into calls on a
   module's contracts and back. It holds no business rule.
-- **Architecture rule**: a boundary rule of Principle IX checked automatically on every build.
+- **Architecture rule**: a boundary rule of Principle IX checked automatically: by the build where
+  the compiler can enforce it, and by the backend test run otherwise.
 - **Baseline**: the R01 state at the start of this feature: 156 backend tests passing, the
   OpenAPI contract in `especificacion/001-quote/contracts/openapi.yaml`, the error catalogue in
   `especificacion/001-quote/contracts/error-codes.md`, and the `Quotes` table schema in
@@ -102,30 +103,31 @@ on the same data, and read and create quotes.
 ### User Story 3 - Boundaries are enforced, not just agreed (Priority: P2)
 
 A developer (human or AI) who adds or changes code that breaks a module boundary gets a failing
-build that names the broken rule, before review. A developer looking for quote behavior finds it
-in one module.
+build or test run that names the broken rule, before review. A developer looking for quote
+behavior finds it in one module.
 
 **Why this priority**: boundaries that are only conventions erode under fast, AI-assisted change;
 the Policy module (R02) will be built against these checks.
 
 **Independent Test**: for each architecture rule, introduce a deliberate violation and confirm the
-build fails with a message naming the rule; remove it and confirm the build passes.
+checks fail with a message naming the rule; remove it and confirm they pass.
 
 **Acceptance Scenarios**:
 
 1. **US3-AS1** — **Given** the restructured system, **When** the architecture checks run, **Then**
    every rule in FR-008 passes.
 2. **US3-AS2** — **Given** host code that uses a type from a module's domain, application or
-   infrastructure (outside the single registration entry point), **When** the build runs,
-   **Then** it fails and names the contract-only access rule.
+   infrastructure (outside the single registration entry point), **When** the architecture
+   checks run, **Then** they fail and name the contract-only access rule.
 3. **US3-AS3** — **Given** domain or building-block code that uses a web, persistence or protocol
-   framework, **When** the build runs, **Then** it fails and names the pure-domain rule.
-4. **US3-AS4** — **Given** a module that maps a table belonging to another module, or a table
-   mapped by two modules, **When** the build runs, **Then** it fails and names the table
-   ownership rule.
-5. **US3-AS5** — **Given** host code that contains a business rule (validation, pricing, date
-   calculation), **When** the build runs, **Then** it fails and names the host-without-logic
+   framework, **When** the architecture checks run, **Then** they fail and name the pure-domain
    rule.
+4. **US3-AS4** — **Given** a module that maps a table belonging to another module, or a table
+   mapped by two modules, **When** the architecture checks run, **Then** they fail and name the
+   table ownership rule.
+5. **US3-AS5** — **Given** host code that contains a business rule (validation, pricing, date
+   calculation), **When** the architecture checks run, **Then** they fail and name the
+   host-without-logic rule.
 
 ---
 
@@ -202,8 +204,10 @@ names and compare the described layout with the code.
     and creation;
   - **domain**: the quote and its invariants, and the quote validation rules;
   - **infrastructure**: persistence of quotes, owning the `Quotes` table and its migrations.
-- **FR-008**: These architecture rules MUST be checked automatically on every build and test run,
-  and a violation MUST fail it with a message that names the rule:
+- **FR-008**: These architecture rules MUST be checked automatically: whatever the compiler can
+  enforce (which parts may reference which) on every build, and the rest on every backend test
+  run (pre-push and CI). A violation MUST fail the build or the test run with a message that
+  names the rule:
   - **AR-1 contract-only access**: code outside a module uses only the module's contracts,
     except one registration entry point per module that the host calls at startup;
   - **AR-2 pure domain**: a module's domain and the building blocks use no web, persistence or
@@ -264,8 +268,8 @@ names and compare the described layout with the code.
   responses are identical to the baseline: 0 differences.
 - **SC-003**: A database populated by R01 is served by the restructured system with 0 manual
   steps and 0 changed quote values.
-- **SC-004**: 5 of 5 architecture rules are checked on every build, and each has a demonstrated
-  failing case.
+- **SC-004**: 5 of 5 architecture rules are checked on every backend test run, and each has a
+  demonstrated failing case.
 - **SC-005**: 100% of quote business rules (validation, pricing, dates, invariants) live in the
   Quoting module or the building blocks; the host contains 0.
 - **SC-006**: 0 references to removed parts remain in the conventions, README, tooling, CI and

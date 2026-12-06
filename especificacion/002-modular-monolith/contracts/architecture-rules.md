@@ -1,7 +1,7 @@
 # Contract: Architecture rules
 
 The rules of spec FR-008, as the architecture tests check them (research M-06). Each rule has a
-stable name that appears in every failure message, so a failing build says which boundary was
+stable name that appears in every failure message, so a failing check says which boundary was
 crossed.
 
 ## Scope

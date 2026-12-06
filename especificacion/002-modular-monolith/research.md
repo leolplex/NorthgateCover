@@ -135,8 +135,8 @@ here replaces one; M-02 replaces R01's R-02 (domain logic placement).
 - **Decision**: the checks are tests in the solution, so they run in every `dotnet test`
   (pre-push and CI stages). The compile-time part of the rules (M-01 project references) runs in
   every build, including pre-commit's `dotnet build -warnaserror` when .NET files are staged.
-- **Rationale**: meets FR-008 ("every build and test run") in practice: what can be checked by
-  the compiler is, and what needs type analysis runs with the tests, within the pre-push
+- **Rationale**: meets FR-008: what the compiler can check runs on every build, and what needs
+  type analysis runs with the tests, within the pre-push
   2-minute budget (they take seconds). Adding test runs to pre-commit would break its 10-second
   budget (constitution Principle VI).
 - **Alternatives**: an MSBuild target running the rules on every build (slows every build and
