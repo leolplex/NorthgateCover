@@ -156,7 +156,7 @@ names and compare the described layout with the code.
 
 - **EC-001** — A request crosses business midnight between validation and creation: validation and
   creation still use one reading of the clock, and the quote is dated the same business day as
-  its start-date window (as R01 EC-008).
+  its start-date window (as 001:EC-008).
 - **EC-002** — The development fixed-clock setting is configured: "today" still comes from it,
   in Development only.
 - **EC-003** — A database whose migration history was written by R01: the restructured system
@@ -180,7 +180,7 @@ names and compare the described layout with the code.
   baseline for both R01 operations (get quote options, create a quote): status codes, bodies,
   field names and values, and headers that R01 sets.
 - **FR-002**: Every error MUST keep its baseline status code, `code`, `field` and `message`,
-  including malformed requests, unknown routes and unexpected failures (R01 FR-011, NFR2).
+  including malformed requests, unknown routes and unexpected failures (001:FR-011, NFR2).
 - **FR-003**: The published API description MUST declare the same paths, operations, schemas
   and status codes as `especificacion/001-quote/contracts/openapi.yaml`.
 - **FR-004**: Every baseline test MUST pass with its assertions, inputs, expected values and spec
