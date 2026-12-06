@@ -1,12 +1,11 @@
 using Northgate.Api.Errors;
-using Northgate.Api.Persistence;
-using Northgate.Domain.Calendar;
-using Northgate.Domain.Quotes;
+using Northgate.Quoting.Contracts;
 
 namespace Northgate.Api.Quotes;
 
 /// <summary>
-/// POST /api/quotes: validates every field, then prices and saves the quote (FR-001..FR-012).
+/// POST /api/quotes: the Quoting module validates every field, then prices and saves the quote
+/// (FR-001..FR-012); this endpoint maps the result to HTTP.
 /// </summary>
 public static class CreateQuoteEndpoint
 {
@@ -22,23 +21,16 @@ public static class CreateQuoteEndpoint
 
     private static async Task<IResult> Handle(
         CreateQuoteRequestDto request,
-        QuoteRequestValidator validator,
-        BusinessCalendar calendar,
-        NorthgateDbContext db,
+        IQuotingModule quoting,
         CancellationToken cancellationToken)
     {
-        // One reading of the clock per request: validation and creation share one business day.
-        var now = calendar.Now;
-        var validation = validator.Validate(new QuoteRequest(
-            request.BusinessName, request.BusinessType, request.InsuredValue, request.StartDate), now);
-        if (validation.Value is not { } valid)
+        var result = await quoting.CreateQuoteAsync(
+            new CreateQuote(request.BusinessName, request.BusinessType, request.InsuredValue, request.StartDate),
+            cancellationToken);
+        if (result.Quote is not { } quote)
         {
-            return ProblemResults.Validation(validation.Errors);
+            return ProblemResults.Validation(result.Errors);
         }
-
-        var quote = Quote.Create(valid.BusinessName, valid.BusinessType, valid.InsuredValue, valid.StartDate, calendar, now);
-        db.Quotes.Add(quote);
-        await db.SaveChangesAsync(cancellationToken);
 
         // No GET by reference in R01 (finding quotes is R02), so no Location header.
         return TypedResults.Created((string?)null, QuoteDto.From(quote));

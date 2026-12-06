@@ -178,6 +178,13 @@ function Invoke-PreCommit {
     }
     else { Skip-Check 'test determinism (staged)' 'no staged test files' }
 
+    # Trailing whitespace, conflict markers and blank lines at end of file, in every staged file,
+    # including those no formatter covers (.sql, .json, .ps1, .md outside the frontend).
+    if ($staged.Count -gt 0) {
+        Invoke-Check 'whitespace (staged)' { git -C $RepoRoot diff --cached --check }
+    }
+    else { Skip-Check 'whitespace (staged)' 'no staged files' }
+
     Invoke-Check 'gitleaks (staged)' {
         $gitleaks = Resolve-Gitleaks
         & $gitleaks git $RepoRoot --pre-commit --staged --redact --no-banner -l warn
@@ -227,6 +234,13 @@ function Invoke-AllFileChecks {
         finally { Pop-Location }
     }
     Invoke-Check 'test determinism (all)' { Test-Determinism (Get-AllTestFiles) }
+    # The same whitespace check over what this branch changes; files already on main are not
+    # re-judged.
+    git -C $RepoRoot rev-parse --verify --quiet origin/main 2>&1 | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        Invoke-Check 'whitespace (unpushed changes)' { git -C $RepoRoot diff --check 'origin/main...HEAD' }
+    }
+    else { Skip-Check 'whitespace (unpushed changes)' 'origin/main is not known' }
     Invoke-Check 'gitleaks (unpushed commits)' {
         $gitleaks = Resolve-Gitleaks
         & $gitleaks git $RepoRoot --log-opts (Get-PushedRange) --redact --no-banner -l warn

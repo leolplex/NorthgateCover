@@ -1,0 +1,43 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Northgate.BuildingBlocks.Calendar;
+using Northgate.Quoting.Application;
+using Northgate.Quoting.Domain;
+using Northgate.Quoting.Infrastructure.Persistence;
+
+namespace Northgate.Quoting.Infrastructure;
+
+/// <summary>
+/// The one Quoting type a host may use besides Contracts (002 AR-1, contracts/quoting-module.md).
+/// The host registers TimeProvider before calling <see cref="AddQuotingModule"/>.
+/// </summary>
+public static class QuotingModuleRegistration
+{
+    /// <summary>
+    /// Registers IQuotingModule with the business calendar (section BusinessCalendar), the
+    /// validator, and QuotingDbContext on connection string Northgate (001 research R-05).
+    /// </summary>
+    public static IServiceCollection AddQuotingModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<BusinessCalendarOptions>(configuration.GetSection("BusinessCalendar"));
+        services.AddSingleton(sp => new BusinessCalendar(
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<IOptions<BusinessCalendarOptions>>().Value));
+        services.AddSingleton<QuoteRequestValidator>();
+
+        services.AddDbContext<QuotingDbContext>(options =>
+            options.UseSqlite(configuration.GetConnectionString("Northgate")));
+        services.AddScoped<IQuoteStore, QuoteStore>();
+
+        return services.AddQuotingApplication();
+    }
+
+    /// <summary>Applies Quoting's migrations, including the Quotes_NoUpdate trigger.</summary>
+    public static void MigrateQuotingDatabase(this IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<QuotingDbContext>().Database.Migrate();
+    }
+}
