@@ -63,7 +63,7 @@ file changed.
    system, **Then** all baseline tests pass, and no test's assertions, inputs, expected values or
    spec tags differ from the baseline (only references to moved code may change).
 2. **US1-AS2** — **Given** today is 2026-12-05, **When** an agent quotes each reference case
-   RC-01..RC-11, **Then** each response is field-for-field identical to the R01 response.
+   001:RC-01..001:RC-11, **Then** each response is field-for-field identical to the R01 response.
 3. **US1-AS3** — **Given** a request that breaks several rules at once, a malformed body, an
    unknown route, and an unexpected server failure, **When** each is sent, **Then** the status
    code, error `code`, `field` and `message` of every error are identical to R01.
