@@ -21,7 +21,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json # same SDK, and so the same analyzers, as local builds
 
       - uses: actions/setup-node@v4
         with:
