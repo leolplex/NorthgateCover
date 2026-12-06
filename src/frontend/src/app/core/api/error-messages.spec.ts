@@ -1,8 +1,8 @@
 import { CLIENT_ERROR_MESSAGES, ClientErrorCode, clientErrorMessage } from './error-messages';
 
 describe('client-check error messages', () => {
-  it('FR-011 has a message for every code the form can check itself', () => {
-    const clientCheckable: ClientErrorCode[] = [
+  it('FR-011 has a message for every code the form checks itself and every client-only code', () => {
+    const clientCodes: ClientErrorCode[] = [
       'BUSINESS_NAME_REQUIRED',
       'BUSINESS_NAME_TOO_LONG',
       'BUSINESS_TYPE_REQUIRED',
@@ -11,12 +11,23 @@ describe('client-check error messages', () => {
       'INSURED_VALUE_TOO_PRECISE',
       'START_DATE_REQUIRED',
       'START_DATE_OUT_OF_WINDOW',
+      'QUOTE_OPTIONS_UNAVAILABLE',
+      'QUOTE_REQUEST_FAILED',
     ];
 
-    expect(Object.keys(CLIENT_ERROR_MESSAGES).sort()).toEqual([...clientCheckable].sort());
-    for (const code of clientCheckable) {
+    expect(Object.keys(CLIENT_ERROR_MESSAGES).sort()).toEqual([...clientCodes].sort());
+    for (const code of clientCodes) {
       expect(CLIENT_ERROR_MESSAGES[code].length).toBeGreaterThan(0);
     }
+  });
+
+  it('FR-011 uses the catalog wording when no server error can be read', () => {
+    expect(clientErrorMessage('QUOTE_OPTIONS_UNAVAILABLE')).toBe(
+      'The quote form could not be loaded. Try again later.',
+    );
+    expect(clientErrorMessage('QUOTE_REQUEST_FAILED')).toBe(
+      'The quote could not be created. Check your connection and try again.',
+    );
   });
 
   it('EC-001 uses the catalog wording for the insured value range', () => {

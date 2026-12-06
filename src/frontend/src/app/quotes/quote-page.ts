@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CreateQuoteRequest, Quote, QuoteOptions } from '../core/api/api-models';
+import { clientErrorMessage } from '../core/api/error-messages';
 import { toFormErrors } from '../core/api/problem-details';
 import { QuoteApi } from './quote-api';
 import { QuoteForm } from './quote-form';
@@ -60,7 +61,7 @@ export class QuotePage {
       .pipe(takeUntilDestroyed())
       .subscribe({
         next: (options) => this.options.set(options),
-        error: () => this.formErrors.set(['The quote form could not be loaded. Try again later.']),
+        error: () => this.formErrors.set([clientErrorMessage('QUOTE_OPTIONS_UNAVAILABLE')]),
       });
   }
 

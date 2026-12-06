@@ -3,6 +3,7 @@ import { By } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 import { CreateQuoteRequest, Quote, QuoteOptions } from '../core/api/api-models';
+import { clientErrorMessage } from '../core/api/error-messages';
 import { QuoteApi } from './quote-api';
 import { QuoteForm } from './quote-form';
 import { QuotePage } from './quote-page';
@@ -39,10 +40,11 @@ class FakeQuoteApi {
   getOptionsCalls = 0;
   created: CreateQuoteRequest[] = [];
   createResult: Observable<Quote> = of(quote);
+  optionsResult: Observable<QuoteOptions> = of(options);
 
   getOptions(): Observable<QuoteOptions> {
     this.getOptionsCalls++;
-    return of(options);
+    return this.optionsResult;
   }
 
   createQuote(body: CreateQuoteRequest): Observable<Quote> {
@@ -93,10 +95,21 @@ describe('QuotePage', () => {
 
     await submit();
 
-    expect(root().querySelector('[role="alert"]')?.textContent).toContain(
-      'The quote could not be created',
+    expect(root().querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+      clientErrorMessage('QUOTE_REQUEST_FAILED'),
     );
     expect(root().querySelector('app-quote-result')).toBeNull();
+  });
+
+  it('FR-011 US1 options that cannot be loaded show the catalog message instead of the form', async () => {
+    api.optionsResult = throwError(() => new HttpErrorResponse({ status: 0 }));
+    fixture = TestBed.createComponent(QuotePage);
+    await fixture.whenStable();
+
+    expect(root().querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+      clientErrorMessage('QUOTE_OPTIONS_UNAVAILABLE'),
+    );
+    expect(root().querySelector('app-quote-form')).toBeNull();
   });
 
   it('US2-AS1 US2-AS3 FR-011 a 400 puts each server message on its field and shows no result', async () => {
