@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Northgate.Api.Errors;
 using Northgate.Api.Tests.Infrastructure;
-using Northgate.Domain.Tests.Rating;
+using Northgate.BuildingBlocks.Tests.Rating;
 
 namespace Northgate.Api.Tests.Characterization;
 
@@ -130,7 +130,9 @@ public sealed class GoldenResponseTests
     /// <summary>An unexpected exception, on a host that registers error handling as Program.cs does.</summary>
     private static async Task<Response> UnexpectedFailure()
     {
-        var builder = WebApplication.CreateBuilder();
+        // The environment is fixed, as in NorthgateApiFactory, so ASPNETCORE_ENVIRONMENT on the machine
+        // cannot change how the error is rendered.
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
         builder.WebHost.UseTestServer();
         builder.Services.AddNorthgateErrorHandling();
         await using var app = builder.Build();

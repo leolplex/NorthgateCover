@@ -2,7 +2,6 @@
   <Folder Name="/src/" />
   <Folder Name="/src/backend/">
     <Project Path="src/backend/Northgate.Api/Northgate.Api.csproj" />
-    <Project Path="src/backend/Northgate.Domain/Northgate.Domain.csproj" />
   </Folder>
   <Folder Name="/src/backend/BuildingBlocks/">
     <Project Path="src/backend/BuildingBlocks/Northgate.BuildingBlocks/Northgate.BuildingBlocks.csproj" />
@@ -17,6 +16,11 @@
   <Folder Name="/tests/" />
   <Folder Name="/tests/backend/">
     <Project Path="tests/backend/Northgate.Api.Tests/Northgate.Api.Tests.csproj" />
-    <Project Path="tests/backend/Northgate.Domain.Tests/Northgate.Domain.Tests.csproj" />
+    <Project Path="tests/backend/Northgate.ArchitectureTests/Northgate.ArchitectureTests.csproj" />
+    <Project Path="tests/backend/Northgate.BuildingBlocks.Tests/Northgate.BuildingBlocks.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/backend/Modules/" />
+  <Folder Name="/tests/backend/Modules/Quoting/">
+    <Project Path="tests/backend/Modules/Quoting/Northgate.Quoting.Tests/Northgate.Quoting.Tests.csproj" />
   </Folder>
 </Solution>

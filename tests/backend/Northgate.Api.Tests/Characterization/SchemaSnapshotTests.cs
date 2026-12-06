@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.Data.Sqlite;
 using Northgate.Api.Tests.Infrastructure;
 
@@ -27,20 +26,22 @@ public sealed class SchemaSnapshotTests
         Assert.Equal(GoldenFiles.Read(FileName), actual);
     }
 
-    /// <summary>Every schema object except SQLite's own, as "-- type name on table" and its SQL.</summary>
+    /// <summary>
+    /// Every schema object except SQLite's own, as "-- type name on table" and its SQL, objects
+    /// separated by a blank line and the text ending in one newline.
+    /// </summary>
     public static string Snapshot(SqliteConnection connection)
     {
         using var command = connection.CreateCommand();
         command.CommandText =
             "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name";
         using var reader = command.ExecuteReader();
-        var text = new StringBuilder();
+        var objects = new List<string>();
         while (reader.Read())
         {
-            text.Append("-- ").Append(reader.GetString(0)).Append(' ').Append(reader.GetString(1))
-                .Append(" on ").Append(reader.GetString(2)).Append('\n')
-                .Append(reader.IsDBNull(3) ? "" : reader.GetString(3).ReplaceLineEndings("\n")).Append(";\n\n");
+            var sql = reader.IsDBNull(3) ? "" : reader.GetString(3).ReplaceLineEndings("\n");
+            objects.Add($"-- {reader.GetString(0)} {reader.GetString(1)} on {reader.GetString(2)}\n{sql};\n");
         }
-        return text.ToString();
+        return string.Join("\n", objects);
     }
 }

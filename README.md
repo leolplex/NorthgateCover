@@ -16,6 +16,29 @@ specification, written before the code, is in [especificacion/001-quote/](especi
   `.githooks/`, which runs `scripts/preflight.ps1` before each commit and push.
 - No database install: SQLite is embedded and the API creates `northgate.db` on first run.
 
+## Backend layout
+
+The backend is a modular monolith (constitution Principle IX, feature
+[002](especificacion/002-modular-monolith/spec.md)): one deployable built from business modules,
+each a vertical slice that could move into its own service.
+
+```text
+src/backend/
+├── Northgate.Api/                    host: routing, JSON, Problem Details, OpenAPI; no logic
+├── BuildingBlocks/
+│   └── Northgate.BuildingBlocks/     pure: business calendar, rating rules, money
+└── Modules/Quoting/
+    ├── Northgate.Quoting.Contracts/       IQuotingModule, its inputs and results, error codes
+    ├── Northgate.Quoting.Application/     use cases: clock read once, validate, price, save
+    ├── Northgate.Quoting.Domain/          pure: Quote, QuoteRequestValidator
+    └── Northgate.Quoting.Infrastructure/  QuotingDbContext, migrations, QuotingModuleRegistration
+```
+
+The host and any future module use only `Northgate.Quoting.Contracts`, plus
+`AddQuotingModule` to register the module. `Northgate.ArchitectureTests` fails the build when a
+module's tables, contract-only access, the host without logic, pure domains or module
+independence are broken (rules AR-1..AR-5).
+
 ## How to run
 
 The API (http://localhost:5080). "Today" can be pinned in the Development environment, which the
@@ -42,9 +65,11 @@ checks, is [quickstart.md](especificacion/001-quote/quickstart.md).
 
 | What | Where | Run |
 |------|-------|-----|
-| Domain rules: rating, calendar, validation, quote invariants | `tests/backend/Northgate.Domain.Tests/` | `dotnet test --solution Northgate.slnx` |
-| API: acceptance, validation matrix, error format, persistence, immutability, OpenAPI contract | `tests/backend/Northgate.Api.Tests/` | (same command) |
-| Rating reference cases RC-01..RC-11, shared by domain and API tests | `tests/scenarios/rating-reference-cases.json` | (same command) |
+| Building blocks: rating rules, business calendar, money | `tests/backend/Northgate.BuildingBlocks.Tests/` | `dotnet test --solution Northgate.slnx` |
+| Quoting module: validation, quote invariants, clock read once per request | `tests/backend/Modules/Quoting/Northgate.Quoting.Tests/` | (same command) |
+| API: acceptance, validation matrix, error format, persistence, immutability, OpenAPI contract, R01 golden responses, schema and upgrade | `tests/backend/Northgate.Api.Tests/` | (same command) |
+| Architecture: rules AR-1..AR-5 with self-tests, layout, error catalogue | `tests/backend/Northgate.ArchitectureTests/` | (same command) |
+| Rating reference cases RC-01..RC-11, shared by building-block and API tests | `tests/scenarios/rating-reference-cases.json` | (same command) |
 | Frontend components and services | `*.spec.ts` next to the code in `src/frontend/src/app/` | `cd src/frontend; npx ng test --watch=false` |
 
 Every test carries the spec IDs it proves (`[Trait("Spec","FR-005")]` in .NET, the IDs in the
@@ -71,6 +96,14 @@ Decision R-05 in [research.md](especificacion/001-quote/research.md):
 - The API tests run on in-memory SQLite, the same engine as production.
 - Trade-off: one writer at a time, enough for an internal agents' tool. Moving to PostgreSQL
   changes only the EF provider and the migrations.
+
+The Quoting module owns its context and migrations. To add a migration:
+
+```powershell
+dotnet ef migrations add <Name> `
+  --project src/backend/Modules/Quoting/Northgate.Quoting.Infrastructure `
+  --startup-project src/backend/Northgate.Api
+```
 
 Rejected: the EF InMemory provider (not relational, cannot test the trigger), SQL Server or
 PostgreSQL (installation or Docker for reviewers), JSON files (no transactions or constraints).

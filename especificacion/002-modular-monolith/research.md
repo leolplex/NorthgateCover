@@ -112,15 +112,17 @@ here replaces one; M-02 replaces R01's R-02 (domain logic placement).
     `Quoting.Application`, `Quoting.Domain` or `Quoting.Infrastructure`, except
     `QuotingModuleRegistration`.
   - **AR-2 pure domain**: types in `Northgate.BuildingBlocks` and `Northgate.*.Domain` depend on
-    no type in `Microsoft.AspNetCore`, `Microsoft.EntityFrameworkCore`, `ModelContextProtocol` or
-    `Microsoft.Extensions.Hosting`.
-  - **AR-3 table ownership**: build the model of every `DbContext` found in module
-    Infrastructure assemblies; each table name appears in exactly one context, and each mapped
-    entity type belongs to that context's module.
+    no type in `Microsoft.AspNetCore`, `Microsoft.EntityFrameworkCore`, `ModelContextProtocol`,
+    `Microsoft.Extensions.Hosting`, `System.Data`, `System.Net.Http` or `System.Text.Json`.
+  - **AR-3 table ownership**: build the model of every `DbContext` in production; each table
+    name appears in exactly one context, each mapped entity type belongs to that context's
+    module, and every context lives in a module's Infrastructure.
   - **AR-4 host without logic**: host types depend on no type in `Northgate.*.Domain` or
-    `Northgate.*.Application`, and on no rule-bearing building block (`PremiumCalculator`,
-    `RateTable`, `BusinessCalendar`). Value types that Contracts expose (`BusinessType`,
-    `PremiumBreakdown`) are allowed: they are data, not rules.
+    `Northgate.*.Application`, and on no building block except the value types Contracts expose
+    (`BusinessType`, `PremiumBreakdown`): an allow-list, so a new or renamed building block is
+    forbidden until listed. Building blocks, domains and applications declare no public `const`,
+    because C# copies a `const` into its callers and leaves no dependency to check (verification
+    review, 2026-12-06).
   - **AR-5 module independence**: a module's Domain and Application depend on no other module's
     types except its Contracts (one module today; the rule is written for N).
   - Every rule is a function of a **scope** (which types are "host", "domain", "module X"). The

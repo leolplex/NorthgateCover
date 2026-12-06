@@ -5,8 +5,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Northgate.Api.Persistence;
 using Northgate.Api.Tests.Infrastructure;
+using Northgate.Quoting.Infrastructure.Persistence;
 
 namespace Northgate.Api.Tests.Quotes;
 
@@ -52,7 +52,7 @@ public sealed partial class CreateQuoteValidationTests : IDisposable
     private int CountQuotes()
     {
         using var scope = _factory.Services.CreateScope();
-        return scope.ServiceProvider.GetRequiredService<NorthgateDbContext>().Quotes.AsNoTracking().Count();
+        return scope.ServiceProvider.GetRequiredService<QuotingDbContext>().Quotes.AsNoTracking().Count();
     }
 
     [GeneratedRegex(@"^\| `([A-Z_]+)` \|", RegexOptions.Multiline)]

@@ -1,13 +1,11 @@
-using Northgate.Domain.Calendar;
-using Northgate.Domain.Quotes;
-using Northgate.Domain.Rating;
+using Northgate.Quoting.Contracts;
 
 namespace Northgate.Api.Quotes;
 
 /// <summary>
 /// GET /api/quote-options: lets the frontend build the form and explain the premium without
 /// hard-coding rates, rating parameters or computing "today" in the browser (FR-002, FR-004,
-/// FR-005, FR-006).
+/// FR-005, FR-006). The values come from the Quoting module.
 /// </summary>
 public static class QuoteOptionsEndpoint
 {
@@ -19,22 +17,20 @@ public static class QuoteOptionsEndpoint
         return app;
     }
 
-    private static QuoteOptionsDto Handle(BusinessCalendar calendar)
+    private static QuoteOptionsDto Handle(IQuotingModule quoting)
     {
-        // One reading of the clock: today and the window share one business day.
-        var today = calendar.Today;
-        var window = BusinessCalendar.StartDateWindowOn(today);
+        var options = quoting.GetQuoteOptions();
         return new QuoteOptionsDto(
-            today,
-            window.Min,
-            window.Max,
-            QuoteRequestValidator.InsuredValueMin,
-            QuoteRequestValidator.InsuredValueMax,
-            QuoteRequestValidator.BusinessNameMaxLength,
-            RateTable.All.Select(entry => new BusinessTypeOptionDto(entry.Type, entry.Name, entry.RatePerThousand)).ToArray(),
+            options.Today,
+            options.StartDateMin,
+            options.StartDateMax,
+            options.InsuredValueMin,
+            options.InsuredValueMax,
+            options.BusinessNameMaxLength,
+            options.BusinessTypes.Select(type => new BusinessTypeOptionDto(type.Code, type.Name, type.RatePerThousand)).ToArray(),
             new RatingParametersDto(
-                PremiumCalculator.LargeValueThreshold,
-                PremiumCalculator.LargeValueLoadingPercent,
-                PremiumCalculator.MinimumPremium));
+                options.Rating.LargeValueThreshold,
+                options.Rating.LargeValueLoadingPercent,
+                options.Rating.MinimumPremium));
     }
 }

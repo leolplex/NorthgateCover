@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
-using Northgate.Api.Persistence;
+using Northgate.Quoting.Infrastructure.Persistence;
 
 namespace Northgate.Api.Tests.Infrastructure;
 
@@ -54,9 +54,9 @@ public class NorthgateApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
 
-            services.RemoveAll<DbContextOptions<NorthgateDbContext>>();
-            services.RemoveAll<IDbContextOptionsConfiguration<NorthgateDbContext>>();
-            services.AddDbContext<NorthgateDbContext>(options => options.UseSqlite(_connection));
+            services.RemoveAll<DbContextOptions<QuotingDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<QuotingDbContext>>();
+            services.AddDbContext<QuotingDbContext>(options => options.UseSqlite(_connection));
         });
     }
 

@@ -61,9 +61,10 @@ git grep -n "Northgate.Domain" -- CLAUDE.md README.md scripts .github "docs/arch
 ```
 
 Expected: every preflight check passes, including acceptance coverage with 002 IDs counted as
-`002:…` (research M-09) and the error catalogue at its new paths; the grep prints nothing. The
-constitution's transition clause, the target diagrams and the 001/002 specs still mention it on
-purpose: they record history or what is planned.
+`002:…` (research M-09) and the error catalogue at its new paths; the grep prints nothing.
+`GuidanceTests` in step 1 runs the same check, and also checks that every type the as-built
+diagrams name exists. The constitution's transition clause and the 001/002 specs still mention
+it on purpose: they record history.
 (FR-012, FR-013, SC-006)
 
 ## 7. Database migrations still run from the tools
