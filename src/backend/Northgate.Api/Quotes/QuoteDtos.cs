@@ -13,6 +13,7 @@ public sealed record QuoteOptionsDto(
     DateOnly StartDateMax,
     decimal InsuredValueMin,
     decimal InsuredValueMax,
+    int BusinessNameMaxLength,
     IReadOnlyList<BusinessTypeOptionDto> BusinessTypes);
 
 /// <summary>
