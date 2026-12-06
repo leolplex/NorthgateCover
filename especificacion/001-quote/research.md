@@ -186,3 +186,38 @@ Phase 0 decisions for [plan.md](plan.md). Each entry: decision, rationale, alter
   artifacts to exist before code is reviewed against them.
 - **Alternatives**: adding the tooling after the feature (review would rediscover mechanical
   issues, which is the anti-pattern Shift Left removes).
+
+## R-14 UI direction: the quote as a document
+
+Three directions were drawn on a design canvas
+([Northgate Cover — quote page UI options](https://claude.ai/artifact/MLmrSZ9jcGBz1crMNRY4zf)),
+each with real R01 data and only R01 features. Option C was chosen (2026-12-06).
+
+- **Decision**: a compact form bar across the top and the result laid out as a quote document
+  below it.
+  - **App shell**: a dark header with the product name and the section ("Quotes"). The page
+    shows "today" from `GET /api/quote-options`, never from the browser clock.
+  - **Form bar**: the four fields and "Get quote" in one row that wraps, keeping the Material
+    fields, select and date picker (R-11) and the field errors under each field (US2).
+  - **Quote document**: the reference in a monospaced face and the issue date (`createdOn`); the
+    business, its type with the rate per 1,000, and the insured value; a breakdown table with a
+    caption, where each line shows its working ("600,000 ÷ 1,000 × 3.40", "10% above
+    €500,000.00", "raised to the €150.00 minimum"), lines that do not apply showing €0.00 without
+    working; the annual premium large; a "valid until" notice with its 30 days; and a term
+    timeline from the start date to the term end.
+  - **Look**: IBM Plex Sans and IBM Plex Mono, self-hosted through `@fontsource` packages so the
+    app makes no third-party font request; one accent (#0B4F8A) set as the Material theme's
+    primary; text at 4.5:1 contrast or better; touch targets at least 44 px.
+  - **Narrow screens**: the form bar wraps into a column and the document's two columns stack.
+- **Rationale**:
+  - The breakdown with its working lets an agent explain any price line by line, which is the
+    point of FR-003 and SC-002, and RC-02's loading and RC-03's minimum read as sentences.
+  - The quote stays on one screen with the form, so a second quote is one edit away (SC-003).
+  - The working needs the rating parameters (10% loading, €500,000.00 threshold, €150.00
+    minimum). They come from `GET /api/quote-options` with the rates, so the frontend still
+    hard-codes no rating value (plan constraint, CLAUDE.md).
+- **Alternatives**:
+  - A, split workspace (form left, result panel right): close to today's page and quick, but
+    the result panel shows totals without the working, so it does less for FR-003.
+  - B, guided steps (four steps, price last): the clearest error state, but four steps slow down
+    an agent who quotes many businesses a day (SC-003), and R01's form has only four fields.
