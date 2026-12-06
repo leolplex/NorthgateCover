@@ -22,6 +22,8 @@ on the field named by `field`, and shows errors with `field: null` above the for
 | `NOT_FOUND` | null | 404 | No endpoint at the requested path | The requested address does not exist. | — |
 | `METHOD_NOT_ALLOWED` | null | 405 | The path exists but not for this HTTP method | This action is not supported at this address. | — |
 | `INTERNAL_ERROR` | null | 500 | Unexpected failure; no internal detail is exposed | Something went wrong. Try again later. | — |
+| `QUOTE_OPTIONS_UNAVAILABLE` | null | — | Client-only: the form's options could not be loaded (no server response, or not a Problem body) | The quote form could not be loaded. Try again later. | US1 |
+| `QUOTE_REQUEST_FAILED` | null | — | Client-only: creating the quote failed without a readable Problem body (network failure, proxy error page) | The quote could not be created. Check your connection and try again. | FR-011 |
 
 **Rules for combining errors**
 
@@ -33,6 +35,8 @@ on the field named by `field`, and shows errors with `field: null` above the for
 - `REQUEST_MALFORMED` is returned alone, because the other fields could not be read (EC-015).
 - `NOT_FOUND`, `METHOD_NOT_ALLOWED` and `INTERNAL_ERROR` are also returned alone. They are not
   reachable through the form; they keep every error response in the one format.
+- Client-only codes (HTTP `—`) never come from the API: the frontend shows them when it gets no
+  readable error from the server. They live in `error-messages.ts` and nowhere in the backend.
 
 **Single source of messages**: this table is the source of every message.
 - For server errors, the frontend shows the server's `message`.
