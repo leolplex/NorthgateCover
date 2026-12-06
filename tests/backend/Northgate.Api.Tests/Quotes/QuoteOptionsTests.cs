@@ -48,6 +48,19 @@ public class QuoteOptionsTests(NorthgateApiFactory factory) : IClassFixture<Nort
     }
 
     [Fact]
+    [Trait("Spec", "FR-002")]
+    [Trait("Spec", "RC-02")]
+    [Trait("Spec", "RC-03")]
+    public async Task FR002_the_rating_parameters_are_listed_so_the_quote_can_show_its_working()
+    {
+        var rating = (await GetOptions()).GetProperty("rating");
+
+        Assert.Equal("500000.00", rating.GetProperty("largeValueThreshold").GetRawText());
+        Assert.Equal(10m, rating.GetProperty("largeValueLoadingPercent").GetDecimal());
+        Assert.Equal("150.00", rating.GetProperty("minimumPremium").GetRawText());
+    }
+
+    [Fact]
     [Trait("Spec", "FR-004")]
     public async Task FR004_the_four_business_types_are_listed_with_their_rates()
     {
