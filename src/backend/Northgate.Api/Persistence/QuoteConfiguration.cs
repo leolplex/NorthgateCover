@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Northgate.BuildingBlocks.Rating;
-using Northgate.Domain.Quotes;
+using Northgate.Quoting.Domain;
 
 namespace Northgate.Api.Persistence;
 

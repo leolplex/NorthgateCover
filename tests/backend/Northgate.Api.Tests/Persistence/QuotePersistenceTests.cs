@@ -5,7 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 using Northgate.Api.Persistence;
 using Northgate.BuildingBlocks.Calendar;
 using Northgate.BuildingBlocks.Rating;
-using Northgate.Domain.Quotes;
+using Northgate.Quoting.Domain;
 
 namespace Northgate.Api.Tests.Persistence;
 

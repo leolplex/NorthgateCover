@@ -1,6 +1,6 @@
 using Northgate.BuildingBlocks.Money;
 using Northgate.BuildingBlocks.Rating;
-using Northgate.Domain.Quotes;
+using Northgate.Quoting.Domain;
 
 namespace Northgate.Api.Quotes;
 

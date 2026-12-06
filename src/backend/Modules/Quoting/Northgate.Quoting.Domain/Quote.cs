@@ -2,7 +2,7 @@ using System.Globalization;
 using Northgate.BuildingBlocks.Calendar;
 using Northgate.BuildingBlocks.Rating;
 
-namespace Northgate.Domain.Quotes;
+namespace Northgate.Quoting.Domain;
 
 /// <summary>
 /// A priced offer, immutable once created (FR-012, EC-014). A new price means a new quote.

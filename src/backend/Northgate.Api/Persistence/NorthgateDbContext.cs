@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Northgate.Domain.Quotes;
+using Northgate.Quoting.Domain;
 
 namespace Northgate.Api.Persistence;
 

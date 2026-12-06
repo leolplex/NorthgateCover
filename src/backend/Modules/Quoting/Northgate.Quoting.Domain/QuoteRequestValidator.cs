@@ -4,7 +4,7 @@ using Northgate.BuildingBlocks.Money;
 using Northgate.BuildingBlocks.Rating;
 using Northgate.Quoting.Contracts;
 
-namespace Northgate.Domain.Quotes;
+namespace Northgate.Quoting.Domain;
 
 /// <summary>Quote input as received: every field may be missing.</summary>
 public sealed record QuoteRequest(string? BusinessName, string? BusinessType, decimal? InsuredValue, string? StartDate);
