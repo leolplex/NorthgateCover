@@ -27,7 +27,9 @@ The constitution is `.specify/memory/constitution.md`; feature specs live in
 ## Tests
 
 - Every test carries the spec IDs it proves (FR-, US#-AS#, EC-, RC-): `[Trait("Spec","FR-005")]`
-  in .NET, the IDs in the `describe`/`it` title in Angular.
+  in .NET, the IDs in the `describe`/`it` title in Angular. From feature 002 on, IDs are
+  qualified with the feature number, `[Trait("Spec","002:FR-008")]`, `describe('002:FR-008 …')`,
+  because they collide with 001's; bare IDs mean 001.
 - Tests are deterministic: time from `FakeTimeProvider` or fixed options, no sleeps, no random.
 - Shared scenario data lives in `tests/scenarios/`.
 
