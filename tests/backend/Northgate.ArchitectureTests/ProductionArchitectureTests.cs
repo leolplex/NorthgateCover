@@ -73,18 +73,34 @@ public sealed class ProductionArchitectureTests
 
     [Fact]
     [Trait("Spec", "002:EC-005")]
-    public void The_rules_see_production_assemblies_only_never_tests()
+    public void The_rules_see_every_project_under_src_backend_and_no_test_project()
     {
-        Assert.Equal(
-        [
-            "Northgate.Api",
-            "Northgate.BuildingBlocks",
-            "Northgate.Quoting.Application",
-            "Northgate.Quoting.Contracts",
-            "Northgate.Quoting.Domain",
-            "Northgate.Quoting.Infrastructure",
-        ],
-            Scope.Assemblies);
+        Assert.Equal(ArchitectureScope.ProductionProjectNames, Scope.Assemblies);
+        Assert.Contains("Northgate.Api", Scope.Assemblies);
+        Assert.Contains("Northgate.Quoting.Domain", Scope.Assemblies);
+        Assert.DoesNotContain(Scope.Assemblies, name => name.EndsWith(".Tests", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("Spec", "002:FR-008")]
+    public void Every_production_project_has_a_place_so_no_rule_passes_by_skipping_it()
+    {
+        var unplaced = Scope.Assemblies.Where(name => ArchitectureScope.PlaceOfAssembly(name).Role == Role.None).ToList();
+
+        Assert.Empty(unplaced);
+    }
+
+    [Fact]
+    [Trait("Spec", "002:FR-009")]
+    public void Placing_by_namespace_as_the_fixtures_do_agrees_with_placing_by_assembly()
+    {
+        var disagreements = Scope.Types
+            .Where(type => type.Namespace?.StartsWith("Northgate.", StringComparison.Ordinal) == true)
+            .Where(type => ArchitectureScope.PlaceOfLogicalName(type.Namespace!["Northgate.".Length..]) != Scope.PlaceOf(type))
+            .Select(type => type.FullName)
+            .ToList();
+
+        Assert.Empty(disagreements);
     }
 
     [Fact]

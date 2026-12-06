@@ -66,17 +66,20 @@ public sealed class ArchitectureScope
             .Distinct()];
     }
 
-    /// <summary>The production assemblies: the host, the building blocks and every module part.</summary>
+    /// <summary>
+    /// The production assemblies: one per project under src/backend, found on disk, so a new
+    /// module (Policy in R02) is in scope as soon as its projects exist, without editing this
+    /// file. Test projects live under tests/ and are never included (002 EC-005).
+    /// </summary>
     public static ArchitectureScope Production { get; } = new(
-        [
-            typeof(Program).Assembly,
-            typeof(BuildingBlocks.Money.Money).Assembly,
-            typeof(Quoting.Contracts.IQuotingModule).Assembly,
-            typeof(Quoting.Domain.Quote).Assembly,
-            typeof(Quoting.Application.IQuoteStore).Assembly,
-            typeof(Quoting.Infrastructure.QuotingModuleRegistration).Assembly,
-        ],
-        type => type.Assembly.StartsWith("Northgate.", StringComparison.Ordinal) ? type.Assembly["Northgate.".Length..] : null);
+        [.. ProductionProjects().Select(LoadProductionAssembly)],
+        type => LogicalName(type.Assembly));
+
+    /// <summary>The assembly names of the projects under src/backend (each project's file name).</summary>
+    public static IReadOnlyList<string> ProductionProjectNames => [.. ProductionProjects().Select(path => Path.GetFileNameWithoutExtension(path)!).Order(StringComparer.Ordinal)];
+
+    /// <summary>The place an assembly name gives its types, for production placement by assembly.</summary>
+    public static Place PlaceOfAssembly(string assemblyName) => PlaceOfLogicalName(LogicalName(assemblyName));
 
     public IReadOnlyList<string> Assemblies { get; }
 
@@ -92,9 +95,12 @@ public sealed class ArchitectureScope
             type => type.Namespace.StartsWith(prefix, StringComparison.Ordinal) ? type.Namespace[prefix.Length..] : null);
     }
 
-    public Place PlaceOf(TypeName type)
+    public Place PlaceOf(TypeName type) => PlaceOfLogicalName(_logicalName(type));
+
+    /// <summary>"Api" is the host, "BuildingBlocks[.x]" the building blocks, "M.Part[.x]" a module part.</summary>
+    public static Place PlaceOfLogicalName(string? logicalName)
     {
-        var segments = _logicalName(type)?.Split('.');
+        var segments = logicalName?.Split('.');
         if (segments is null) { return default; }
         if (segments[0] == "Api") { return new Place(Role.Host); }
         if (segments[0] == "BuildingBlocks") { return new Place(Role.BuildingBlocks); }
@@ -112,6 +118,35 @@ public sealed class ArchitectureScope
     /// <summary>The loaded types placed in a role, for rules that inspect types at run time (AR-3).</summary>
     public IEnumerable<System.Type> TypesIn(Role role) => Types.Where(type => PlaceOf(type).Role == role);
 
+    private static string? LogicalName(string assemblyName) =>
+        assemblyName.StartsWith("Northgate.", StringComparison.Ordinal) ? assemblyName["Northgate.".Length..] : null;
+
+    private static IEnumerable<string> ProductionProjects() =>
+        Directory.EnumerateFiles(RepoFiles.Path("src/backend"), "*.csproj", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+
+    /// <summary>
+    /// A project this test project references loads by name; any other is read from its build
+    /// output in the same configuration (dotnet test --solution builds every project).
+    /// </summary>
+    private static System.Reflection.Assembly LoadProductionAssembly(string project)
+    {
+        var name = Path.GetFileNameWithoutExtension(project);
+        try
+        {
+            return System.Reflection.Assembly.Load(new System.Reflection.AssemblyName(name));
+        }
+        catch (FileNotFoundException)
+        {
+            var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
+            var output = Path.Combine(Path.GetDirectoryName(project)!, "bin", configuration, "net10.0", name + ".dll");
+            return File.Exists(output)
+                ? System.Reflection.Assembly.LoadFrom(output)
+                : throw new InvalidOperationException($"{name} is not built: expected {output}. Build the solution first.");
+        }
+    }
+
     private static IEnumerable<Dependency> ArchUnitDependencies(IReadOnlyList<System.Reflection.Assembly> assemblies)
     {
         var architecture = new ArchLoader().LoadAssemblies([.. assemblies]).Build();
@@ -120,7 +155,8 @@ public sealed class ArchitectureScope
     }
 
     private static TypeName Name(IType type) =>
-        new(type.Assembly.Name.Split(',')[0], type.Namespace.FullName, type.Name, type.FullName);
+        // Generic parameters and some compiler-made types have no assembly or namespace.
+        new(type.Assembly?.Name.Split(',')[0] ?? "", type.Namespace?.FullName ?? "", type.Name, type.FullName);
 
     private static IEnumerable<Dependency> IlDependencies(IReadOnlyList<System.Reflection.Assembly> assemblies)
     {
