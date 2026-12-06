@@ -381,11 +381,11 @@ rule flagging a deliberate violation.
 - [X] T039 (docs) Set `especificacion/002-modular-monolith/spec.md` to
   `**Status**: Implemented` and mark T001–T041 complete in this file. From this commit the
   coverage check enforces 002.
-- [ ] T040 Run `scripts/check-acceptance-coverage.ps1` (002 enforced, every 002 ID covered) and
+- [X] T040 Run `scripts/check-acceptance-coverage.ps1` (002 enforced, every 002 ID covered) and
   [quickstart.md](quickstart.md) steps 1–7, and report. Also: confirm
   `BaselineTestsPresentTests` (T007) passed (FR-004, SC-001), `git diff --stat main --
   src/frontend` is empty and `npm test` passes in `src/frontend` (SC-001).
-- [ ] T041 Run the `increment-reviewer` and `preflight` agents on the branch, and the
+- [X] T041 Run the `increment-reviewer` and `preflight` agents on the branch, and the
   `verification-reviewer` on spec 002; fix or justify findings before the PR. The
   `verification-reviewer` also checks every `src/backend/Northgate.Api` file for inline
   business rules (arithmetic on amounts, date-window logic, validation) and reports each one
