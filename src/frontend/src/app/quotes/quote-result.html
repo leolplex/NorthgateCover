@@ -28,19 +28,32 @@
       </div>
     </dl>
 
-    <table class="breakdown">
-      <caption>
-        How the premium was built
-      </caption>
-      <tbody>
-        @for (line of lines(); track line.testId) {
-          <tr [class.total]="line.total">
-            <th scope="row">{{ line.label }}</th>
-            <td [attr.data-testid]="line.testId">{{ line.amount }}</td>
+    <div class="table-scroll">
+      <table class="breakdown">
+        <caption>
+          How the premium is built
+        </caption>
+        <tbody>
+          @for (line of lines(); track line.testId) {
+            <tr [class.muted]="line.muted">
+              <th scope="row">
+                {{ line.label }}
+                @if (line.working) {
+                  <span class="working" [attr.data-testid]="line.testId + '-working'">{{
+                    line.working
+                  }}</span>
+                }
+              </th>
+              <td [attr.data-testid]="line.testId">{{ line.amount }}</td>
+            </tr>
+          }
+          <tr class="total">
+            <th scope="row">Annual premium</th>
+            <td data-testid="annual-premium">{{ euro(quote().breakdown.annualPremium) }}</td>
           </tr>
-        }
-      </tbody>
-    </table>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <dl class="summary">
