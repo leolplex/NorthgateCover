@@ -24,6 +24,15 @@ export function displayBusinessDate(value: BusinessDate): string {
   return `${pad(day)} ${MONTHS[month - 1]} ${year}`;
 }
 
+/** Whole days from one business date to another, free of daylight-saving shifts. */
+export function daysBetween(from: BusinessDate, to: BusinessDate): number {
+  const utc = (value: BusinessDate) => {
+    const [year, month, day] = value.split('-').map(Number);
+    return Date.UTC(year, month - 1, day);
+  };
+  return Math.round((utc(to) - utc(from)) / 86_400_000);
+}
+
 function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
