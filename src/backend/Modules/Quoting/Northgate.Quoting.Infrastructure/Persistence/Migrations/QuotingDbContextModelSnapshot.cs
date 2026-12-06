@@ -2,25 +2,22 @@
 using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Northgate.Api.Persistence;
+using Northgate.Quoting.Infrastructure.Persistence;
 
 #nullable disable
 
-namespace Northgate.Api.Persistence.Migrations
+namespace Northgate.Quoting.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(NorthgateDbContext))]
-    [Migration("20261205212006_InitialQuotes")]
-    partial class InitialQuotes
+    [DbContext(typeof(QuotingDbContext))]
+    partial class QuotingDbContextModelSnapshot : ModelSnapshot
     {
-        /// <inheritdoc />
-        protected override void BuildTargetModel(ModelBuilder modelBuilder)
+        protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
-            modelBuilder.Entity("Northgate.Domain.Quotes.Quote", b =>
+            modelBuilder.Entity("Northgate.Quoting.Domain.Quote", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()

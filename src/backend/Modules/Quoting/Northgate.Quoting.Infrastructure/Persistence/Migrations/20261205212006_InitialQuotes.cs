@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Northgate.Api.Persistence.Migrations
+namespace Northgate.Quoting.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
     public partial class InitialQuotes : Migration

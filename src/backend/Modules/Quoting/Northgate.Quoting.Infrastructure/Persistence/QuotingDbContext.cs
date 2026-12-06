@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Northgate.Quoting.Domain;
 
-namespace Northgate.Api.Persistence;
+namespace Northgate.Quoting.Infrastructure.Persistence;
 
-public sealed class NorthgateDbContext(DbContextOptions<NorthgateDbContext> options) : DbContext(options)
+public sealed class QuotingDbContext(DbContextOptions<QuotingDbContext> options) : DbContext(options)
 {
     public DbSet<Quote> Quotes => Set<Quote>();
 

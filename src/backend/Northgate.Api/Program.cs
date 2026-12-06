@@ -4,11 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Northgate.Api.Errors;
 using Northgate.Api.Infrastructure;
-using Northgate.Api.Persistence;
 using Northgate.Api.Quotes;
 using Northgate.BuildingBlocks.Calendar;
 using Northgate.Quoting.Application;
 using Northgate.Quoting.Domain;
+using Northgate.Quoting.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,7 +32,7 @@ builder.Services.AddQuotingApplication();
 builder.Services.AddScoped<IQuoteStore, QuoteStore>();
 
 // SQLite through EF Core, money as integer cents (research R-05).
-builder.Services.AddDbContext<NorthgateDbContext>(options =>
+builder.Services.AddDbContext<QuotingDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Northgate")));
 
 builder.Services.AddNorthgateErrorHandling();
@@ -51,7 +51,7 @@ var app = builder.Build();
 // Apply migrations (including the Quotes_NoUpdate trigger) before serving requests.
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<NorthgateDbContext>().Database.Migrate();
+    scope.ServiceProvider.GetRequiredService<QuotingDbContext>().Database.Migrate();
 }
 
 app.UseNorthgateErrorHandling();

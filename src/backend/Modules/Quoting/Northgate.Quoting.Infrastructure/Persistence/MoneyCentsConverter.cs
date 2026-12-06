@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Northgate.BuildingBlocks.Money;
 
-namespace Northgate.Api.Persistence;
+namespace Northgate.Quoting.Infrastructure.Persistence;
 
 /// <summary>
 /// Stores euro amounts as INTEGER cents (research R-05) and reads them back with exactly

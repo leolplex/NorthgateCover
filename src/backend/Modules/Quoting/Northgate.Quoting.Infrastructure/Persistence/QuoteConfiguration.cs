@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Northgate.BuildingBlocks.Rating;
 using Northgate.Quoting.Domain;
 
-namespace Northgate.Api.Persistence;
+namespace Northgate.Quoting.Infrastructure.Persistence;
 
 /// <summary>Maps Quote to the Quotes table per data-model.md.</summary>
 public sealed class QuoteConfiguration : IEntityTypeConfiguration<Quote>
