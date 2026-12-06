@@ -64,16 +64,18 @@ cd src/frontend; npm ci; npx ng serve    # http://localhost:4200, /api proxied t
 
 | # | Do | Expect | Spec |
 |---|----|--------|------|
-| 1 | Open http://localhost:4200, quote "Corner Books", Retail shop, 200000, start 2026-12-05 | Premium **420.00**; breakdown base 420.00, loading 0.00, minimum 0.00; reference `Q-…`; valid until **2027-01-04**; term 2026-12-05 → 2027-12-04 | US1-AS1, US1-AS4 |
-| 2 | Quote a Restaurant, 600000 | Premium **2,244.00**; base 2,040.00 + loading 204.00 | US1-AS2, RC-02 |
-| 3 | Quote an Office, 100000 | Premium **150.00**; minimum adjustment 30.00 shown | US1-AS3, RC-03 |
-| 4 | Quote an Office, 125037.50 | Premium **150.04** (half to even) | RC-11 |
-| 5 | Start date 2027-01-15 | Term 2027-01-15 → **2028-01-14** | US1-AS5 |
+| 1 | Open http://localhost:4200, quote "Corner Books", Retail shop, 200000, start 2026-12-05 | The page shows "Today 05 Dec 2026". The quote document: reference `Q-…` in monospace, issued 05 Dec 2026, "Retail shop · 2.10"; annual premium **€420.00**; base €420.00 with "200,000 ÷ 1,000 × 2.10", loading €0.00, minimum adjustment €0.00; "Valid until **04 Jan 2027** · 30 days"; term 05 Dec 2026 → 04 Dec 2027 | US1-AS1, US1-AS4, FR-006 |
+| 2 | Quote a Restaurant, 600000 | Annual premium **€2,244.00**; base €2,040.00 with "600,000 ÷ 1,000 × 3.40", loading €204.00 with "10% above €500,000.00" | US1-AS2, RC-02 |
+| 3 | Quote an Office, 100000 | Annual premium **€150.00**; minimum adjustment €30.00 with "raised to the €150.00 minimum"; no working on the €0.00 loading | US1-AS3, RC-03 |
+| 4 | Quote an Office, 125037.50 | Annual premium **€150.04** (half to even); base working "125,037.50 ÷ 1,000 × 1.20" | RC-11 |
+| 5 | Start date 2027-01-15 | Term timeline 15 Jan 2027 → **14 Jan 2028** | US1-AS5 |
 | 6 | Insured value 9999.99 | Error on the insured value field; no reference shown | US2-AS1 |
 | 7 | Empty name and 3000000, submitted together | Both field errors shown at once | US2-AS3 |
 | 8 | The date picker | Dates before 2026-12-05 and after 2027-02-03 cannot be picked | FR-006 |
 | 9 | Time scenario 1 with a stopwatch, from an empty form to the priced result | Under 1 minute | SC-003 |
 | 10 | Submit a valid form | The priced result appears in under 2 seconds | SC-004 |
+| 11 | Narrow the browser to 390 px wide (device toolbar), then repeat scenario 2 | One field per line and a full-width "Get quote"; the document's two columns stack; nothing is cut off and the page never scrolls sideways (only the breakdown table may, inside its box) | R-14 |
+| 12 | Reload, then quote with the keyboard only: Tab, type, arrow keys in the type list and Enter | Focus is always visible and moves name → type → insured value → start date → date picker → "Get quote"; Enter submits; the document appears | SC-003, R-14 |
 
 ## API spot checks
 
