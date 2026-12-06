@@ -80,7 +80,8 @@ PostgreSQL (installation or Docker for reviewers), JSON files (no transactions o
 Built: create a quote from business name, business type, insured value and start date; the
 premium by the rating rules with its breakdown (base, large-value loading, minimum adjustment);
 the 30-day validity; the 12-month term; field-level and form-level errors in one Problem Details
-format (NFR2 for R01).
+format (NFR2 for R01). The result is laid out as a quote document whose breakdown shows each
+line's working (research R-14).
 
 Cut, and why:
 
@@ -92,8 +93,9 @@ Cut, and why:
 
 Known limits:
 
-- The production frontend bundle is about 696 kB, over Angular's 500 kB warning budget. Not
-  addressed in R01.
+- The production frontend bundle is about 717 kB, over Angular's 500 kB warning budget. Not
+  addressed in R01. The IBM Plex fonts are self-hosted files outside that figure; the browser
+  downloads only the weights and character sets a page uses.
 - The pre-commit hook's worst case is about 10 seconds, at its budget.
 
 ## AI assistance
