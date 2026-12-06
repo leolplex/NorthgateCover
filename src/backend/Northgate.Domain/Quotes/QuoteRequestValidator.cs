@@ -98,7 +98,9 @@ public sealed class QuoteRequestValidator(BusinessCalendar calendar)
             errors.Add(new(QuoteErrorCode.InsuredValueTooPrecise, "insuredValue", QuoteErrorCode.Messages.InsuredValueTooPrecise));
             return null;
         }
-        return value;
+        // Exactly 2 decimals from here on: 150000.000 and 150000 both become 150000.00, so the
+        // quote, the database and the response carry one representation (FR-003, FR-005).
+        return decimal.Round(value.Value, 2, MidpointRounding.ToEven) + 0.00m;
     }
 
     private static DateOnly? ValidateStartDate(string? raw, DateWindow window, List<QuoteError> errors)
