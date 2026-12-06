@@ -39,4 +39,15 @@ public sealed class PolicyStore(PolicyDbContext db) : IPolicyStore
             .Include(policy => policy.Versions)
             .Include(policy => policy.Movements)
             .SingleOrDefaultAsync(policy => policy.QuoteReference == quoteReference, cancellationToken);
+
+    public async Task<string?> FindPolicyNumberAsync(string quoteReference, CancellationToken cancellationToken)
+    {
+        // The unique index makes this at most one row.
+        var ids = await db.Policies
+            .Where(policy => policy.QuoteReference == quoteReference)
+            .Select(policy => policy.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return ids.Count == 0 ? null : Domain.Policy.NumberFor(ids[0]);
+    }
 }

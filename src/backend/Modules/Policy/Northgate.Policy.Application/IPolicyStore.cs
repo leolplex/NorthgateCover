@@ -11,6 +11,12 @@ public interface IPolicyStore
 
     /// <summary>The policy issued from the quote, with versions and movements, or null.</summary>
     Task<Domain.Policy?> FindByQuoteReferenceAsync(string quoteReference, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The number of the policy issued from the quote, or null. Reads only the key, for the
+    /// "already issued" check.
+    /// </summary>
+    Task<string?> FindPolicyNumberAsync(string quoteReference, CancellationToken cancellationToken);
 }
 
 /// <summary>

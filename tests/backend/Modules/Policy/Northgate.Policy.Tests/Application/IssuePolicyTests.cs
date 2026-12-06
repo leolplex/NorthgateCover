@@ -242,14 +242,17 @@ public sealed class IssuePolicyTests : IAsyncDisposable
         public Task AddAsync(PolicyEntity policy, CancellationToken cancellationToken) =>
             inner.AddAsync(policy, cancellationToken);
 
-        public Task<PolicyEntity?> FindByQuoteReferenceAsync(string quoteReference, CancellationToken cancellationToken)
+        public Task<PolicyEntity?> FindByQuoteReferenceAsync(string quoteReference, CancellationToken cancellationToken) =>
+            inner.FindByQuoteReferenceAsync(quoteReference, cancellationToken);
+
+        public Task<string?> FindPolicyNumberAsync(string quoteReference, CancellationToken cancellationToken)
         {
             if (race.HideTheWinnerOnce)
             {
                 race.HideTheWinnerOnce = false;
-                return Task.FromResult<PolicyEntity?>(null);
+                return Task.FromResult<string?>(null);
             }
-            return inner.FindByQuoteReferenceAsync(quoteReference, cancellationToken);
+            return inner.FindPolicyNumberAsync(quoteReference, cancellationToken);
         }
     }
 

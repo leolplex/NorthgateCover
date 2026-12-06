@@ -66,9 +66,8 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
 
     private async Task<IssuePolicyResult> LostRaceAsync(string quoteReference, CancellationToken cancellationToken)
     {
-        var winner = await store.FindByQuoteReferenceAsync(quoteReference, cancellationToken).ConfigureAwait(false)
+        var number = await store.FindPolicyNumberAsync(quoteReference, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"The unique index refused a second policy for {quoteReference}, so the first must exist.");
-        var number = winner.Number ?? throw new InvalidOperationException("A saved policy has a number.");
         return IssuePolicyResult.Rejected(IssueFailure.AlreadyIssued, [IssueRules.QuoteAlreadyIssued(quoteReference, number)]);
     }
 
@@ -81,10 +80,9 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
             return (null, IssueRules.QuoteNotFound(), IssueFailure.QuoteNotFound);
         }
 
-        var existing = await store.FindByQuoteReferenceAsync(created.Reference, cancellationToken).ConfigureAwait(false);
-        if (existing is not null)
+        var number = await store.FindPolicyNumberAsync(created.Reference, cancellationToken).ConfigureAwait(false);
+        if (number is not null)
         {
-            var number = existing.Number ?? throw new InvalidOperationException("A saved policy has a number.");
             return (null, IssueRules.QuoteAlreadyIssued(created.Reference, number), IssueFailure.AlreadyIssued);
         }
 

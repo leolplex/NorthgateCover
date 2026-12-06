@@ -109,6 +109,20 @@ public sealed class PolicyStoreTests : IDisposable
     }
 
     [Fact]
+    [Trait("Spec", "003:FR-004")]
+    [Trait("Spec", "003:FR-007")]
+    public async Task The_policy_number_for_a_quote_is_found_and_none_for_a_quote_never_issued()
+    {
+        await Save(Issued());
+        await Save(Issued("Q-000002"));
+
+        await using var context = _database.NewContext();
+        var store = new PolicyStore(context);
+        Assert.Equal("P-000002", await store.FindPolicyNumberAsync("Q-000002", TestContext.Current.CancellationToken));
+        Assert.Null(await store.FindPolicyNumberAsync("Q-000003", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     [Trait("Spec", "003:FR-013")]
     [Trait("Spec", "003:EC-009")]
     public async Task A_failure_while_saving_leaves_no_policy_and_no_version()
