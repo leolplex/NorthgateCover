@@ -1,0 +1,31 @@
+# Error Codes: Quote (R01)
+
+Stable codes returned in the `errors` array of a Problem Details body
+([openapi.yaml](openapi.yaml)). A code is never renamed or reused. New rules add new codes here
+before they are implemented (constitution Principle V).
+
+Every 400 response lists **all** violations at once (FR-011). The frontend shows each message
+on the field named by `field`, and shows errors with `field: null` above the form.
+
+| Code | Field | HTTP | When | Message (default, English) | Spec |
+|------|-------|-----:|------|----------------------------|------|
+| `REQUEST_MALFORMED` | null | 400 | The body is not valid JSON, or a field has the wrong JSON type (e.g. text in `insuredValue`) | The request could not be read. Check the values and try again. | FR-011 |
+| `BUSINESS_NAME_REQUIRED` | businessName | 400 | Missing, empty, or only whitespace after trimming | Enter the business name. | FR-007, EC-010 |
+| `BUSINESS_NAME_TOO_LONG` | businessName | 400 | More than 200 characters after trimming | The business name must be 200 characters or fewer. | FR-007, EC-010 |
+| `BUSINESS_TYPE_REQUIRED` | businessType | 400 | Missing or empty | Choose a business type. | FR-004 |
+| `BUSINESS_TYPE_UNKNOWN` | businessType | 400 | Not one of OFFICE, RETAIL_SHOP, RESTAURANT, WORKSHOP | Choose one of the listed business types. | FR-004, EC-011 |
+| `INSURED_VALUE_REQUIRED` | insuredValue | 400 | Missing | Enter the insured value. | FR-005 |
+| `INSURED_VALUE_OUT_OF_RANGE` | insuredValue | 400 | Below 10,000.00 or above 2,000,000.00 (including zero and negatives) | The insured value must be between 10,000.00 and 2,000,000.00. | FR-005, EC-001, EC-002, EC-003 |
+| `INSURED_VALUE_TOO_PRECISE` | insuredValue | 400 | More than 2 decimals | The insured value can have at most 2 decimals. | FR-005, EC-003 |
+| `START_DATE_REQUIRED` | startDate | 400 | Missing, or not a valid `yyyy-MM-dd` date | Enter a valid start date. | FR-006 |
+| `START_DATE_OUT_OF_WINDOW` | startDate | 400 | Before today, or after today + 60 days, in the business time zone | The start date must be between {startDateMin} and {startDateMax}. | FR-006, EC-007, EC-008 |
+| `INTERNAL_ERROR` | null | 500 | Unexpected failure; no internal detail is exposed | Something went wrong. Try again later. | — |
+
+**Rules for combining errors**
+
+- One error per field at most: the first failing rule, in the table's order, wins (e.g. an empty
+  name is `BUSINESS_NAME_REQUIRED`, never also `TOO_LONG`).
+- Different fields are all reported together (US2-AS3).
+- `INSURED_VALUE_OUT_OF_RANGE` takes precedence over `INSURED_VALUE_TOO_PRECISE` when both
+  apply.
+- `REQUEST_MALFORMED` is returned alone, because the other fields could not be read.
