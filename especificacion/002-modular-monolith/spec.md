@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "002-modular-monolith: restructure the R01 backend into the modular monolith of constitution Principle IX, with no behavior change. Move the R01 quote code (Northgate.Api, Northgate.Domain) into a Quoting module as a vertical slice (Quoting.Contracts, Quoting.Application, Quoting.Domain, Quoting.Infrastructure) plus pure building blocks (business calendar, rating rules, money); the REST API becomes a host with no business logic that calls Quoting.Application through Quoting.Contracts. Add architecture tests that fail the build when a module's tables, contract-only access, host-without-logic or pure-domain rules are broken. Every R01 test keeps its assertions and passes, the OpenAPI contract and error codes are unchanged, and the database schema and existing data keep working. Update CLAUDE.md where it names Northgate.Domain. Out of scope: Policy module, MCP server, outbox, broker, document service, any frontend change."
 
