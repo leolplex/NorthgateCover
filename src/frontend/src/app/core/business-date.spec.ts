@@ -23,7 +23,7 @@ describe('business dates', () => {
     expect(daysBetween(from, to)).toBe(days);
   });
 
-  it('FR-006 EC-008 round-trips a business date without a time-zone shift', () => {
+  it('FR-006 round-trips a business date without a time-zone shift', () => {
     expect(formatBusinessDate(parseBusinessDate('2026-12-31'))).toBe('2026-12-31');
   });
 });
