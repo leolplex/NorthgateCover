@@ -18,6 +18,20 @@ public static class ArchitectureRules
     public const string ModuleIndependenceName = "AR-5 module independence";
 
     /// <summary>
+    /// Every rule by its stable name: the one place a name is paired with its check. Self-tests
+    /// and production tests look rules up here by the literal name, so a name paired with the
+    /// wrong check fails the self-test written for that name.
+    /// </summary>
+    public static IReadOnlyDictionary<string, Func<ArchitectureScope, IReadOnlyList<string>>> All { get; } =
+        new Dictionary<string, Func<ArchitectureScope, IReadOnlyList<string>>>(StringComparer.Ordinal)
+        {
+            [ContractOnlyAccessName] = ContractOnlyAccess,
+            [PureDomainName] = PureDomain,
+            [TableOwnershipName] = TableOwnership,
+            [HostWithoutLogicName] = HostWithoutLogic,
+            [ModuleIndependenceName] = ModuleIndependence,
+        };
+    /// <summary>
     /// The only building-block types the host may use: the value types Quoting.Contracts exposes.
     /// An allow-list, so a renamed or new building block is forbidden until it is listed here and
     /// in contracts/architecture-rules.md.

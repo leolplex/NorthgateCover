@@ -12,7 +12,7 @@ public sealed class Ar4SelfTests
     [Trait("Spec", "002:US3-AS5")]
     public void A_host_that_uses_domain_application_or_rule_bearing_types_is_reported_by_AR_4()
     {
-        var violations = ArchitectureRules.HostWithoutLogic(ArchitectureScope.Fixtures(Root));
+        var violations = ArchitectureRules.All["AR-4 host without logic"](ArchitectureScope.Fixtures(Root));
 
         Assert.Equal(
         [
@@ -24,6 +24,6 @@ public sealed class Ar4SelfTests
             $"{Root}.BuildingBlocks.Rating.PremiumCalculator.MinimumPremium is a public const",
         ],
             violations);
-        Assert.StartsWith("AR-4 host without logic:", ArchitectureRules.Report(ArchitectureRules.HostWithoutLogicName, violations), StringComparison.Ordinal);
+        Assert.StartsWith("AR-4 host without logic:", ArchitectureRules.Report("AR-4 host without logic", violations), StringComparison.Ordinal);
     }
 }

@@ -16,9 +16,9 @@ public sealed class ProductionArchitectureTests
     [Trait("Spec", "002:US3-AS1")]
     public void AR_1_code_outside_a_module_uses_only_its_contracts_and_registration()
     {
-        var violations = ArchitectureRules.ContractOnlyAccess(Scope);
+        var violations = ArchitectureRules.All["AR-1 contract-only access"](Scope);
 
-        Assert.True(violations.Count == 0, ArchitectureRules.Report(ArchitectureRules.ContractOnlyAccessName, violations));
+        Assert.True(violations.Count == 0, ArchitectureRules.Report("AR-1 contract-only access", violations));
     }
 
     [Fact]
@@ -26,9 +26,9 @@ public sealed class ProductionArchitectureTests
     [Trait("Spec", "002:US3-AS1")]
     public void AR_2_building_blocks_and_module_domains_use_no_framework()
     {
-        var violations = ArchitectureRules.PureDomain(Scope);
+        var violations = ArchitectureRules.All["AR-2 pure domain"](Scope);
 
-        Assert.True(violations.Count == 0, ArchitectureRules.Report(ArchitectureRules.PureDomainName, violations));
+        Assert.True(violations.Count == 0, ArchitectureRules.Report("AR-2 pure domain", violations));
     }
 
     [Fact]
@@ -36,9 +36,9 @@ public sealed class ProductionArchitectureTests
     [Trait("Spec", "002:US3-AS1")]
     public void AR_3_each_table_belongs_to_one_module()
     {
-        var violations = ArchitectureRules.TableOwnership(Scope);
+        var violations = ArchitectureRules.All["AR-3 table ownership"](Scope);
 
-        Assert.True(violations.Count == 0, ArchitectureRules.Report(ArchitectureRules.TableOwnershipName, violations));
+        Assert.True(violations.Count == 0, ArchitectureRules.Report("AR-3 table ownership", violations));
     }
 
     [Fact]
@@ -56,9 +56,9 @@ public sealed class ProductionArchitectureTests
     [Trait("Spec", "002:US3-AS1")]
     public void AR_4_the_host_holds_no_business_logic()
     {
-        var violations = ArchitectureRules.HostWithoutLogic(Scope);
+        var violations = ArchitectureRules.All["AR-4 host without logic"](Scope);
 
-        Assert.True(violations.Count == 0, ArchitectureRules.Report(ArchitectureRules.HostWithoutLogicName, violations));
+        Assert.True(violations.Count == 0, ArchitectureRules.Report("AR-4 host without logic", violations));
     }
 
     [Fact]
@@ -66,9 +66,18 @@ public sealed class ProductionArchitectureTests
     [Trait("Spec", "002:US3-AS1")]
     public void AR_5_modules_use_each_other_only_through_contracts()
     {
-        var violations = ArchitectureRules.ModuleIndependence(Scope);
+        var violations = ArchitectureRules.All["AR-5 module independence"](Scope);
 
-        Assert.True(violations.Count == 0, ArchitectureRules.Report(ArchitectureRules.ModuleIndependenceName, violations));
+        Assert.True(violations.Count == 0, ArchitectureRules.Report("AR-5 module independence", violations));
+    }
+
+    [Fact]
+    [Trait("Spec", "002:FR-008")]
+    public void The_five_rules_carry_the_names_of_the_contract()
+    {
+        Assert.Equal(
+            ["AR-1 contract-only access", "AR-2 pure domain", "AR-3 table ownership", "AR-4 host without logic", "AR-5 module independence"],
+            ArchitectureRules.All.Keys.Order(StringComparer.Ordinal));
     }
 
     [Fact]

@@ -12,7 +12,7 @@ public sealed class Ar3SelfTests
     [Trait("Spec", "002:US3-AS4")]
     public void Shared_tables_foreign_entities_and_contexts_outside_a_module_are_reported_by_AR_3()
     {
-        var violations = ArchitectureRules.TableOwnership(ArchitectureScope.Fixtures(Root));
+        var violations = ArchitectureRules.All["AR-3 table ownership"](ArchitectureScope.Fixtures(Root));
 
         Assert.Equal(
         [
@@ -21,6 +21,6 @@ public sealed class Ar3SelfTests
             $"table Quotes -> {Root}.Policy.Infrastructure.PolicyFixtureContext, {Root}.Quoting.Infrastructure.QuotingFixtureContext",
         ],
             violations);
-        Assert.StartsWith("AR-3 table ownership:", ArchitectureRules.Report(ArchitectureRules.TableOwnershipName, violations), StringComparison.Ordinal);
+        Assert.StartsWith("AR-3 table ownership:", ArchitectureRules.Report("AR-3 table ownership", violations), StringComparison.Ordinal);
     }
 }

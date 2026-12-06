@@ -12,7 +12,7 @@ public sealed class Ar2SelfTests
     [Trait("Spec", "002:US3-AS3")]
     public void Domain_and_building_block_code_using_web_persistence_or_protocol_frameworks_is_reported_by_AR_2()
     {
-        var violations = ArchitectureRules.PureDomain(ArchitectureScope.Fixtures(Root));
+        var violations = ArchitectureRules.All["AR-2 pure domain"](ArchitectureScope.Fixtures(Root));
 
         Assert.Equal(
         [
@@ -25,6 +25,6 @@ public sealed class Ar2SelfTests
             $"{Root}.Quoting.Domain.WebAwareDomainRule -> Microsoft.AspNetCore.Http.Results",
         ],
             violations);
-        Assert.StartsWith("AR-2 pure domain:", ArchitectureRules.Report(ArchitectureRules.PureDomainName, violations), StringComparison.Ordinal);
+        Assert.StartsWith("AR-2 pure domain:", ArchitectureRules.Report("AR-2 pure domain", violations), StringComparison.Ordinal);
     }
 }

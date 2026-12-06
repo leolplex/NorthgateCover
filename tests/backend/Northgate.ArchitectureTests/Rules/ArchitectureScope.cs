@@ -168,7 +168,7 @@ public sealed class ArchitectureScope
                 var source = Name(Owner(type));
                 foreach (var method in type.Methods.Where(m => m.HasBody))
                 {
-                    foreach (var target in method.Body.Instructions.SelectMany(Targets))
+                    foreach (var target in method.Body.Instructions.SelectMany(Targets).SelectMany(WithGenericArguments))
                     {
                         yield return new Dependency(source, Name(target));
                     }
@@ -185,6 +185,19 @@ public sealed class ArchitectureScope
             type = type.DeclaringType;
         }
         return type;
+    }
+
+    /// <summary>A type and, for List&lt;Quote&gt; and the like, every type argument in it.</summary>
+    private static IEnumerable<TypeReference> WithGenericArguments(TypeReference type)
+    {
+        yield return type;
+        if (type is GenericInstanceType generic)
+        {
+            foreach (var argument in generic.GenericArguments.SelectMany(WithGenericArguments))
+            {
+                yield return argument;
+            }
+        }
     }
 
     private static IEnumerable<TypeReference> Targets(Instruction instruction)

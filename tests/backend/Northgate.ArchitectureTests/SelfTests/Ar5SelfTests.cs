@@ -12,9 +12,9 @@ public sealed class Ar5SelfTests
     [Trait("Spec", "002:FR-008")]
     public void A_module_using_another_modules_domain_is_reported_by_AR_5()
     {
-        var violations = ArchitectureRules.ModuleIndependence(ArchitectureScope.Fixtures(Root));
+        var violations = ArchitectureRules.All["AR-5 module independence"](ArchitectureScope.Fixtures(Root));
 
         Assert.Equal([$"{Root}.Policy.Domain.Policy -> {Root}.Quoting.Domain.Quote"], violations);
-        Assert.StartsWith("AR-5 module independence:", ArchitectureRules.Report(ArchitectureRules.ModuleIndependenceName, violations), StringComparison.Ordinal);
+        Assert.StartsWith("AR-5 module independence:", ArchitectureRules.Report("AR-5 module independence", violations), StringComparison.Ordinal);
     }
 }
