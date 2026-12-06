@@ -1,0 +1,166 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { PolicyApi } from '../policies/policy-api';
+import { clientErrorMessage } from './api/error-messages';
+import { AgentName } from './agent-name';
+
+/**
+ * The header's "Issuing as …" field (003 FR-010, EC-011, research P-14). The agent enters
+ * their name once and can change it; it is checked here against the limit from
+ * GET /api/policy-options, with the messages from error-messages.ts. Without that limit the
+ * saved name stays visible but cannot be saved again.
+ */
+@Component({
+  selector: 'app-agent-name-field',
+  template: `
+    @if (unavailable()) {
+      <p class="unavailable" role="alert">{{ unavailableMessage }}</p>
+    }
+    @if (editing()) {
+      <form class="edit" (submit)="save($event)" novalidate>
+        <label for="agent-name">Your name</label>
+        <input
+          id="agent-name"
+          name="agentName"
+          type="text"
+          autocomplete="name"
+          [value]="draft()"
+          (input)="draft.set($any($event.target).value)"
+          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-describedby]="error() ? 'agent-name-error' : null"
+        />
+        <button type="submit" [disabled]="maxLength() === null">Save</button>
+        @if (agentName.value() !== null) {
+          <button type="button" (click)="cancel()">Cancel</button>
+        }
+        @if (error(); as message) {
+          <p id="agent-name-error" class="error" role="alert">{{ message }}</p>
+        }
+      </form>
+    } @else {
+      <span data-testid="issuing-as">Issuing as {{ agentName.value() }}</span>
+      <button type="button" (click)="edit()">Change</button>
+    }
+  `,
+  styles: `
+    :host {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.875rem;
+    }
+
+    .edit {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    input {
+      width: 12rem;
+      padding: 0.25rem 0.5rem;
+      border: 1px solid #6b7280;
+      border-radius: 4px;
+      background: #f9fafb;
+      color: #111827;
+      font: inherit;
+    }
+
+    input[aria-invalid='true'] {
+      border-color: #fca5a5;
+      outline: 2px solid #fca5a5;
+    }
+
+    button {
+      padding: 0.25rem 0.75rem;
+      border: 1px solid #9ca3af;
+      border-radius: 4px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .error,
+    .unavailable {
+      color: #fca5a5;
+      flex-basis: 100%;
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AgentNameField {
+  protected readonly agentName = inject(AgentName);
+  private readonly api = inject(PolicyApi);
+
+  protected readonly maxLength = signal<number | null>(null);
+  protected readonly unavailable = signal(false);
+  /** The form shows when the agent asked to edit, or whenever no name is saved. */
+  private readonly editRequested = signal(false);
+  protected readonly editing = computed(
+    () => this.editRequested() || this.agentName.value() === null,
+  );
+  protected readonly draft = signal(this.agentName.value() ?? '');
+  protected readonly error = signal<string | null>(null);
+  protected readonly unavailableMessage = clientErrorMessage('POLICY_OPTIONS_UNAVAILABLE');
+
+  constructor() {
+    this.api
+      .getPolicyOptions()
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe({
+        next: (options) => this.maxLength.set(options.agentNameMaxLength),
+        error: () => this.unavailable.set(true),
+      });
+  }
+
+  protected edit(): void {
+    this.draft.set(this.agentName.value() ?? '');
+    this.error.set(null);
+    this.editRequested.set(true);
+  }
+
+  protected cancel(): void {
+    this.error.set(null);
+    this.editRequested.set(false);
+  }
+
+  protected save(event: Event): void {
+    event.preventDefault();
+    const maxLength = this.maxLength();
+    if (maxLength === null) {
+      return;
+    }
+    const name = this.draft().trim();
+    if (name.length === 0) {
+      this.error.set(clientErrorMessage('AGENT_NAME_REQUIRED'));
+      return;
+    }
+    if (name.length > maxLength) {
+      this.error.set(
+        clientErrorMessage('AGENT_NAME_TOO_LONG', { agentNameMaxLength: String(maxLength) }),
+      );
+      return;
+    }
+    this.agentName.set(name);
+    this.error.set(null);
+    this.editRequested.set(false);
+  }
+}
