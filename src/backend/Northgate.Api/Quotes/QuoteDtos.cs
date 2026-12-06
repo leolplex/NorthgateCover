@@ -1,6 +1,5 @@
-using Northgate.BuildingBlocks.Money;
 using Northgate.BuildingBlocks.Rating;
-using Northgate.Quoting.Domain;
+using Northgate.Quoting.Contracts;
 
 namespace Northgate.Api.Quotes;
 
@@ -45,22 +44,22 @@ public sealed record QuoteDto(
     DateOnly CreatedOn,
     DateOnly ValidUntil)
 {
-    // Amounts always carry 2 decimals in responses (Money in openapi.yaml): 200000 -> 200000.00.
-    public static QuoteDto From(Quote quote)
+    // The module's amounts already carry 2 decimals (Money in openapi.yaml).
+    public static QuoteDto From(CreatedQuote quote)
     {
         ArgumentNullException.ThrowIfNull(quote);
         return new QuoteDto(
-            quote.Reference ?? throw new InvalidOperationException("Only a saved quote has a reference."),
+            quote.Reference,
             quote.BusinessName,
             quote.BusinessType,
-            Money.WithCents(quote.InsuredValue),
+            quote.InsuredValue,
             quote.StartDate,
             quote.TermEndDate,
             new PremiumBreakdownDto(
-                Money.WithCents(quote.BasePremium),
-                Money.WithCents(quote.LargeValueLoading),
-                Money.WithCents(quote.MinimumAdjustment),
-                Money.WithCents(quote.AnnualPremium)),
+                quote.Breakdown.BasePremium,
+                quote.Breakdown.LargeValueLoading,
+                quote.Breakdown.MinimumAdjustment,
+                quote.Breakdown.AnnualPremium),
             quote.CreatedOn,
             quote.ValidUntil);
     }

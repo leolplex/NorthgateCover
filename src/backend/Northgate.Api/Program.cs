@@ -29,6 +29,7 @@ builder.Services.AddSingleton(sp => new BusinessCalendar(
 builder.Services.AddSingleton<QuoteRequestValidator>();
 // Temporary until QuotingModuleRegistration (002 T022) calls it; AR-1 tests land after that.
 builder.Services.AddQuotingApplication();
+builder.Services.AddScoped<IQuoteStore, QuoteStore>();
 
 // SQLite through EF Core, money as integer cents (research R-05).
 builder.Services.AddDbContext<NorthgateDbContext>(options =>
