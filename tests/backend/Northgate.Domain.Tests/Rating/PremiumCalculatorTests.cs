@@ -21,6 +21,16 @@ public class PremiumCalculatorTests
         Assert.Equal(expected.AnnualPremium, breakdown.AnnualPremium);
     }
 
+    [Fact]
+    [Trait("Spec", "FR-002")]
+    [Trait("Spec", "RC-02")]
+    public void FR002_the_published_loading_percent_is_the_factor_exactly_with_no_rounding()
+    {
+        Assert.Equal(10m, PremiumCalculator.LargeValueLoadingPercent);
+        // The published percent must reproduce the factor the premium uses, to the last digit.
+        Assert.Equal(PremiumCalculator.LargeValueLoadingFactor, 1m + (PremiumCalculator.LargeValueLoadingPercent / 100m));
+    }
+
     [Theory]
     [Trait("Spec", "FR-003")]
     [MemberData(nameof(ReferenceCases.AllIds), MemberType = typeof(ReferenceCases))]

@@ -10,8 +10,11 @@ public static class PremiumCalculator
     public const decimal LargeValueLoadingFactor = 1.10m;
     public const decimal MinimumPremium = 150.00m;
 
-    /// <summary>The large-value loading as a percentage, for display: 1.10 -> 10.</summary>
-    public static decimal LargeValueLoadingPercent => decimal.Round((LargeValueLoadingFactor - 1m) * 100m, 0, MidpointRounding.ToEven);
+    /// <summary>
+    /// The large-value loading as a percentage, for display: 1.10 -> 10. Not rounded, so the
+    /// working always matches the factor the premium was calculated with.
+    /// </summary>
+    public static decimal LargeValueLoadingPercent => (LargeValueLoadingFactor - 1m) * 100m;
 
     public static PremiumBreakdown Calculate(BusinessType type, decimal insuredValue)
     {
