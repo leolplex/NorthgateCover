@@ -29,6 +29,7 @@ public static class QuoteOptionsEndpoint
             window.Max,
             QuoteRequestValidator.InsuredValueMin,
             QuoteRequestValidator.InsuredValueMax,
+            QuoteRequestValidator.BusinessNameMaxLength,
             RateTable.All.Select(entry => new BusinessTypeOptionDto(entry.Type, entry.Name, entry.RatePerThousand)).ToArray());
     }
 }
