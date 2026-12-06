@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Quote, QuoteOptions } from '../core/api/api-models';
+import referenceCases from '../../../../../tests/scenarios/rating-reference-cases.json';
+import { BusinessTypeCode, Quote, QuoteOptions } from '../core/api/api-models';
+import { formatEuro, formatRate, formatWorkingNumber } from '../core/money';
 import { QuoteResult } from './quote-result';
 
 const options: QuoteOptions = {
@@ -158,5 +160,39 @@ describe('QuoteResult, the quote document (R-14)', () => {
     expect(text(root, 'term-end')).toBe('14 Jan 2028');
     // Read aloud or copied, the two dates are joined by a hidden "to".
     expect(text(root, 'term')).toBe('15 Jan 2027 to 14 Jan 2028');
+  });
+
+  describe('reference cases from tests/scenarios/rating-reference-cases.json', () => {
+    it.each(referenceCases.cases.map((rc) => [rc.id, rc] as const))(
+      'FR-003 %s shows each line, a working only on lines that are not zero, and the total',
+      async (_id, rc) => {
+        const type = options.businessTypes.find((t) => t.code === rc.businessType)!;
+        const root = await render({
+          ...restaurant,
+          businessType: rc.businessType as BusinessTypeCode,
+          insuredValue: rc.insuredValue,
+          breakdown: {
+            basePremium: rc.basePremium,
+            largeValueLoading: rc.largeValueLoading,
+            minimumAdjustment: rc.minimumAdjustment,
+            annualPremium: rc.annualPremium,
+          },
+        });
+
+        expect(text(root, 'base-premium')).toBe(formatEuro(rc.basePremium));
+        expect(text(root, 'base-premium-working')).toBe(
+          `${formatWorkingNumber(rc.insuredValue)} ÷ 1,000 × ${formatRate(type.ratePerThousand)}`,
+        );
+        expect(text(root, 'large-value-loading')).toBe(formatEuro(rc.largeValueLoading));
+        expect(root.querySelector('[data-testid="large-value-loading-working"]') !== null).toBe(
+          rc.largeValueLoading !== 0,
+        );
+        expect(text(root, 'minimum-adjustment')).toBe(formatEuro(rc.minimumAdjustment));
+        expect(root.querySelector('[data-testid="minimum-adjustment-working"]') !== null).toBe(
+          rc.minimumAdjustment !== 0,
+        );
+        expect(text(root, 'annual-premium')).toBe(formatEuro(rc.annualPremium));
+      },
+    );
   });
 });
