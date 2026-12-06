@@ -22,7 +22,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\src\backend\Northgate.Domain\Northgate.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\BuildingBlocks\Northgate.BuildingBlocks\Northgate.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\Modules\Quoting\Northgate.Quoting.Contracts\Northgate.Quoting.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\Modules\Quoting\Northgate.Quoting.Domain\Northgate.Quoting.Domain.csproj" />
   </ItemGroup>
 
 </Project>

@@ -2,7 +2,6 @@
   <Folder Name="/src/" />
   <Folder Name="/src/backend/">
     <Project Path="src/backend/Northgate.Api/Northgate.Api.csproj" />
-    <Project Path="src/backend/Northgate.Domain/Northgate.Domain.csproj" />
   </Folder>
   <Folder Name="/src/backend/BuildingBlocks/">
     <Project Path="src/backend/BuildingBlocks/Northgate.BuildingBlocks/Northgate.BuildingBlocks.csproj" />
