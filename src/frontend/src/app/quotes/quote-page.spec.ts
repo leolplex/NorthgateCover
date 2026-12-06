@@ -84,10 +84,20 @@ describe('QuotePage', () => {
     expect(root().querySelector('app-quote-form')).not.toBeNull();
   });
 
-  it('FR-006 EC-008 shows today from the options, not from the browser clock', () => {
-    expect(root().querySelector('[data-testid="today"]')?.textContent?.trim()).toBe(
-      'Today 05 Dec 2026',
-    );
+  it('FR-006 EC-008 shows today from the options, not from the browser clock', async () => {
+    // The browser says 15 Jun 2031; the page must still show the options' business day.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2031, 5, 15, 12, 0, 0));
+    try {
+      fixture = TestBed.createComponent(QuotePage);
+      await fixture.whenStable();
+
+      expect(root().querySelector('[data-testid="today"]')?.textContent?.trim()).toBe(
+        'Today 05 Dec 2026',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('FR-001 US1-AS1 a submit creates the quote and shows the priced result', async () => {

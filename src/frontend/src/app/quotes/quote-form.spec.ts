@@ -45,13 +45,13 @@ describe('QuoteForm', () => {
       return fixture.nativeElement as HTMLElement;
     }
 
-    it('SC-003 the form is a landmark named "Quote details"', () => {
+    it('SC-003 (supports; timed by hand in quickstart 9 and 12) the form is a landmark named "Quote details"', () => {
       const form = root().querySelector('form');
 
       expect(form?.getAttribute('aria-label')).toBe('Quote details');
     });
 
-    it('SC-003 fields come in the order name, type, value, date, then Get quote, also for the keyboard', () => {
+    it('SC-003 (supports; timed by hand in quickstart 9 and 12) fields come in the order name, type, value, date, then Get quote, also for the keyboard', () => {
       const order = Array.from(
         root().querySelectorAll<HTMLElement>('[formControlName], button[type="submit"]'),
       ).map((el) => el.getAttribute('formControlName') ?? el.textContent?.trim());
@@ -185,7 +185,7 @@ describe('QuoteForm', () => {
       ]);
     });
 
-    it('EC-007 a start date outside the window names the window', async () => {
+    it('EC-007 US2-AS2 a start date outside the window names the window', async () => {
       const startDate = fixture.componentInstance.form.controls.startDate;
       startDate.setValue(new Date(2026, 11, 4));
       startDate.markAsTouched();
