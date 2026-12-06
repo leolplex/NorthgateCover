@@ -448,7 +448,7 @@ single form-level error.
 - [X] T042 Run [quickstart.md](quickstart.md) end to end: the automated verification, all ten
   manual scenarios (including the SC-003 and SC-004 timings), the API spot checks and the
   immutability check. Each gap found is fixed as its own increment.
-- [ ] T043 Run the pre-push gates and paste their summaries into the PR description:
+- [X] T043 Run the pre-push gates and paste their summaries into the PR description:
   - `scripts/preflight.ps1 -Stage pre-push` (or the `preflight` agent), including any pre-commit
     budget warning from T013 for the human to decide on
   - the `increment-reviewer` agent on the branch
