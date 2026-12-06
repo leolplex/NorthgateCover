@@ -11,4 +11,11 @@ public interface IQuotingModule
 
     /// <summary>Validates the request, then prices and saves the quote; or reports every error.</summary>
     Task<CreateQuoteResult> CreateQuoteAsync(CreateQuote request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The saved quote with this reference, or null. The reference is trimmed and matched
+    /// ignoring case; text that is not a quote reference (Q- and digits) finds nothing
+    /// (003 EC-006). Read-only.
+    /// </summary>
+    Task<CreatedQuote?> FindQuoteAsync(string? reference, CancellationToken cancellationToken);
 }
