@@ -19,12 +19,27 @@ public class NorthgateApiFactory : WebApplicationFactory<Program>
 {
     public static readonly DateTimeOffset DefaultNow = new(2026, 12, 5, 10, 0, 0, TimeSpan.FromHours(1));
 
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly SqliteConnection _connection;
+    private readonly bool _ownsConnection;
 
     public NorthgateApiFactory()
     {
+        _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
+        _ownsConnection = true;
     }
+
+    private NorthgateApiFactory(SqliteConnection connection)
+    {
+        _connection = connection;
+    }
+
+    /// <summary>
+    /// Hosts an existing open database, such as one built as R01 left it. The caller owns the
+    /// connection and disposes it after this factory. (A static method, because an xUnit
+    /// fixture may have only one public constructor.)
+    /// </summary>
+    public static NorthgateApiFactory OnExistingDatabase(SqliteConnection connection) => new(connection);
 
     public FakeTimeProvider Clock { get; } = new(DefaultNow);
 
@@ -48,6 +63,6 @@ public class NorthgateApiFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing) { _connection.Dispose(); }
+        if (disposing && _ownsConnection) { _connection.Dispose(); }
     }
 }
