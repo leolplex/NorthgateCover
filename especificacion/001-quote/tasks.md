@@ -517,7 +517,7 @@ at 390 px wide, and a keyboard-only quote.
   document; new scenario 11 (the page at 390 px wide: nothing cut off, no sideways scrolling
   except inside the table) and scenario 12 (a full quote with the keyboard only, focus always
   visible); README Known limits updated with the production bundle size after the fonts.
-- [ ] T050 Run quickstart scenarios 1–12 and the pre-push gates, as in T042 and T043:
+- [X] T050 Run quickstart scenarios 1–12 and the pre-push gates, as in T042 and T043:
   preflight, `increment-reviewer`, `verification-reviewer` and a `code-quality-loop` pre-push
   pass (normal risk tier: frontend only, plus T046's options). Report the bundle size against
   the 500 kB warning budget.
