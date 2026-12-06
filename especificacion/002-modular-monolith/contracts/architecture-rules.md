@@ -24,7 +24,7 @@ Rules apply to production assemblies only. Test projects may use any type (spec 
 | **AR-1 contract-only access** | no type outside module *M* depends on *M*'s application, domain or infrastructure, except *M*'s registration entry point | `AR-1 contract-only access:` |
 | **AR-2 pure domain** | no type in building blocks or any *M* domain depends on a framework type | `AR-2 pure domain:` |
 | **AR-3 table ownership** | every table name is mapped by exactly one module's `DbContext`, and every entity a context maps belongs to that context's module | `AR-3 table ownership:` |
-| **AR-4 host without logic** | no host type depends on any domain, application, rating or calendar-calculation type; only contracts, registration entry points and framework types | `AR-4 host without logic:` |
+| **AR-4 host without logic** | no host type depends on any domain or application type, or on a rule-bearing building block (`PremiumCalculator`, `RateTable`, `BusinessCalendar`); contracts, the value types they expose (`BusinessType`, `PremiumBreakdown`), registration entry points and framework types are allowed | `AR-4 host without logic:` |
 | **AR-5 module independence** | no type in *M* depends on another module *N*'s types except *N*'s contracts | `AR-5 module independence:` |
 
 Each message continues with the offending type and the type it depends on (or the table and its

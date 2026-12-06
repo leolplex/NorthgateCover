@@ -111,10 +111,10 @@ here replaces one; M-02 replaces R01's R-02 (domain logic placement).
   - **AR-3 table ownership**: build the model of every `DbContext` found in module
     Infrastructure assemblies; each table name appears in exactly one context, and each mapped
     entity type belongs to that context's module.
-  - **AR-4 host without logic**: host types depend on no type in `Northgate.*.Domain`,
-    `Northgate.*.Application`, `Northgate.BuildingBlocks.Rating`, or the calendar calculations
-    (`BusinessCalendar`); only `Contracts` types, `QuotingModuleRegistration` and framework
-    types.
+  - **AR-4 host without logic**: host types depend on no type in `Northgate.*.Domain` or
+    `Northgate.*.Application`, and on no rule-bearing building block (`PremiumCalculator`,
+    `RateTable`, `BusinessCalendar`). Value types that Contracts expose (`BusinessType`,
+    `PremiumBreakdown`) are allowed: they are data, not rules.
   - **AR-5 module independence**: a module's Domain and Application depend on no other module's
     types except its Contracts (one module today; the rule is written for N).
   - Every rule is a function of a **scope** (which types are "host", "domain", "module X"). The
