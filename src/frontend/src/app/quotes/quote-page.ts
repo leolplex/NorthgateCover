@@ -43,7 +43,9 @@ import { QuoteResult } from './quote-result';
       <p>Loading…</p>
     }
     @if (quote(); as created) {
-      <app-quote-result [quote]="created" />
+      @if (options(); as quoteOptions) {
+        <app-quote-result [quote]="created" [options]="quoteOptions" />
+      }
     }
   `,
   styles: `
