@@ -157,13 +157,15 @@ public sealed partial class CreateQuoteValidationTests : IDisposable
         Assert.All(codes, code => Assert.Contains(code, documented));
     }
 
-    [Fact]
+    [Theory]
     [Trait("Spec", "EC-015")]
     [Trait("Spec", "FR-011")]
-    public async Task EC015_text_in_the_insured_value_is_REQUEST_MALFORMED_alone()
+    [InlineData("\"abc\"")]
+    [InlineData("\"200000.00\"")] // a number written as text is still the wrong JSON type
+    public async Task EC015_text_in_the_insured_value_is_REQUEST_MALFORMED_alone(string insuredValue)
     {
         using var content = new StringContent(
-            "{\"businessName\":\"\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":\"abc\",\"startDate\":\"2026-12-05\"}",
+            "{\"businessName\":\"\",\"businessType\":\"RETAIL_SHOP\",\"insuredValue\":" + insuredValue + ",\"startDate\":\"2026-12-05\"}",
             Encoding.UTF8,
             "application/json");
 
