@@ -127,7 +127,7 @@ public sealed class ErrorFormatTests : IAsyncLifetime
         Assert.DoesNotContain("secret", raw, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("InvalidOperationException", raw, StringComparison.Ordinal);
         Assert.DoesNotContain(" at ", raw, StringComparison.Ordinal);
-        var problem = JsonDocument.Parse(raw).RootElement;
+        var problem = JsonElement.Parse(raw);
         Assert.Equal(500, problem.GetProperty("status").GetInt32());
         var error = Assert.Single(problem.GetProperty("errors").EnumerateArray());
         Assert.Equal("INTERNAL_ERROR", error.GetProperty("code").GetString());
