@@ -51,7 +51,6 @@ public sealed class LayoutTests
     {
         var path = RepoFiles.Path(project);
 
-
         var packages = XDocument.Load(path).Descendants()
             .Where(element => element.Name.LocalName is "PackageReference" or "FrameworkReference")
             .Select(element => (string?)element.Attribute("Include"));
@@ -74,5 +73,4 @@ public sealed class LayoutTests
 
         Assert.Empty(offending);
     }
-
 }
