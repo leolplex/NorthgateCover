@@ -1,4 +1,4 @@
-using Northgate.Domain.Rating;
+using Northgate.BuildingBlocks.Rating;
 
 namespace Northgate.Domain.Tests.Rating;
 

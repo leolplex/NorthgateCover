@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Northgate.BuildingBlocks.Calendar;
-using Northgate.Domain.Rating;
+using Northgate.BuildingBlocks.Rating;
 
 namespace Northgate.Api.Tests.Infrastructure;
 

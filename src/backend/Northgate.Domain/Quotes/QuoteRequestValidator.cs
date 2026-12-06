@@ -1,6 +1,6 @@
 using System.Globalization;
 using Northgate.BuildingBlocks.Calendar;
-using Northgate.Domain.Rating;
+using Northgate.BuildingBlocks.Rating;
 
 namespace Northgate.Domain.Quotes;
 

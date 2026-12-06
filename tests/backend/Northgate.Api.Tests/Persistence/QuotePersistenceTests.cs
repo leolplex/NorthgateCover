@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
 using Northgate.Api.Persistence;
 using Northgate.BuildingBlocks.Calendar;
+using Northgate.BuildingBlocks.Rating;
 using Northgate.Domain.Quotes;
-using Northgate.Domain.Rating;
 
 namespace Northgate.Api.Tests.Persistence;
 

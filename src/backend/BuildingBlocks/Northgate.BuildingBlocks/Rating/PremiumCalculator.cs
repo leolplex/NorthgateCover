@@ -1,4 +1,4 @@
-namespace Northgate.Domain.Rating;
+namespace Northgate.BuildingBlocks.Rating;
 
 /// <summary>
 /// The rating rules (spec Rating Rules, FR-002): base = value / 1,000 x rate; +10% strictly above

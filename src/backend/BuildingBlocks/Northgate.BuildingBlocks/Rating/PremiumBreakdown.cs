@@ -1,4 +1,4 @@
-namespace Northgate.Domain.Rating;
+namespace Northgate.BuildingBlocks.Rating;
 
 /// <summary>
 /// How an annual premium was built. Every line is to the cent and the lines add up exactly to

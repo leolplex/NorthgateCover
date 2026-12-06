@@ -4,8 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Northgate.Api.Persistence;
 using Northgate.Api.Tests.Infrastructure;
 using Northgate.BuildingBlocks.Calendar;
+using Northgate.BuildingBlocks.Rating;
 using Northgate.Domain.Quotes;
-using Northgate.Domain.Rating;
 
 namespace Northgate.Api.Tests.Persistence;
 

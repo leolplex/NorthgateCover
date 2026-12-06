@@ -1,8 +1,8 @@
 using System.Reflection;
 using Microsoft.Extensions.Time.Testing;
 using Northgate.BuildingBlocks.Calendar;
+using Northgate.BuildingBlocks.Rating;
 using Northgate.Domain.Quotes;
-using Northgate.Domain.Rating;
 
 namespace Northgate.Domain.Tests.Quotes;
 

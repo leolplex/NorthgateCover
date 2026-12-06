@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace Northgate.Domain.Rating;
+namespace Northgate.BuildingBlocks.Rating;
 
 /// <summary>One row of the rate table: the stable code, display name and rate per 1,000.</summary>
 public sealed record BusinessTypeRate(BusinessType Type, string Code, string Name, decimal RatePerThousand);
