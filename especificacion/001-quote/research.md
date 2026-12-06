@@ -201,10 +201,12 @@ each with real R01 data and only R01 features. Option C was chosen (2026-12-06).
     fields, select and date picker (R-11) and the field errors under each field (US2).
   - **Quote document**: the reference in a monospaced face and the issue date (`createdOn`); the
     business, its type with the rate per 1,000, and the insured value; a breakdown table with a
-    caption, where each line shows its working ("600,000 ÷ 1,000 × 3.40", "10% above
-    €500,000.00", "raised to the €150.00 minimum"), lines that do not apply showing €0.00 without
-    working; the annual premium large; a "valid until" notice with its 30 days; and a term
-    timeline from the start date to the term end.
+    caption, where each line shows its working ("600,000 ÷ 1,000 × 3.40", "10% of base, value
+    above €500,000.00", "raised to the €150.00 minimum"), lines that do not apply showing €0.00
+    without working; the annual premium large; a "valid until" notice with its 30 days; and a
+    term timeline from the start date to the term end. The loading says "of base" because it is
+    10% of the whole base premium, not of the part of the value above the threshold (RC-02).
+    "÷ 1,000" is the unit of the rate (per 1,000), not a rating parameter.
   - **Look**: IBM Plex Sans and IBM Plex Mono, self-hosted through `@fontsource` packages so the
     app makes no third-party font request; one accent (#0B4F8A) set as the Material theme's
     primary; text at 4.5:1 contrast or better; touch targets at least 44 px.
@@ -221,3 +223,6 @@ each with real R01 data and only R01 features. Option C was chosen (2026-12-06).
     the result panel shows totals without the working, so it does less for FR-003.
   - B, guided steps (four steps, price last): the clearest error state, but four steps slow down
     an agent who quotes many businesses a day (SC-003), and R01's form has only four fields.
+- **Open for R02**: the document looks up the rate in today's options. Once a saved quote can be
+  reopened (R02), a later rate change would show working that no longer matches the stored
+  premium; R02 decides whether the quote stores the rate it was priced at.
