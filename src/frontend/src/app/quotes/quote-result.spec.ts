@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import referenceCases from '../../../../../tests/scenarios/rating-reference-cases.json';
 import { BusinessTypeCode, Quote, QuoteOptions } from '../core/api/api-models';
 import { formatEuro, formatRate, formatWorkingNumber } from '../core/money';
@@ -65,7 +67,10 @@ describe('QuoteResult, the quote document (R-14)', () => {
   }
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [QuoteResult] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [QuoteResult],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
     fixture = TestBed.createComponent(QuoteResult);
   });
 
@@ -160,6 +165,14 @@ describe('QuoteResult, the quote document (R-14)', () => {
     expect(text(root, 'term-end')).toBe('14 Jan 2028');
     // Read aloud or copied, the two dates are joined by a hidden "to".
     expect(text(root, 'term')).toBe('15 Jan 2027 to 14 Jan 2028');
+  });
+
+  it('003:US1-AS5 offers Issue policy for the quote just created, without typing its reference', async () => {
+    const root = await render(restaurant);
+
+    const action = root.querySelector('app-issue-policy');
+    expect(action).not.toBeNull();
+    expect(action?.querySelector('button')?.textContent?.trim()).toBe('Issue policy');
   });
 
   describe('reference cases from tests/scenarios/rating-reference-cases.json', () => {

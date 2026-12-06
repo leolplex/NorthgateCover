@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { CreateQuoteRequest, Quote, QuoteOptions } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
@@ -63,7 +64,11 @@ describe('QuotePage', () => {
     api = new FakeQuoteApi();
     await TestBed.configureTestingModule({
       imports: [QuotePage],
-      providers: [{ provide: QuoteApi, useValue: api }],
+      providers: [
+        { provide: QuoteApi, useValue: api },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(QuotePage);
     await fixture.whenStable();

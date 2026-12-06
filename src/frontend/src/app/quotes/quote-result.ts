@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { Quote, QuoteOptions } from '../core/api/api-models';
 import { daysBetween, displayBusinessDate } from '../core/business-date';
 import { formatEuro, formatRate, formatWorkingNumber } from '../core/money';
+import { IssuePolicy } from '../policies/issue-policy';
 
 interface BreakdownLine {
   testId: string;
@@ -19,6 +20,7 @@ interface BreakdownLine {
  */
 @Component({
   selector: 'app-quote-result',
+  imports: [IssuePolicy],
   templateUrl: './quote-result.html',
   styleUrl: './quote-result.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
