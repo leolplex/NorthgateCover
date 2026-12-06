@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Quote, QuoteOptions } from '../core/api/api-models';
 import { displayBusinessDate } from '../core/business-date';
-import { formatEuro, formatRate } from '../core/money';
+import { formatEuro, formatRate, formatWorkingNumber } from '../core/money';
 
 interface BreakdownLine {
   testId: string;
   label: string;
   amount: string;
-  total: boolean;
+  /** How the line was worked out, or null when there is nothing to explain (a zero line). */
+  working: string | null;
+  muted: boolean;
 }
 
 /**
@@ -39,31 +41,39 @@ export class QuoteResult {
   });
 
   protected readonly lines = computed<BreakdownLine[]>(() => {
-    const b = this.quote().breakdown;
+    const quote = this.quote();
+    const { breakdown } = quote;
+    const { rating } = this.options();
+    const type = this.businessType();
     return [
       {
         testId: 'base-premium',
         label: 'Base premium',
-        amount: formatEuro(b.basePremium),
-        total: false,
+        amount: formatEuro(breakdown.basePremium),
+        working: type
+          ? `${formatWorkingNumber(quote.insuredValue)} ÷ 1,000 × ${formatRate(type.ratePerThousand)}`
+          : null,
+        muted: false,
       },
       {
         testId: 'large-value-loading',
         label: 'Large-value loading',
-        amount: formatEuro(b.largeValueLoading),
-        total: false,
+        amount: formatEuro(breakdown.largeValueLoading),
+        working:
+          breakdown.largeValueLoading !== 0
+            ? `${rating.largeValueLoadingPercent}% above ${formatEuro(rating.largeValueThreshold)}`
+            : null,
+        muted: breakdown.largeValueLoading === 0,
       },
       {
         testId: 'minimum-adjustment',
-        label: 'Minimum premium adjustment',
-        amount: formatEuro(b.minimumAdjustment),
-        total: false,
-      },
-      {
-        testId: 'annual-premium',
-        label: 'Annual premium',
-        amount: formatEuro(b.annualPremium),
-        total: true,
+        label: 'Minimum adjustment',
+        amount: formatEuro(breakdown.minimumAdjustment),
+        working:
+          breakdown.minimumAdjustment !== 0
+            ? `raised to the ${formatEuro(rating.minimumPremium)} minimum`
+            : null,
+        muted: breakdown.minimumAdjustment === 0,
       },
     ];
   });

@@ -36,6 +36,16 @@ const restaurant: Quote = {
   validUntil: '2027-01-04',
 };
 
+/** US1-AS3: Office, 100,000.00 → 120.00 raised by 30.00 to the 150.00 minimum. */
+const smallOffice: Quote = {
+  ...restaurant,
+  reference: 'Q-000043',
+  businessName: 'Small Office',
+  businessType: 'OFFICE',
+  insuredValue: 100000,
+  breakdown: { basePremium: 120, largeValueLoading: 0, minimumAdjustment: 30, annualPremium: 150 },
+};
+
 describe('QuoteResult, the quote document (R-14)', () => {
   let fixture: ComponentFixture<QuoteResult>;
 
@@ -78,32 +88,37 @@ describe('QuoteResult, the quote document (R-14)', () => {
     expect(text(root, 'insured-value')).toBe('€600,000.00');
   });
 
-  it('FR-003 US1-AS2 shows the four breakdown lines in en-IE euros', async () => {
+  it('FR-003 US1-AS2 RC-02 the table shows each line with its working, adding up to the premium', async () => {
     const root = await render(restaurant);
 
+    expect(root.querySelector('table caption')?.textContent?.trim()).toBe(
+      'How the premium is built',
+    );
     expect(text(root, 'base-premium')).toBe('€2,040.00');
+    expect(text(root, 'base-premium-working')).toBe('600,000 ÷ 1,000 × 3.40');
     expect(text(root, 'large-value-loading')).toBe('€204.00');
+    expect(text(root, 'large-value-loading-working')).toBe('10% above €500,000.00');
     expect(text(root, 'minimum-adjustment')).toBe('€0.00');
+    expect(root.querySelector('[data-testid="minimum-adjustment-working"]')).toBeNull();
     expect(text(root, 'annual-premium')).toBe('€2,244.00');
   });
 
-  it('FR-003 US1-AS3 shows the lines that add up to the annual premium', async () => {
-    const root = await render({
-      ...restaurant,
-      businessType: 'OFFICE',
-      insuredValue: 100000,
-      breakdown: {
-        basePremium: 120,
-        largeValueLoading: 0,
-        minimumAdjustment: 30,
-        annualPremium: 150,
-      },
-    });
+  it('FR-003 US1-AS3 RC-03 a premium raised to the minimum says so, and shows no loading working', async () => {
+    const root = await render(smallOffice);
 
-    expect(text(root, 'base-premium')).toBe('€120.00');
+    expect(text(root, 'base-premium-working')).toBe('100,000 ÷ 1,000 × 1.20');
+    expect(root.querySelector('[data-testid="large-value-loading-working"]')).toBeNull();
     expect(text(root, 'minimum-adjustment')).toBe('€30.00');
+    expect(text(root, 'minimum-adjustment-working')).toBe('raised to the €150.00 minimum');
     expect(text(root, 'annual-premium')).toBe('€150.00');
   });
+
+  it('FR-005 the working keeps the cents of an insured value that has them', async () => {
+    const root = await render({ ...smallOffice, insuredValue: 150000.5 });
+
+    expect(text(root, 'base-premium-working')).toBe('150,000.50 ÷ 1,000 × 1.20');
+  });
+
   it('FR-009 US1-AS4 shows the date the quote is valid until', async () => {
     expect(text(await render(restaurant), 'valid-until')).toBe('2027-01-04');
   });
