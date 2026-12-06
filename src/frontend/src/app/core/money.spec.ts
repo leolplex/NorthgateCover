@@ -1,4 +1,4 @@
-import { formatEuro, formatRate, formatWorkingNumber } from './money';
+import { formatAmount, formatEuro, formatRate, formatWorkingNumber } from './money';
 
 describe('money formats', () => {
   it.each([
@@ -16,6 +16,14 @@ describe('money formats', () => {
     [10000.01, '10,000.01'],
   ])('FR-003 FR-005 writes %d inside a working as %s', (value, shown) => {
     expect(formatWorkingNumber(value)).toBe(shown);
+  });
+
+  it.each([
+    [10000, '10,000.00'],
+    [2000000, '2,000,000.00'],
+    [5000.5, '5,000.50'],
+  ])('FR-005 writes the limit %d in a message as %s', (amount, shown) => {
+    expect(formatAmount(amount)).toBe(shown);
   });
 
   it.each([
