@@ -9,6 +9,11 @@ public static class ArchitectureRules
 {
     public const string ContractOnlyAccessName = "AR-1 contract-only access";
     public const string PureDomainName = "AR-2 pure domain";
+    public const string HostWithoutLogicName = "AR-4 host without logic";
+    public const string ModuleIndependenceName = "AR-5 module independence";
+
+    /// <summary>Building-block types that carry business rules, as opposed to value types.</summary>
+    private static readonly string[] _ruleBearingBuildingBlocks = ["PremiumCalculator", "RateTable", "BusinessCalendar"];
 
     /// <summary>Web, persistence and protocol frameworks (contracts/architecture-rules.md, Scope).</summary>
     private static readonly string[] _frameworks =
@@ -33,6 +38,25 @@ public static class ArchitectureRules
     public static IReadOnlyList<string> PureDomain(ArchitectureScope scope) =>
         Violations(scope, (source, target, _) =>
             source.Role is Role.BuildingBlocks or Role.ModuleDomain && IsFramework(target));
+
+    /// <summary>
+    /// AR-4: no host type depends on a module's domain or application types, or on a
+    /// rule-bearing building block. Contracts, the value types they expose (BusinessType,
+    /// PremiumBreakdown), registration entry points and frameworks are allowed.
+    /// </summary>
+    public static IReadOnlyList<string> HostWithoutLogic(ArchitectureScope scope) =>
+        Violations(scope, (source, target, targetPlace) =>
+            source.Role == Role.Host
+            && (targetPlace.Role is Role.ModuleDomain or Role.ModuleApplication
+                || (targetPlace.Role == Role.BuildingBlocks && _ruleBearingBuildingBlocks.Contains(target.Name))));
+
+    /// <summary>AR-5: no module type depends on another module's types except its contracts.</summary>
+    public static IReadOnlyList<string> ModuleIndependence(ArchitectureScope scope) =>
+        Violations(scope, (source, _, targetPlace) =>
+            source.IsModule
+            && targetPlace.IsModule
+            && targetPlace.Module != source.Module
+            && targetPlace.Role != Role.ModuleContracts);
 
     public static string Report(string rule, IReadOnlyList<string> violations) =>
         $"{rule}:\n  " + string.Join("\n  ", violations);

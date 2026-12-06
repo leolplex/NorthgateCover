@@ -32,6 +32,26 @@ public sealed class ProductionArchitectureTests
     }
 
     [Fact]
+    [Trait("Spec", "002:FR-011")]
+    [Trait("Spec", "002:US3-AS1")]
+    public void AR_4_the_host_holds_no_business_logic()
+    {
+        var violations = ArchitectureRules.HostWithoutLogic(Scope);
+
+        Assert.True(violations.Count == 0, ArchitectureRules.Report(ArchitectureRules.HostWithoutLogicName, violations));
+    }
+
+    [Fact]
+    [Trait("Spec", "002:FR-008")]
+    [Trait("Spec", "002:US3-AS1")]
+    public void AR_5_modules_use_each_other_only_through_contracts()
+    {
+        var violations = ArchitectureRules.ModuleIndependence(Scope);
+
+        Assert.True(violations.Count == 0, ArchitectureRules.Report(ArchitectureRules.ModuleIndependenceName, violations));
+    }
+
+    [Fact]
     [Trait("Spec", "002:EC-005")]
     public void The_rules_see_production_assemblies_only_never_tests()
     {
