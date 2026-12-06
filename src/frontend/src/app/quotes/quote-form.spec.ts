@@ -15,6 +15,7 @@ const options: QuoteOptions = {
   startDateMax: '2027-02-03',
   insuredValueMin: 10000,
   insuredValueMax: 2000000,
+  businessNameMaxLength: 200,
   businessTypes: [
     { code: 'OFFICE', name: 'Office', ratePerThousand: 1.2 },
     { code: 'RETAIL_SHOP', name: 'Retail shop', ratePerThousand: 2.1 },
@@ -114,6 +115,19 @@ describe('QuoteForm', () => {
       expect(await errorsOf('Business name')).toEqual(['Enter the business name.']);
 
       await setInput('businessName', 'a'.repeat(201));
+      expect(await errorsOf('Business name')).toEqual([
+        'The business name must be 200 characters or fewer.',
+      ]);
+    });
+
+    it('FR-007 the name length limit comes from the options, not the form', async () => {
+      fixture.componentRef.setInput('options', { ...options, businessNameMaxLength: 10 });
+      await fixture.whenStable();
+
+      await setInput('businessName', 'a'.repeat(10));
+      expect(await errorsOf('Business name')).toEqual([]);
+
+      await setInput('businessName', 'a'.repeat(11));
       expect(await errorsOf('Business name')).toEqual([
         'The business name must be 200 characters or fewer.',
       ]);

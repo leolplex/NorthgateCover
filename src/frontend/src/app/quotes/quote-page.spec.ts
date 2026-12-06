@@ -14,6 +14,7 @@ const options: QuoteOptions = {
   startDateMax: '2027-02-03',
   insuredValueMin: 10000,
   insuredValueMax: 2000000,
+  businessNameMaxLength: 200,
   businessTypes: [{ code: 'RETAIL_SHOP', name: 'Retail shop', ratePerThousand: 2.1 }],
 };
 
