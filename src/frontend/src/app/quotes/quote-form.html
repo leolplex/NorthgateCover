@@ -1,11 +1,17 @@
-<form class="quote-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-  <mat-form-field>
+<form
+  class="quote-form"
+  aria-label="Quote details"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+>
+  <mat-form-field appearance="outline" class="field-name">
     <mat-label>Business name</mat-label>
     <input matInput formControlName="businessName" autocomplete="organization" />
     <mat-error>{{ errorFor('businessName') }}</mat-error>
   </mat-form-field>
 
-  <mat-form-field>
+  <mat-form-field appearance="outline" class="field-type">
     <mat-label>Business type</mat-label>
     <mat-select formControlName="businessType">
       @for (type of options().businessTypes; track type.code) {
@@ -15,13 +21,13 @@
     <mat-error>{{ errorFor('businessType') }}</mat-error>
   </mat-form-field>
 
-  <mat-form-field>
+  <mat-form-field appearance="outline" class="field-value">
     <mat-label>Insured value (€)</mat-label>
-    <input matInput type="number" step="0.01" formControlName="insuredValue" />
+    <input matInput class="amount" type="number" step="0.01" formControlName="insuredValue" />
     <mat-error>{{ errorFor('insuredValue') }}</mat-error>
   </mat-form-field>
 
-  <mat-form-field>
+  <mat-form-field appearance="outline" class="field-date">
     <mat-label>Start date</mat-label>
     <input
       matInput
@@ -35,5 +41,5 @@
     <mat-error>{{ errorFor('startDate') }}</mat-error>
   </mat-form-field>
 
-  <button mat-flat-button type="submit" [disabled]="busy()">Get quote</button>
+  <button mat-flat-button class="submit" type="submit" [disabled]="busy()">Get quote</button>
 </form>
