@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+
 namespace Northgate.ArchitectureTests.Rules;
 
 /// <summary>
@@ -9,6 +12,7 @@ public static class ArchitectureRules
 {
     public const string ContractOnlyAccessName = "AR-1 contract-only access";
     public const string PureDomainName = "AR-2 pure domain";
+    public const string TableOwnershipName = "AR-3 table ownership";
     public const string HostWithoutLogicName = "AR-4 host without logic";
     public const string ModuleIndependenceName = "AR-5 module independence";
 
@@ -40,6 +44,33 @@ public static class ArchitectureRules
             source.Role is Role.BuildingBlocks or Role.ModuleDomain && IsFramework(target));
 
     /// <summary>
+    /// AR-3: every table is mapped by one module's DbContext only, and every entity a context
+    /// maps belongs to that context's module. Each DbContext in a module's infrastructure is
+    /// built with SQLite options (no connection is opened) and read from its EF model.
+    /// Violations read "table T -> ContextA, ContextB" or "Context -> Entity".
+    /// </summary>
+    public static IReadOnlyList<string> TableOwnership(ArchitectureScope scope)
+    {
+        var mappings = scope.TypesIn(Role.ModuleInfrastructure)
+            .Where(type => type is { IsAbstract: false } && type.IsSubclassOf(typeof(DbContext)))
+            .SelectMany(context => EntitiesOf(context).Select(entity => (Context: context, Entity: entity)))
+            .ToList();
+
+        var sharedTables = mappings
+            .Where(m => m.Entity.GetTableName() is not null)
+            .GroupBy(m => m.Entity.GetSchemaQualifiedTableName()!, StringComparer.OrdinalIgnoreCase)
+            .Select(table => (Table: table.Key, Contexts: table.Select(m => m.Context.FullName!).Distinct().Order(StringComparer.Ordinal).ToList()))
+            .Where(table => table.Contexts.Count > 1)
+            .Select(table => $"table {table.Table} -> {string.Join(", ", table.Contexts)}");
+
+        var foreignEntities = mappings
+            .Where(m => scope.PlaceOf(m.Entity.ClrType).Module != scope.PlaceOf(m.Context).Module)
+            .Select(m => $"{m.Context.FullName} -> {m.Entity.ClrType.FullName}");
+
+        return [.. sharedTables.Concat(foreignEntities).Distinct().Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>
     /// AR-4: no host type depends on a module's domain or application types, or on a
     /// rule-bearing building block. Contracts, the value types they expose (BusinessType,
     /// PremiumBreakdown), registration entry points and frameworks are allowed.
@@ -60,6 +91,14 @@ public static class ArchitectureRules
 
     public static string Report(string rule, IReadOnlyList<string> violations) =>
         $"{rule}:\n  " + string.Join("\n  ", violations);
+
+    private static List<IEntityType> EntitiesOf(Type contextType)
+    {
+        var empty = (DbContextOptions)Activator.CreateInstance(typeof(DbContextOptions<>).MakeGenericType(contextType))!;
+        var options = new DbContextOptionsBuilder(empty).UseSqlite("Data Source=:memory:").Options;
+        using var context = (DbContext)Activator.CreateInstance(contextType, options)!;
+        return [.. context.Model.GetEntityTypes()];
+    }
 
     private static bool IsRegistrationEntryPoint(TypeName target, Place place) =>
         place.Role == Role.ModuleInfrastructure && target.Name == $"{place.Module}ModuleRegistration";

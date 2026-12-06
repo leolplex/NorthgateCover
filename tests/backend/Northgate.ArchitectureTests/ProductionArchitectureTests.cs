@@ -32,6 +32,27 @@ public sealed class ProductionArchitectureTests
     }
 
     [Fact]
+    [Trait("Spec", "002:FR-008")]
+    [Trait("Spec", "002:US3-AS1")]
+    public void AR_3_each_table_belongs_to_one_module()
+    {
+        var violations = ArchitectureRules.TableOwnership(Scope);
+
+        Assert.True(violations.Count == 0, ArchitectureRules.Report(ArchitectureRules.TableOwnershipName, violations));
+    }
+
+    [Fact]
+    [Trait("Spec", "002:FR-008")]
+    public void AR_3_sees_the_Quoting_context_and_its_Quotes_table()
+    {
+        var contexts = Scope.TypesIn(Role.ModuleInfrastructure)
+            .Where(type => type.IsSubclassOf(typeof(Microsoft.EntityFrameworkCore.DbContext)))
+            .Select(type => type.FullName);
+
+        Assert.Equal(["Northgate.Quoting.Infrastructure.Persistence.QuotingDbContext"], contexts);
+    }
+
+    [Fact]
     [Trait("Spec", "002:FR-011")]
     [Trait("Spec", "002:US3-AS1")]
     public void AR_4_the_host_holds_no_business_logic()

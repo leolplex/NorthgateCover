@@ -54,10 +54,12 @@ public sealed class ArchitectureScope
     };
 
     private readonly Func<TypeName, string?> _logicalName;
+    private readonly IReadOnlyList<System.Reflection.Assembly> _assemblies;
 
     private ArchitectureScope(IReadOnlyList<System.Reflection.Assembly> assemblies, Func<TypeName, string?> logicalName)
     {
         _logicalName = logicalName;
+        _assemblies = assemblies;
         Assemblies = [.. assemblies.Select(a => a.GetName().Name!).Order(StringComparer.Ordinal)];
         Dependencies = [.. ArchUnitDependencies(assemblies).Concat(IlDependencies(assemblies))
             .Where(d => PlaceOf(d.Source).Role != Role.None)
@@ -100,6 +102,13 @@ public sealed class ArchitectureScope
             ? new Place(part, segments[0])
             : default;
     }
+
+    public Place PlaceOf(System.Type type) =>
+        PlaceOf(new TypeName(type.Assembly.GetName().Name!, type.Namespace ?? "", type.Name, type.FullName ?? type.Name));
+
+    /// <summary>The loaded types placed in a role, for rules that inspect types at run time (AR-3).</summary>
+    public IEnumerable<System.Type> TypesIn(Role role) =>
+        _assemblies.SelectMany(a => a.GetTypes()).Where(type => PlaceOf(type).Role == role);
 
     private static IEnumerable<Dependency> ArchUnitDependencies(IReadOnlyList<System.Reflection.Assembly> assemblies)
     {
