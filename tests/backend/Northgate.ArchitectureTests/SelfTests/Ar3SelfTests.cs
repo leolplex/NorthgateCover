@@ -10,12 +10,13 @@ public sealed class Ar3SelfTests
     [Fact]
     [Trait("Spec", "002:FR-009")]
     [Trait("Spec", "002:US3-AS4")]
-    public void Two_modules_mapping_one_table_or_one_modules_entity_are_reported_by_AR_3()
+    public void Shared_tables_foreign_entities_and_contexts_outside_a_module_are_reported_by_AR_3()
     {
         var violations = ArchitectureRules.TableOwnership(ArchitectureScope.Fixtures(Root));
 
         Assert.Equal(
         [
+            $"{Root}.Api.HostFixtureContext is outside a module's infrastructure",
             $"{Root}.Policy.Infrastructure.PolicyFixtureContext -> {Root}.Quoting.Domain.Quote",
             $"table Quotes -> {Root}.Policy.Infrastructure.PolicyFixtureContext, {Root}.Quoting.Infrastructure.QuotingFixtureContext",
         ],

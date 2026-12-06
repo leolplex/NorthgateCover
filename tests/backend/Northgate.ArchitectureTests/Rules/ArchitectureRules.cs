@@ -49,17 +49,22 @@ public static class ArchitectureRules
             source.Role is Role.BuildingBlocks or Role.ModuleDomain && IsFramework(target));
 
     /// <summary>
-    /// AR-3: every table is mapped by one module's DbContext only, and every entity a context
-    /// maps belongs to that context's module. Each DbContext in a module's infrastructure is
-    /// built with SQLite options (no connection is opened) and read from its EF model.
-    /// Violations read "table T -> ContextA, ContextB" or "Context -> Entity".
+    /// AR-3: every table is mapped by one module's DbContext only, every entity a context maps
+    /// belongs to that context's module, and no DbContext lives outside a module's
+    /// infrastructure. Every DbContext in the scope is built with SQLite options (no connection
+    /// is opened) and read from its EF model. Violations read "table T -> ContextA, ContextB",
+    /// "Context -> Entity" or "Context is outside a module's infrastructure".
     /// </summary>
     public static IReadOnlyList<string> TableOwnership(ArchitectureScope scope)
     {
-        var mappings = scope.TypesIn(Role.ModuleInfrastructure)
-            .Where(type => type is { IsAbstract: false } && type.IsSubclassOf(typeof(DbContext)))
+        var contexts = Contexts(scope);
+        var mappings = contexts
             .SelectMany(context => EntitiesOf(context).Select(entity => (Context: context, Entity: entity)))
             .ToList();
+
+        var misplacedContexts = contexts
+            .Where(context => scope.PlaceOf(context).Role != Role.ModuleInfrastructure)
+            .Select(context => $"{context.FullName} is outside a module's infrastructure");
 
         var sharedTables = mappings
             .Where(m => m.Entity.GetTableName() is not null)
@@ -72,8 +77,18 @@ public static class ArchitectureRules
             .Where(m => scope.PlaceOf(m.Entity.ClrType).Module != scope.PlaceOf(m.Context).Module)
             .Select(m => $"{m.Context.FullName} -> {m.Entity.ClrType.FullName}");
 
-        return [.. sharedTables.Concat(foreignEntities).Distinct().Order(StringComparer.Ordinal)];
+        return [.. sharedTables.Concat(foreignEntities).Concat(misplacedContexts).Distinct().Order(StringComparer.Ordinal)];
     }
+
+    /// <summary>Every DbContext the scope holds, wherever it is placed.</summary>
+    public static IReadOnlyList<Type> Contexts(ArchitectureScope scope) =>
+        [.. scope.Types.Where(type => type is { IsAbstract: false }
+            && type.IsSubclassOf(typeof(DbContext))
+            && scope.PlaceOf(type).Role != Role.None)];
+
+    /// <summary>The table names a context maps, sorted.</summary>
+    public static IReadOnlyList<string> TablesOf(Type contextType) =>
+        [.. EntitiesOf(contextType).Select(entity => entity.GetSchemaQualifiedTableName()).OfType<string>().Order(StringComparer.Ordinal)];
 
     /// <summary>
     /// AR-4: no host type depends on a module's domain or application types, or on any building

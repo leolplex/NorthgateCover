@@ -47,3 +47,18 @@ namespace Northgate.ArchitectureTests.Fixtures.Ar3.Policy.Infrastructure
         }
     }
 }
+
+namespace Northgate.ArchitectureTests.Fixtures.Ar3.Api
+{
+    public sealed class AuditEntry
+    {
+        public int Id { get; init; }
+    }
+
+    /// <summary>Breaks AR-3: the host maps a table of its own.</summary>
+    public sealed class HostFixtureContext(DbContextOptions<HostFixtureContext> options) : DbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+            modelBuilder.Entity<AuditEntry>().ToTable("AuditEntries");
+    }
+}

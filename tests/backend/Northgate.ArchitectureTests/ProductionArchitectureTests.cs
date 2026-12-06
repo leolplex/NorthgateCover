@@ -45,11 +45,10 @@ public sealed class ProductionArchitectureTests
     [Trait("Spec", "002:FR-008")]
     public void AR_3_sees_the_Quoting_context_and_its_Quotes_table()
     {
-        var contexts = Scope.TypesIn(Role.ModuleInfrastructure)
-            .Where(type => type.IsSubclassOf(typeof(Microsoft.EntityFrameworkCore.DbContext)))
-            .Select(type => type.FullName);
+        var context = Assert.Single(ArchitectureRules.Contexts(Scope));
 
-        Assert.Equal(["Northgate.Quoting.Infrastructure.Persistence.QuotingDbContext"], contexts);
+        Assert.Equal("Northgate.Quoting.Infrastructure.Persistence.QuotingDbContext", context.FullName);
+        Assert.Equal(["Quotes"], ArchitectureRules.TablesOf(context));
     }
 
     [Fact]
