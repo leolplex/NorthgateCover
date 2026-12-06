@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\..\scenarios\*.json" Link="scenarios\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
@@ -17,6 +18,15 @@
 
   <ItemGroup>
     <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\..\src\backend\BuildingBlocks\Northgate.BuildingBlocks\Northgate.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\..\..\..\src\backend\Modules\Policy\Northgate.Policy.Contracts\Northgate.Policy.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\..\src\backend\Modules\Policy\Northgate.Policy.Domain\Northgate.Policy.Domain.csproj" />
+    <ProjectReference Include="..\..\..\..\..\src\backend\Modules\Policy\Northgate.Policy.Infrastructure\Northgate.Policy.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\..\src\backend\Modules\Quoting\Northgate.Quoting.Contracts\Northgate.Quoting.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\..\src\backend\Modules\Quoting\Northgate.Quoting.Infrastructure\Northgate.Quoting.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

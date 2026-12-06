@@ -1,9 +1,13 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Northgate.Policy.Domain\Northgate.Policy.Domain.csproj" />
+    <ProjectReference Include="..\Northgate.Policy.Contracts\Northgate.Policy.Contracts.csproj" />
+    <ProjectReference Include="..\..\Quoting\Northgate.Quoting.Contracts\Northgate.Quoting.Contracts.csproj" />
+  </ItemGroup>
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
   </PropertyGroup>
 
 </Project>
