@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
+using Northgate.Policy.Infrastructure.Persistence;
 using Northgate.Quoting.Infrastructure.Persistence;
 
 namespace Northgate.Api.Tests.Infrastructure;
@@ -57,6 +58,10 @@ public class NorthgateApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<QuotingDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<QuotingDbContext>>();
             services.AddDbContext<QuotingDbContext>(options => options.UseSqlite(_connection));
+
+            services.RemoveAll<DbContextOptions<PolicyDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<PolicyDbContext>>();
+            services.AddDbContext<PolicyDbContext>(options => options.UseSqlite(_connection));
         });
     }
 
