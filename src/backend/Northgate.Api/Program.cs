@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Northgate.Api.Errors;
 using Northgate.Api.Infrastructure;
 using Northgate.Api.Persistence;
+using Northgate.Api.Quotes;
 using Northgate.Domain.Calendar;
 using Northgate.Domain.Quotes;
 
@@ -48,6 +49,8 @@ using (var scope = app.Services.CreateScope())
 
 app.UseNorthgateErrorHandling();
 app.MapOpenApi();
+app.MapQuoteOptions();
+app.MapCreateQuote();
 
 app.Run();
 

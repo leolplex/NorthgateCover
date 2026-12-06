@@ -1,0 +1,60 @@
+using Northgate.Domain.Quotes;
+using Northgate.Domain.Rating;
+
+namespace Northgate.Api.Quotes;
+
+/// <summary>A business type the form can offer (contracts/openapi.yaml BusinessTypeOption).</summary>
+public sealed record BusinessTypeOptionDto(BusinessType Code, string Name, decimal RatePerThousand);
+
+/// <summary>Values and limits the quote form needs (contracts/openapi.yaml QuoteOptions).</summary>
+public sealed record QuoteOptionsDto(
+    DateOnly Today,
+    DateOnly StartDateMin,
+    DateOnly StartDateMax,
+    decimal InsuredValueMin,
+    decimal InsuredValueMax,
+    IReadOnlyList<BusinessTypeOptionDto> BusinessTypes);
+
+/// <summary>
+/// Request body for POST /api/quotes. Every field is nullable so a missing value becomes a
+/// coded validation error, not a binding failure (research R-10).
+/// </summary>
+public sealed record CreateQuoteRequestDto(string? BusinessName, string? BusinessType, decimal? InsuredValue, string? StartDate);
+
+/// <summary>How the premium was built (contracts/openapi.yaml PremiumBreakdown).</summary>
+public sealed record PremiumBreakdownDto(decimal BasePremium, decimal LargeValueLoading, decimal MinimumAdjustment, decimal AnnualPremium);
+
+/// <summary>A saved, priced quote (contracts/openapi.yaml Quote).</summary>
+public sealed record QuoteDto(
+    string Reference,
+    string BusinessName,
+    BusinessType BusinessType,
+    decimal InsuredValue,
+    DateOnly StartDate,
+    DateOnly TermEndDate,
+    PremiumBreakdownDto Breakdown,
+    DateOnly CreatedOn,
+    DateOnly ValidUntil)
+{
+    public static QuoteDto From(Quote quote)
+    {
+        ArgumentNullException.ThrowIfNull(quote);
+        return new QuoteDto(
+            quote.Reference ?? throw new InvalidOperationException("Only a saved quote has a reference."),
+            quote.BusinessName,
+            quote.BusinessType,
+            Money(quote.InsuredValue),
+            quote.StartDate,
+            quote.TermEndDate,
+            new PremiumBreakdownDto(
+                Money(quote.BasePremium),
+                Money(quote.LargeValueLoading),
+                Money(quote.MinimumAdjustment),
+                Money(quote.AnnualPremium)),
+            quote.CreatedOn,
+            quote.ValidUntil);
+    }
+
+    // Amounts always carry 2 decimals in responses (Money in openapi.yaml): 200000 -> 200000.00.
+    private static decimal Money(decimal amount) => amount + 0.00m;
+}
