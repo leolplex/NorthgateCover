@@ -1,4 +1,5 @@
-// Messages for the checks the form makes itself, before submitting. Copied from
+// Messages for the checks the form makes itself, before submitting, and for the client-only
+// codes shown when no server error can be read. Copied from
 // especificacion/001-quote/contracts/error-codes.md; scripts/check-error-catalog.ps1 keeps them
 // identical. Errors returned by the server are shown with the server's own message.
 
@@ -10,7 +11,9 @@ export type ClientErrorCode =
   | 'INSURED_VALUE_OUT_OF_RANGE'
   | 'INSURED_VALUE_TOO_PRECISE'
   | 'START_DATE_REQUIRED'
-  | 'START_DATE_OUT_OF_WINDOW';
+  | 'START_DATE_OUT_OF_WINDOW'
+  | 'QUOTE_OPTIONS_UNAVAILABLE'
+  | 'QUOTE_REQUEST_FAILED';
 
 export const CLIENT_ERROR_MESSAGES: Readonly<Record<ClientErrorCode, string>> = {
   BUSINESS_NAME_REQUIRED: 'Enter the business name.',
@@ -21,6 +24,8 @@ export const CLIENT_ERROR_MESSAGES: Readonly<Record<ClientErrorCode, string>> = 
   INSURED_VALUE_TOO_PRECISE: 'The insured value can have at most 2 decimals.',
   START_DATE_REQUIRED: 'Enter a valid start date.',
   START_DATE_OUT_OF_WINDOW: 'The start date must be between {startDateMin} and {startDateMax}.',
+  QUOTE_OPTIONS_UNAVAILABLE: 'The quote form could not be loaded. Try again later.',
+  QUOTE_REQUEST_FAILED: 'The quote could not be created. Check your connection and try again.',
 };
 
 /** The message for a client-side check, with {placeholders} filled from params. */
