@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text.Json;
@@ -10,7 +12,10 @@ namespace Northgate.Api.Tests.Characterization;
 /// project's built assembly is read as metadata (never loaded) and its [Fact]/[Theory] methods
 /// are compared, as Class.Method without namespace, with the list recorded on R01 in
 /// tests/scenarios/r01-baseline-tests.json. `dotnet test --solution` builds every test project
-/// before running any, so the assemblies read here are current.
+/// before running any, so the assemblies read here are current. The baseline methods must also
+/// still yield at least the recorded number of test cases: one per [Fact], one per [InlineData],
+/// and one per row of a [MemberData] source, so dropping a data row is caught too. Counting the
+/// [MemberData] rows needs the assemblies that hold baseline methods loaded, to call the source.
 /// </summary>
 public sealed class BaselineTestsPresentTests
 {
@@ -21,6 +26,9 @@ public sealed class BaselineTestsPresentTests
         WriteIndented = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
+
+    /// <summary>A test method: "Class.Method" as recorded, and where to find it.</summary>
+    private sealed record TestMethod(string Name, string AssemblyPath, string TypeFullName, string Method);
 
     private sealed record Baseline(
         string Description,
@@ -35,7 +43,8 @@ public sealed class BaselineTestsPresentTests
     [Trait("Spec", "002:SC-001")]
     public void Every_baseline_test_method_is_still_present()
     {
-        var current = CurrentTestMethods();
+        var methods = CurrentTestMethods();
+        var current = methods.Select(m => m.Name).ToList();
 
         if (GoldenFiles.IsWriting)
         {
@@ -57,34 +66,67 @@ public sealed class BaselineTestsPresentTests
         Assert.True(
             current.Count >= recorded.MethodCount,
             $"{current.Count} test methods, fewer than the {recorded.MethodCount} of the baseline.");
+
+        var baselineNames = recorded.Tests.ToHashSet(StringComparer.Ordinal);
+        var cases = methods.Where(m => baselineNames.Contains(m.Name)).Sum(CaseCount);
+        Assert.True(
+            cases >= recorded.TestCaseCount,
+            $"The baseline methods yield {cases} test cases, fewer than the {recorded.TestCaseCount} of R01.");
     }
 
-    private static List<string> CurrentTestMethods()
+    private static int CaseCount(TestMethod test)
+    {
+        var type = Assembly.LoadFrom(test.AssemblyPath).GetType(test.TypeFullName, throwOnError: true)!;
+        var method = type.GetMethod(test.Method, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static)
+            ?? throw new InvalidOperationException($"{test.Name} not found in {test.AssemblyPath}");
+        var attributes = method.GetCustomAttributesData();
+        var inline = attributes.Count(a => a.AttributeType.FullName == "Xunit.InlineDataAttribute");
+        var member = attributes
+            .Where(a => a.AttributeType.FullName == "Xunit.MemberDataAttribute")
+            .Sum(a => MemberDataRows(a, type));
+        return Math.Max(1, inline + member);
+    }
+
+    private static int MemberDataRows(CustomAttributeData attribute, Type declaringType)
+    {
+        var name = (string)attribute.ConstructorArguments[0].Value!;
+        var source = attribute.NamedArguments.FirstOrDefault(a => a.MemberName == "MemberType").TypedValue.Value as Type ?? declaringType;
+        const BindingFlags Flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.FlattenHierarchy;
+        var data = source.GetProperty(name, Flags)?.GetValue(null)
+            ?? source.GetField(name, Flags)?.GetValue(null)
+            ?? source.GetMethod(name, Flags, Type.EmptyTypes)?.Invoke(null, null)
+            ?? throw new InvalidOperationException($"MemberData source {source.Name}.{name} not found");
+        return ((IEnumerable)data).Cast<object>().Count();
+    }
+
+    private static List<TestMethod> CurrentTestMethods()
     {
         var outputDir = new DirectoryInfo(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
         var framework = outputDir.Name;
         var configuration = outputDir.Parent!.Name;
         var testsRoot = Path.Combine(GoldenFiles.RepoRoot, "tests", "backend");
 
-        var methods = new SortedSet<string>(StringComparer.Ordinal);
+        var methods = new List<TestMethod>();
         foreach (var project in Directory.EnumerateFiles(testsRoot, "*.csproj", SearchOption.AllDirectories))
         {
             var name = Path.GetFileNameWithoutExtension(project);
             var assembly = Path.Combine(Path.GetDirectoryName(project)!, "bin", configuration, framework, name + ".dll");
             Assert.True(File.Exists(assembly), $"{assembly} is not built. Run `dotnet test --solution Northgate.slnx`.");
-            methods.UnionWith(ReadTestMethods(assembly));
+            methods.AddRange(ReadTestMethods(assembly));
         }
         // This check is not part of the R01 baseline it guards.
-        methods.RemoveWhere(m => m.StartsWith(nameof(BaselineTestsPresentTests) + ".", StringComparison.Ordinal));
-        return [.. methods];
+        return [.. methods
+            .Where(m => !m.Name.StartsWith(nameof(BaselineTestsPresentTests) + ".", StringComparison.Ordinal))
+            .DistinctBy(m => m.Name)
+            .OrderBy(m => m.Name, StringComparer.Ordinal)];
     }
 
-    private static List<string> ReadTestMethods(string assemblyPath)
+    private static List<TestMethod> ReadTestMethods(string assemblyPath)
     {
         using var stream = File.OpenRead(assemblyPath);
         using var pe = new PEReader(stream);
         var metadata = pe.GetMetadataReader();
-        var found = new List<string>();
+        var found = new List<TestMethod>();
         foreach (var typeHandle in metadata.TypeDefinitions)
         {
             var type = metadata.GetTypeDefinition(typeHandle);
@@ -93,7 +135,15 @@ public sealed class BaselineTestsPresentTests
                 var method = metadata.GetMethodDefinition(methodHandle);
                 if (method.GetCustomAttributes().Any(a => IsTestAttribute(metadata, metadata.GetCustomAttribute(a))))
                 {
-                    found.Add(TypeName(metadata, type) + "." + metadata.GetString(method.Name));
+                    var name = TypeName(metadata, type);
+                    var outermost = type;
+                    while (!outermost.GetDeclaringType().IsNil) { outermost = metadata.GetTypeDefinition(outermost.GetDeclaringType()); }
+                    var ns = metadata.GetString(outermost.Namespace);
+                    found.Add(new TestMethod(
+                        name + "." + metadata.GetString(method.Name),
+                        assemblyPath,
+                        ns.Length == 0 ? name : ns + "." + name,
+                        metadata.GetString(method.Name)));
                 }
             }
         }
