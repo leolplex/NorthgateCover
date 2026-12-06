@@ -98,6 +98,30 @@ describe('QuotePage', () => {
     expect(root().querySelector('[role="alert"]')).toBeNull();
   });
 
+  it('FR-006 EC-008 reloads the options after each quote, so a page left open past midnight moves on', async () => {
+    api.optionsResult = of({ ...options, today: '2026-12-06', startDateMin: '2026-12-06' });
+
+    await submit();
+
+    expect(api.getOptionsCalls).toBe(2);
+    expect(root().querySelector('[data-testid="today"]')?.textContent?.trim()).toBe(
+      'Today 06 Dec 2026',
+    );
+    expect(root().querySelector('[data-testid="reference"]')?.textContent?.trim()).toBe('Q-000001');
+  });
+
+  it('FR-006 a failed refresh after a quote keeps the shown options and the quote, with no alert', async () => {
+    api.optionsResult = throwError(() => new HttpErrorResponse({ status: 0 }));
+
+    await submit();
+
+    expect(root().querySelector('[data-testid="today"]')?.textContent?.trim()).toBe(
+      'Today 05 Dec 2026',
+    );
+    expect(root().querySelector('[data-testid="reference"]')).not.toBeNull();
+    expect(root().querySelector('[role="alert"]')).toBeNull();
+  });
+
   it('FR-011 a failure that is not a Problem shows a generic alert and no result', async () => {
     api.createResult = throwError(() => new HttpErrorResponse({ status: 0 }));
 
