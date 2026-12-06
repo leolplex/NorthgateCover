@@ -1,0 +1,107 @@
+<article class="quote-document" aria-labelledby="quote-heading">
+  <div class="details">
+    <div class="heading">
+      <h2 id="quote-heading" class="quote-heading">
+        <span class="label">Quote&#32;</span>
+        <span class="reference mono" data-testid="reference">{{ quote().reference }}</span>
+      </h2>
+      <div class="issued">
+        <div class="label">Issued</div>
+        <time class="value" data-testid="issued" [attr.datetime]="quote().createdOn">{{
+          display(quote().createdOn)
+        }}</time>
+      </div>
+    </div>
+
+    <dl class="insured">
+      <div>
+        <dt class="label">Business</dt>
+        <dd class="value" data-testid="business-name">{{ quote().businessName }}</dd>
+      </div>
+      <div>
+        <dt class="label">Type · rate per 1,000</dt>
+        <dd class="value" data-testid="business-type">{{ typeAndRate() }}</dd>
+      </div>
+      <div>
+        <dt class="label">Insured value</dt>
+        <dd class="value amount" data-testid="insured-value">{{ euro(quote().insuredValue) }}</dd>
+      </div>
+    </dl>
+
+    <div class="table-scroll">
+      <table class="breakdown">
+        <caption>
+          How the premium is built
+        </caption>
+        <tbody>
+          @for (line of lines(); track line.testId) {
+            <tr [class.muted]="line.muted">
+              <th scope="row">
+                {{ line.label }}
+                @if (line.working) {
+                  <span class="working" [attr.data-testid]="line.testId + '-working'">{{
+                    line.working
+                  }}</span>
+                }
+              </th>
+              <td [attr.data-testid]="line.testId">{{ line.amount }}</td>
+            </tr>
+          }
+          <tr class="total">
+            <th scope="row">Annual premium</th>
+            <td data-testid="annual-premium">{{ euro(quote().breakdown.annualPremium) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="summary">
+    <div>
+      <div class="label">Annual premium</div>
+      <div class="headline amount" data-testid="annual-premium-headline">
+        {{ euro(quote().breakdown.annualPremium) }}
+      </div>
+    </div>
+
+    <p class="validity" data-testid="valid-until">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+        <path
+          d="M9 4.5 V9 L12 10.8"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        />
+      </svg>
+      <span
+        >Valid until
+        <strong
+          ><time [attr.datetime]="quote().validUntil">{{
+            display(quote().validUntil)
+          }}</time></strong
+        >
+        · {{ validityDays() }} days</span
+      >
+    </p>
+
+    <div class="term">
+      <div class="label">Term</div>
+      <div class="timeline" aria-hidden="true">
+        <span class="dot start"></span>
+        <span class="line"></span>
+        <span class="dot end"></span>
+      </div>
+      <p class="term-dates value" data-testid="term">
+        <time data-testid="term-start" [attr.datetime]="quote().startDate">{{
+          display(quote().startDate)
+        }}</time>
+        <span class="visually-hidden"> to </span>
+        <time data-testid="term-end" [attr.datetime]="quote().termEndDate">{{
+          display(quote().termEndDate)
+        }}</time>
+      </p>
+    </div>
+  </div>
+</article>

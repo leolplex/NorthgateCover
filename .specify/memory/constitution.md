@@ -1,20 +1,17 @@
 <!--
 Sync Impact Report
-- Version change: 1.2.0 → 1.3.0 (MINOR: new principle added)
-- Modified principles: none renamed
-- Added principles:
-  - VIII. Continuous Code Quality Loop
-- Modified sections:
-  - Development Workflow & Quality Gates: quality loop at author, pre-commit and pre-push;
-    loop summary in PR descriptions; risk tiers decide human review depth; escaped issues fed
-    back with /tune-quality-loop
-  - Governance: quality-reviewer added to compliance checks
+- Version change: 1.3.0 → 1.4.0 (MINOR: materially expanded guidance)
+- Modified principles:
+  - II. Small Incremental Changes: added the `build` kind (build, CI and tooling configuration),
+    and stated that test-first tests land in the same commit as the behavior they drive, so every
+    commit stays green
+- Added sections: none
 - Removed sections: none
-- Templates requiring updates: none edited by this command; plan/spec/tasks templates read the
-  constitution at runtime. ⚠ Consider aligning speckit-implement with Principles II, VI, VII
-  and VIII (run the loop per increment).
-- Deferred TODOs: none. CLAUDE.md, which the quality loop reads for conventions, does not exist
-  yet; it is created with the first backend/frontend code.
+- Source: /speckit-analyze on 001-quote found tooling tasks with no valid kind (C1) and
+  test-first commits that would not compile (C2).
+- Templates requiring updates: none edited by this command. The small-incremental-changes skill,
+  split-change and increment-reviewer were updated alongside, as the single source of kinds.
+- Deferred TODOs: none.
 -->
 
 # Northgate Cover Small Business Policies Constitution
@@ -38,11 +35,14 @@ Every change MUST ship as a sequence of **increments**, as defined by the
 single source of truth for kinds, thresholds and decomposition conventions):
 
 - Each increment has exactly one **kind**: `refactor`, `behavior`, `deps`, `generated`,
-  `format`, `test` or `docs`. A change that needs two kinds to describe is two increments;
-  dependency updates and generated boilerplate are always isolated from functional changes.
+  `build`, `format`, `test` or `docs`. A change that needs two kinds to describe is two
+  increments. Dependency updates, generated boilerplate, and build or tooling configuration are
+  always isolated from functional changes.
 - Each increment leaves the build and tests green and lands as its own commit whose message
   starts with its kind (e.g. `refactor: extract PremiumCalculator`), so every commit can be
-  reverted and bisected on its own.
+  reverted and bisected on its own. Tests written first for new behavior (Principle VII) are
+  seen failing during the increment and land in the same `behavior` commit as the code that
+  makes them pass. A commit never contains code that does not compile.
 - A `refactor` increment MUST NOT change observable behavior or existing test assertions.
 - Soft thresholds on change size, file count and subsystem breadth MUST trigger decomposition
   before review begins; an increment that still crosses one carries a justification in its
@@ -245,4 +245,4 @@ check the work. Any
 deviation MUST be justified in the plan's complexity tracking or the PR description. The skills and agents named here are the runtime
 guidance; when they and this document disagree, this document wins and the skill is updated.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.4.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05

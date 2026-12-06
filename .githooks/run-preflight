@@ -1,0 +1,15 @@
+#!/bin/sh
+# Runs scripts/preflight.ps1 for the given stage with PowerShell 7 when present,
+# otherwise with Windows PowerShell 5.1.
+stage="$1"
+root="$(git rev-parse --show-toplevel)"
+script="$root/scripts/preflight.ps1"
+
+if command -v pwsh >/dev/null 2>&1; then
+  exec pwsh -NoProfile -File "$script" -Stage "$stage"
+elif command -v powershell.exe >/dev/null 2>&1; then
+  exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$script" -Stage "$stage"
+else
+  echo "preflight: neither pwsh nor powershell.exe was found; install PowerShell 7." >&2
+  exit 1
+fi
