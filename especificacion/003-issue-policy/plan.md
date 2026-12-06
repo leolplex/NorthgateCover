@@ -187,11 +187,12 @@ host, then the UI, then guidance. Every increment has one kind, is green and is 
 7. `behavior`: the `IssuePolicyAsync` use case, `FindQuoteToIssueAsync` and
    `PolicyModuleRegistration`. Tests in Policy.Tests: FR-001, FR-004, FR-005, FR-015, FR-017,
    EC-002, EC-003, EC-008.
-8. `behavior`: host. `ProblemResults` for Policy errors, `GET /api/policy-options`,
-   `POST /api/policies`, `GET /api/quotes/{reference}`, wiring in `Program.cs`. 003 contract
-   tests. The `/openapi/v1.json` golden case is re-recorded (only it). Tests: US1-AS1..AS4,
-   US2-AS1..AS7, US3-AS1..AS4, FR-016, SC-002 (concurrency, P-15), SC-006. If the diff exceeds
-   the thresholds, split one endpoint per increment. **High risk.**
+8. `behavior`: host for issuing. `ProblemResults` for Policy errors, `GET /api/policy-options`,
+   `POST /api/policies`, wiring in `Program.cs`, the 003 contract test, and every refusal
+   status (400/409/422) tested with the code that maps it. The `/openapi/v1.json` golden case
+   is re-recorded (only it). Tests: US1-AS1..AS4, US2-AS1..AS7, FR-016, SC-006. **High risk.**
+   Then, per story: the concurrent race (SC-002, P-15), and later `GET /api/quotes/{reference}`
+   with US3 ([tasks.md](tasks.md) T014, T017).
 9. `behavior` (frontend): `AgentName` store and header field, policy options, and client checks
    for the name (FR-010, EC-011, US2-AS6).
 10. `behavior` (frontend): "Issue policy" on the quote result, and the confirmation showing the

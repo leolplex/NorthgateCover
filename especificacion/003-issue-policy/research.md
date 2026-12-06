@@ -11,8 +11,8 @@ replaces one. Bare IDs (FR-004) are this spec's; `001:` and `002:` IDs are earli
 
   | Project | Holds | References |
   |---|---|---|
-  | `Northgate.Policy.Contracts` | `IPolicyModule`, commands, results, `PolicyErrorCode` | BuildingBlocks |
-  | `Northgate.Policy.Domain` | `Policy`, `PolicyVersion`, `PremiumMovement`, issue rules | BuildingBlocks |
+  | `Northgate.Policy.Contracts` | `IPolicyModule`, commands, results, `PolicyErrorCode` | BuildingBlocks, Quoting.Contracts (`QuoteToIssue` carries `CreatedQuote`) |
+  | `Northgate.Policy.Domain` | `Policy`, `PolicyVersion`, `PremiumMovement`, issue rules | BuildingBlocks, Contracts |
   | `Northgate.Policy.Application` | `PolicyModule` (implements `IPolicyModule`), `IPolicyStore` port | Domain, Contracts, **Quoting.Contracts** |
   | `Northgate.Policy.Infrastructure` | `PolicyDbContext`, configurations, migrations, `PolicyStore`, `PolicyModuleRegistration` | Application |
 

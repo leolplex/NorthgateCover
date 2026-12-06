@@ -18,11 +18,11 @@ are written first, seen failing, and land in the same commit as the code that ma
 
 **Spec IDs in tests**: this feature's IDs are qualified, `[Trait("Spec", "003:FR-004")]` in .NET
 and `describe('003:FR-010 …')` in Angular. Each task lists the IDs its tests must carry. The
-acceptance-coverage check enforces them once the spec leaves Draft (T027).
+acceptance-coverage check enforces them once the spec leaves Draft (T026).
 
 **Organization**: grouped by user story. **Each task with a kind is exactly one increment**
 (`small-incremental-changes`): one kind (in parentheses), green, its own commit, kind as the
-message prefix. Tasks without a kind (T025, T026) are run-and-report and produce no commit.
+message prefix. Tasks without a kind (T024, T025) are run-and-report and produce no commit.
 Size follows the skill's Policy: about 200 changed hand-written lines, 10 files, 1 subsystem.
 Generated EF migration files are counted apart, as `generated` content inside the task that
 needs them, and say so in the commit message.
@@ -31,7 +31,7 @@ Before each commit:
 - the pre-commit hook runs `scripts/preflight.ps1 -Stage pre-commit`;
 - run `dotnet build Northgate.slnx -warnaserror` and `dotnet test --solution Northgate.slnx --no-build`;
   for frontend tasks also `cd src/frontend; npm.cmd test -- --watch=false`;
-- run a `code-quality-loop` pre-commit pass. **High** risk tier: T009, T010, T013, T015, T016.
+- run a `code-quality-loop` pre-commit pass. **High** risk tier: T009, T010, T011, T014.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -55,8 +55,9 @@ Before each commit:
     plus `ProblemResults.cs`.
   - Update the `.DESCRIPTION` block.
   - Until T008 adds `PolicyErrorCode.cs`, the 003 server codes are missing on the backend side.
-    So a catalogue whose spec `**Status**` is Draft is reported but not enforced, the same rule
-    as the coverage check.
+    While a catalogue's spec `**Status**` is Draft, only "documented but missing in the
+    backend" is waived. A code that exists on both sides must still have the same message, so
+    wording drift is caught from T008 on.
   - Verify by deleting one message from a copy of the 001 catalogue: the check fails. Restore
     it.
 - [ ] T002 [P] (test) Relax the R01 OpenAPI test in
@@ -75,7 +76,8 @@ Before each commit:
   `Class1.cs`.
 - [ ] T004 (build) Wire the references from research P-01:
   - Contracts → BuildingBlocks, Quoting.Contracts.
-  - Domain → BuildingBlocks.
+  - Domain → BuildingBlocks, Contracts (for `PolicyError` and `PolicyErrorCode`, as
+    Quoting.Domain does).
   - Application → Domain, Contracts, Quoting.Contracts.
   - Infrastructure → Application.
   - Policy.Tests → Policy.Infrastructure, Quoting.Infrastructure.
@@ -214,8 +216,12 @@ business, term and premium, and one ISSUE movement with who, when and why (quick
     - Issued on 2027-01-04 → issued.
     - `MidnightCrossingClock` (copy the Quoting test helper into Policy.Tests): one business day
       is used.
-    - Traits `003:FR-001`, `003:FR-017`, `003:EC-002`, `003:EC-008`, `003:US1-AS1`,
-      `003:US1-AS2`, `003:US1-AS3`, `003:US1-AS4`.
+    - `Q-999999` → `QuoteNotFound`, and nothing is saved.
+    - Issuing Q-000001 a second time → `AlreadyIssued`, naming `P-000001`, and still one policy.
+    - A rule error from `Policy.Issue` (expired) → `NotIssuable`. A bad name → `Invalid`.
+    - Traits `003:FR-001`, `003:FR-004`, `003:FR-005`, `003:FR-017`, `003:EC-002`,
+      `003:EC-003`, `003:EC-008`, `003:US1-AS1`, `003:US1-AS2`, `003:US1-AS3`, `003:US1-AS4`,
+      `003:US2-AS2`, `003:US2-AS3`.
   - Code:
     - `IPolicyModule` with `GetPolicyOptions` and `IssuePolicyAsync`, in Policy.Contracts.
     - `PolicyModule` (internal) in Policy.Application:
@@ -238,11 +244,30 @@ business, term and premium, and one ISSUE movement with who, when and why (quick
       is 201 with the contract's example values (US1-AS1, US1-AS2).
     - The RC-06 quote issues at 2,475.00 with the breakdown 2,250.00 + 225.00 (US1-AS4).
     - `GET /api/policy-options` returns `agentNameMaxLength` 100.
+  - Refusal tests, in `tests/backend/Northgate.Api.Tests/Policies/IssuePolicyRefusalTests.cs`.
+    Each asserts the status, the codes and messages from contracts/error-codes.md, and that
+    the `Policies` and `PremiumMovements` row counts did not change. Move the clock with
+    `NorthgateApiFactory.Clock`.
+    - Q-000001 on 2027-01-05 → 422 `QUOTE_EXPIRED`, "Quote Q-000001 expired on 2027-01-04.
+      Create a new quote." (US2-AS1, EC-001);
+    - the start-passed case of US2-AS5 → 422 `QUOTE_START_DATE_PASSED`;
+    - `Q-999999` → 422 `QUOTE_NOT_FOUND`, "No quote has this reference." (US2-AS3);
+    - issuing Q-000001 twice → the second is 409 `QUOTE_ALREADY_ISSUED`, "Quote Q-000001 has
+      already been issued as policy P-000001." (US2-AS2, EC-003);
+    - no `agentName` → 400 `AGENT_NAME_REQUIRED`; no `quoteReference` → 400
+      `QUOTE_REFERENCE_REQUIRED`;
+    - a bad name on an expired quote → 400 with both errors (EC-012);
+    - an unreadable body → 400 `REQUEST_MALFORMED` alone.
   - Also add `tests/backend/Northgate.Api.Tests/Contract/IssuePolicyContractTests.cs`.
     Following `OpenApiContractTests`, it checks the operations and shapes of
     `getPolicyOptions` and `issuePolicy` against `especificacion/003-issue-policy/contracts/openapi.yaml`.
-  - Traits `003:FR-007`, `003:FR-016`, `003:US1-AS1`, `003:US1-AS2`, `003:US1-AS4`,
-    `003:US2-AS7`.
+  - Traits `003:FR-003`, `003:FR-004`, `003:FR-005`, `003:FR-007`, `003:FR-016`,
+    `003:FR-018`, `003:FR-019`, `003:US1-AS1`, `003:US1-AS2`, `003:US1-AS4`, `003:US2-AS1`,
+    `003:US2-AS2`, `003:US2-AS3`, `003:US2-AS5`, `003:US2-AS6`, `003:US2-AS7`, `003:EC-001`,
+    `003:EC-003`, `003:EC-004`, `003:EC-012`, `003:SC-006`.
+  - Expected to cross the 10-file limit (endpoints, DTOs, `ProblemResults`, `Program.cs`, the
+    factory and three test files). Say so in the commit message. If it also crosses about 200
+    lines, split `GET /api/policy-options` into its own increment first.
   - Code:
     - `src/backend/Northgate.Api/Policies/`: `IssuePolicyEndpoint`, `PolicyOptionsEndpoint`,
       and `PolicyDtos` (`IssuePolicyRequestDto`, `PolicyDto`, versions, movements; amounts with
@@ -300,50 +325,28 @@ policy.
 ## Phase 4: User Story 2 - Refuse quotes that cannot be issued (Priority: P1)
 
 **Goal**: expired, already issued, unknown and past-start quotes, and a missing name, are
-refused with their reason. Nothing is saved, and one quote never becomes two policies.
+refused with their reason. Nothing is saved, and one quote never becomes two policies. The
+rules and their API refusals land with the code that enforces them (T008, T010, T011). This
+phase adds the concurrent race and the UI for each refusal.
 
 **Independent Test**: try each refusal and check its code, status and message, with no new
 rows. Ten concurrent issues give exactly one policy (quickstart steps 3–5).
 
-- [ ] T014 [US2] (test) Add API refusal tests for the rules T008 and T010 already enforce,
-  in `tests/backend/Northgate.Api.Tests/Policies/IssuePolicyRefusalTests.cs`. Each asserts the
-  status, the codes and messages from contracts/error-codes.md, and that the `Policies` and
-  `PremiumMovements` row counts did not change:
-  - Q-000001 on 2027-01-05 → 422 `QUOTE_EXPIRED`, "Quote Q-000001 expired on 2027-01-04. Create
-    a new quote." (US2-AS1, EC-001);
-  - the start-passed case of US2-AS5 → 422 `QUOTE_START_DATE_PASSED`;
-  - no `agentName` → 400 `AGENT_NAME_REQUIRED`;
-  - no `quoteReference` → 400 `QUOTE_REFERENCE_REQUIRED`;
-  - a bad name on an expired quote → 400 with both errors (EC-012);
-  - an unreadable body → 400 `REQUEST_MALFORMED` alone.
-
-  The clock moves through `NorthgateApiFactory.Clock`. Traits `003:US2-AS1`, `003:US2-AS5`,
-  `003:US2-AS6`, `003:US2-AS7`, `003:EC-001`, `003:EC-004`, `003:EC-012`, `003:FR-003`,
-  `003:FR-018`, `003:FR-019`, `003:SC-006`. If any of these fails, it is a defect in T008/T010:
-  fix it in a separate `behavior` increment before committing this one.
-- [ ] T015 [US2] (behavior) Add not found, already issued and the concurrent race (research P-04,
-  P-15). **High risk.**
+- [ ] T014 [US2] (behavior) Handle the concurrent race (research P-04, P-15). **High risk.**
   - Tests first:
-    - In `IssuePolicyRefusalTests.cs`:
-      - `Q-999999` → 422 `QUOTE_NOT_FOUND` "No quote has this reference." (US2-AS3);
-      - issuing Q-000001 twice → the second is 409 `QUOTE_ALREADY_ISSUED` "Quote Q-000001 has
-        already been issued as policy P-000001.", with one policy in the database (US2-AS2,
-        EC-003).
+    - In Policy.Tests, `IssuePolicyTests`: when the store reports `DuplicateQuote` (both
+      requests passed the "already issued" check), the use case returns `AlreadyIssued` with
+      the winner's number.
     - In `tests/backend/Northgate.Api.Tests/Policies/ConcurrentIssueTests.cs`:
       - the factory runs on a temporary SQLite **file** with a connection per request
         (`NorthgateApiFactory.OnFile(path)`, new);
       - ten `POST /api/policies` for one quote are started together with `Task.WhenAll`;
       - assert exactly one 201 and nine 409s naming the same policy number, and one row in
         each of `Policies` and `PremiumMovements`. The file is deleted afterwards.
-    - In Policy.Tests, `IssuePolicyTests`: when the store reports `DuplicateQuote`, the use
-      case returns `AlreadyIssued` with the winner's number.
-    - Traits `003:FR-004`, `003:FR-005`, `003:US2-AS2`, `003:US2-AS3`, `003:US2-AS4`,
-      `003:EC-003`, `003:SC-002`.
-  - Code: in `PolicyModule`, `QuoteNotFound` when `FindQuoteAsync` returns null. Catch
-    `DuplicateQuote` from `PolicyStore.AddAsync`, read the winner, and return `AlreadyIssued`.
-  - If T010 already implemented part of this, the tests still land here, each seen failing
-    first by disabling the branch it covers.
-- [ ] T016 [US2] (behavior) Show the refusals in the frontend:
+    - Traits `003:FR-004`, `003:US2-AS4`, `003:SC-002`.
+  - Code: in `PolicyModule`, catch `DuplicateQuote` from `PolicyStore.AddAsync`, read the
+    winner, and return `AlreadyIssued`.
+- [ ] T015 [US2] (behavior) Show the refusals in the frontend:
   - Tests first, in `src/frontend/src/app/policies/issue-policy.spec.ts`:
     - a 409 shows the server message with the policy number;
     - a 422 shows "expired" and "start date has passed" messages from the server;
@@ -368,7 +371,7 @@ issue it.
 **Independent Test**: look up a valid, an issued, an expired, a past-start and an unknown
 reference, and check status, `blockedBy` and the issue action (quickstart steps 3, 5, 6, 7).
 
-- [ ] T017 [US3] (behavior) Add `FindQuoteToIssueAsync` to Policy (research P-03; data-model.md
+- [ ] T016 [US3] (behavior) Add `FindQuoteToIssueAsync` to Policy (research P-03; data-model.md
   "Quote status"):
   - Tests first, in
     `tests/backend/Modules/Policy/Northgate.Policy.Tests/Application/FindQuoteToIssueTests.cs`.
@@ -383,7 +386,7 @@ reference, and check status, `blockedBy` and the issue action (quickstart steps 
     - Traits `003:FR-015`, `003:US3-AS1`, `003:US3-AS2`, `003:US3-AS3`, `003:US3-AS4`.
   - Code: `IPolicyModule.FindQuoteToIssueAsync` and its implementation, sharing the rule order
     with `IssuePolicyAsync` through one private method.
-- [ ] T018 [US3] (behavior) Add the host endpoint `GET /api/quotes/{reference}`
+- [ ] T017 [US3] (behavior) Add the host endpoint `GET /api/quotes/{reference}`
   (contracts/openapi.yaml `getQuoteToIssue`):
   - Tests first, in `tests/backend/Northgate.Api.Tests/Quotes/QuoteLookupTests.cs`:
     - 200 with the contract example for Q-000001;
@@ -397,7 +400,7 @@ reference, and check status, `blockedBy` and the issue action (quickstart steps 
     `QuoteDtos.cs`, mapped in `Program.cs`.
   - Re-record only the `/openapi/v1.json` golden case again, and check that the diff is only
     the new operation.
-- [ ] T019 [US3] (behavior) Add the **Find quote** page in the frontend:
+- [ ] T018 [US3] (behavior) Add the **Find quote** page in the frontend:
   - Tests first, in `src/frontend/src/app/quotes/quote-lookup.spec.ts`:
     - the page at `/quotes/find` looks up the trimmed reference;
     - it shows the quote (reusing `QuoteResult`) with its status;
@@ -420,40 +423,40 @@ reference, and check status, `blockedBy` and the issue action (quickstart steps 
 
 ## Phase 6: Polish & cross-cutting
 
-- [ ] T020 (docs) Update `CLAUDE.md`:
+- [ ] T019 (docs) Update `CLAUDE.md`:
   - "Modules": today the modules are `Quoting` and `Policy`; Policy reads quotes only through
     `IQuotingModule`;
   - "append-only" covers policies, versions and premium movements (triggers reject UPDATE and
     DELETE);
   - the 003 ID example.
-- [ ] T021 [P] (docs) Update `README.md`:
+- [ ] T020 [P] (docs) Update `README.md`:
   - layout (Policy module and tests);
   - persistence (Policy's tables and history table);
   - the test table;
   - the run steps (agent name, Find quote);
   - the AI section entry for R02.
-- [ ] T022 (docs) Update the as-built diagrams with the c4-architecture skill:
+- [ ] T021 (docs) Update the as-built diagrams with the c4-architecture skill:
   - `docs/architecture/c4-components-api.md` gains a `policy` subgraph with `IPolicyModule`,
     `PolicyModule`, `PolicyDbContext`, `PolicyStore`;
   - `c4-containers.md` gains the Policy tables;
   - a new `c4-dynamic-issue-policy.md` shows the as-built issue flow (no outbox);
   - mark the planned steps of `target-dynamic-issue-policy.md` that are now built.
-- [ ] T023 (test) Teach `tests/backend/Northgate.ArchitectureTests/Guidance/GuidanceTests.cs` the
+- [ ] T022 (test) Teach `tests/backend/Northgate.ArchitectureTests/Guidance/GuidanceTests.cs` the
   `policy` subgraph: each component in it must sit in a `Northgate.Policy.*` assembly. Verify by
   mislabelling one component locally. Trait `002:FR-013` (guidance in step with code); this
   feature adds no ID of its own here.
-- [ ] T024 (docs) Record in `especificacion/003-issue-policy/quickstart.md` any command that
-  differed when run. Mark T001–T024 `[X]` in this file.
-- [ ] T025 Run `quickstart.md` end to end, including the `sqlite3` append-only probe and the
-  manual UI steps 1–7. Report each step's result. No commit unless T024 needs a fix.
-- [ ] T026 Run the reviewers on the branch and fix or justify each finding in its own
+- [ ] T023 (docs) Record in `especificacion/003-issue-policy/quickstart.md` any command that
+  differed when run. Mark T001–T023 `[X]` in this file.
+- [ ] T024 Run `quickstart.md` end to end, including the `sqlite3` append-only probe and the
+  manual UI steps 1–7. Report each step's result. No commit unless T023 needs a fix.
+- [ ] T025 Run the reviewers on the branch and fix or justify each finding in its own
   increment:
   - `increment-reviewer` (shape);
   - `verification-reviewer` (every 003 ID has a test);
   - `code-quality-loop` pre-push;
   - `preflight` pre-push.
-- [ ] T027 (docs) Set `especificacion/003-issue-policy/spec.md` `**Status**: Implemented`,
-  which turns on acceptance-coverage enforcement for 003. Mark T025–T027 `[X]`. Pre-push must
+- [ ] T026 (docs) Set `especificacion/003-issue-policy/spec.md` `**Status**: Implemented`,
+  which turns on acceptance-coverage enforcement for 003. Mark T024–T026 `[X]`. Pre-push must
   stay 12/12.
 
 ---
@@ -464,10 +467,10 @@ reference, and check status, `blockedBy` and the issue action (quickstart steps 
 T001 ─┐
 T002 ─┼─► T003 ► T004 ► T005, T006 ─► T007 ─► T008 ─► T009 ─┬─► US1: T010 ► T011 ► T012 ► T013
       │                                                    │
-      │                                                    ├─► US2: T014 ► T015 ► T016   (after T011)
+      │                                                    ├─► US2: T014 ► T015   (after T011)
       │                                                    │
-      │                                                    └─► US3: T017 ► T018 ► T019   (after T011, T013)
-      └──────────────────────────────────────────────────────────► Polish: T020..T027 (after all stories)
+      │                                                    └─► US3: T016 ► T017 ► T018   (after T011, T013)
+      └──────────────────────────────────────────────────────────► Polish: T019..T026 (after all stories)
 ```
 
 - **Setup (T001–T006)**: T001 and T002 are independent. The projects (T003) come before their
@@ -475,10 +478,10 @@ T002 ─┼─► T003 ► T004 ► T005, T006 ─► T007 ─► T008 ─► T0
 - **Foundational (T007–T009)**: T007 (Quoting) is independent of T008 (Policy domain) in code,
   but stays sequential for review. T009 needs T008's types.
 - **US1 (T010–T013)**: the MVP. T012 can run alongside T011 (frontend vs. backend).
-- **US2 (T014–T016)**: needs T011's endpoint. T016 needs T013's component.
-- **US3 (T017–T019)**: needs T010's use case and T011's host wiring. T019 reuses T013's
+- **US2 (T014–T015)**: needs T011's endpoint. T015 needs T013's component.
+- **US3 (T016–T018)**: needs T010's use case and T011's host wiring. T018 reuses T013's
   `IssuePolicy`.
-- **Polish**: after the stories. T020 and T021 are parallel.
+- **Polish**: after the stories. T019 and T020 are parallel.
 
 ## Parallel opportunities
 
@@ -486,8 +489,8 @@ T002 ─┼─► T003 ► T004 ► T005, T006 ─► T007 ─► T008 ─► T0
 - T005 ‖ T006: different csproj files.
 - T011 ‖ T012: backend host vs. frontend name field (T012 needs only the contract, and mocks
   HTTP).
-- T017 ‖ T016: Policy.Application vs. frontend.
-- T020 ‖ T021: CLAUDE.md vs. README.
+- T016 ‖ T015: Policy.Application vs. frontend.
+- T019 ‖ T020: CLAUDE.md vs. README.
 
 Example for US1 with two agents: one takes T010 → T011, the other T012. Then both meet at T013.
 
@@ -495,10 +498,11 @@ Example for US1 with two agents: one takes T010 → T011, the other T012. Then b
 
 - **MVP**: Phases 1–3 (T001–T013). An agent can issue a policy from a quote just created, with
   their name recorded. Stop and validate with quickstart steps 1–2.
-- **Then US2** (T014–T016) before any demo to users. R02's two explicit rules ("expired cannot
-  be issued", "at most one policy") are only proven over the API there.
-- **Then US3** (T017–T019): customers who call back later.
-- **Then Polish** (T020–T027): guidance, diagrams, reviewers, and Status → Implemented.
+- **Then US2** (T014–T015) before any demo to users. The refusals are already enforced and
+  tested over the API in T010–T011. US2 adds the concurrent race, the last part of "at most
+  one policy", and shows each refusal properly in the UI.
+- **Then US3** (T016–T018): customers who call back later.
+- **Then Polish** (T019–T026): guidance, diagrams, reviewers, and Status → Implemented.
 
 Every task leaves the build and all tests green and is committed on its own (constitution
-Principle II). Nothing is pushed until T026's reviewers and preflight pass.
+Principle II). Nothing is pushed until T025's reviewers and preflight pass.
