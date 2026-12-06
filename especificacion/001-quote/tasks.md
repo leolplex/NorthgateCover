@@ -445,7 +445,7 @@ single form-level error.
   - where the tests live (`tests/backend/`, `tests/scenarios/`, and frontend `*.spec.ts` next to
     the code)
   - R01 scope and cuts (reopening quotes moved to R02)
-- [ ] T042 Run [quickstart.md](quickstart.md) end to end: the automated verification, all ten
+- [X] T042 Run [quickstart.md](quickstart.md) end to end: the automated verification, all ten
   manual scenarios (including the SC-003 and SC-004 timings), the API spot checks and the
   immutability check. Each gap found is fixed as its own increment.
 - [ ] T043 Run the pre-push gates and paste their summaries into the PR description:
