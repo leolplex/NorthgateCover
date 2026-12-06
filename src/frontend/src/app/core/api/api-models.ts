@@ -11,6 +11,13 @@ export interface BusinessTypeOption {
   ratePerThousand: number;
 }
 
+/** The rating rules' parameters, for each breakdown line's working (FR-002). */
+export interface RatingParameters {
+  largeValueThreshold: number;
+  largeValueLoadingPercent: number;
+  minimumPremium: number;
+}
+
 export interface QuoteOptions {
   today: BusinessDate;
   startDateMin: BusinessDate;
@@ -19,6 +26,7 @@ export interface QuoteOptions {
   insuredValueMax: number;
   businessNameMaxLength: number;
   businessTypes: BusinessTypeOption[];
+  rating: RatingParameters;
 }
 
 export interface CreateQuoteRequest {
