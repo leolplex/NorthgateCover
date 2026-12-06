@@ -4,7 +4,8 @@ Each module is a **vertical slice** with its own layers and its own tables. Host
 modules reach a module only through its **Contracts** project; nothing references another
 module's Application, Domain or Infrastructure.
 
-**Built** solid (R01 code, to be moved into this layout) · **planned** light, dashed border ·
+**Built** solid (the Quoting module, the REST host and the building blocks, restructured in
+feature 002) · **planned** light, dashed border ·
 **draft \*** grey, dashed border and arrows.
 
 ```mermaid
@@ -77,12 +78,14 @@ flowchart TB
   consistent in a single transaction and later become a single service.
 - **Module rules.** A module owns its tables (no other module reads them), exposes commands,
   queries and events only through `*.Contracts`, and its Domain references only the building
-  blocks. These rules are meant to be enforced by architecture tests in the refactor.
+  blocks. These rules are enforced as AR-1..AR-5 by `tests/backend/Northgate.ArchitectureTests`.
 - **Crossing modules.** Policy reads a quote through `Quoting.Contracts` (in-process today, an
   HTTP call after a split). Events that other parts react to (Document Service \*, later
   reporting) go through the outbox \* and the broker \*.
 - **Building blocks** hold pure, shared rules with no data of their own: the business calendar
   and the rating rules that both quoting (R01) and endorsement (R03) need.
-- **What changes in R01 code.** `Northgate.Domain` splits into `Quoting.Domain` and the
-  building blocks; the endpoint logic moves into `Quoting.Application`; persistence moves into
-  `Quoting.Infrastructure`. Behavior and the API contract stay the same.
+- **What changed in R01 code (feature 002, built).** The former domain library split into
+  `Quoting.Domain` and the building blocks; the endpoint logic moved into
+  `Quoting.Application`; persistence moved into `Quoting.Infrastructure`. Behavior, the API
+  contract and the database schema stayed the same. `GetQuote` in `Quoting.Contracts` is still
+  planned, for R02.

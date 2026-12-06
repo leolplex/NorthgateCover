@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Northgate.Api.Tests.Infrastructure;
-using Northgate.Domain.Tests.Rating;
+using Northgate.BuildingBlocks.Tests.Rating;
 
 namespace Northgate.Api.Tests.Quotes;
 

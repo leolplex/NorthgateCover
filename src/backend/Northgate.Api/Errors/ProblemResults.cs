@@ -1,4 +1,4 @@
-using Northgate.Domain.Quotes;
+using Northgate.Quoting.Contracts;
 
 namespace Northgate.Api.Errors;
 

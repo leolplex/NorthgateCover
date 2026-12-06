@@ -11,7 +11,17 @@ The constitution is `.specify/memory/constitution.md`; feature specs live in
 - **"Today"** comes only from `BusinessCalendar`, which reads the injected `TimeProvider` in the
   business time zone (Europe/Madrid by default). `DateTime.Now`, `DateTime.UtcNow` and
   `new Date()` in the browser are not used for business dates.
-- **`Northgate.Domain`** is pure: it has no ASP.NET Core or EF Core references.
+- **Modules** (constitution Principle IX): the backend is a modular monolith. Each module is a
+  vertical slice under `src/backend/Modules/<M>/` with `Northgate.<M>.Contracts`, `.Application`,
+  `.Domain` and `.Infrastructure`; today the only module is `Quoting`.
+  - Each module owns its tables, mapped only by its own `DbContext` and migrations.
+  - Code outside a module, whether the host or another module, uses only the module's
+    `*.Contracts`, plus `<M>ModuleRegistration` to register it.
+  - The host `Northgate.Api` holds no logic: routing, JSON, Problem Details, OpenAPI and
+    configuration only.
+  - Module `Domain` projects and `Northgate.BuildingBlocks` (calendar, rating rules, money) are
+    pure: no ASP.NET Core, EF Core, hosting or package references.
+  - These rules are AR-1..AR-5, enforced by `tests/backend/Northgate.ArchitectureTests`.
 - **Quotes and premium movements are append-only**: no update or delete path in code, and a
   database trigger rejects updates.
 

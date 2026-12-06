@@ -11,7 +11,7 @@
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\scenarios\*.json" Link="scenarios\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- One loader for the shared rating dataset (tests/scenarios). -->
-    <Compile Include="..\Northgate.Domain.Tests\Rating\ReferenceCases.cs" Link="Scenarios\ReferenceCases.cs" />
+    <Compile Include="..\Northgate.BuildingBlocks.Tests\Rating\ReferenceCases.cs" Link="Scenarios\ReferenceCases.cs" />
   </ItemGroup>
 
   <ItemGroup>

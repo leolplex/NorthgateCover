@@ -1,8 +1,8 @@
 # Containers — Northgate Cover (R01)
 
 The three parts that run: the Angular app in the agent's browser, the API, and its SQLite
-database. `Northgate.Domain` is a library inside the API, not a container (see
-[c4-components-api.md](c4-components-api.md)).
+database. Inside the API, the host, the Quoting module and the building blocks are libraries of
+one deployable, not containers (see [c4-components-api.md](c4-components-api.md)).
 
 ```mermaid
 flowchart LR
@@ -11,7 +11,7 @@ flowchart LR
   subgraph northgate["Northgate Cover [Software system]"]
     direction LR
     webApp["<b>Quote web app</b><br/><i>[Container: Angular 20, TypeScript]</i><br/>Quote form and quote document;<br/>runs in the agent's browser"]
-    api["<b>Quote API</b><br/><i>[Container: ASP.NET Core minimal API]</i><br/>Validates, prices and saves quotes;<br/>owns every business rule"]
+    api["<b>Quote API</b><br/><i>[Container: ASP.NET Core minimal API]</i><br/>Modular monolith: a host without logic<br/>and the Quoting module, which validates,<br/>prices and saves quotes"]
     db[("<b>Quote store</b><br/><i>[Container: SQLite, northgate.db]</i><br/>Append-only Quotes table,<br/>money as integer cents")]
   end
 
@@ -38,6 +38,10 @@ flowchart LR
 - **Money.** `decimal` in code, INTEGER cents in SQLite (research R-05).
 - **Saved quotes never change.** There is no update or delete path, and the `Quotes_NoUpdate`
   trigger rejects any UPDATE (FR-012, EC-014).
+- **One deployable, modules inside.** Feature 002 restructured the API into a host, the Quoting
+  module and pure building blocks, with no change to the contract or the database. The module
+  owns the `Quotes` table and could become its own service later (constitution Principle IX,
+  [target-components-monolith.md](target-components-monolith.md)).
 - **Running locally.** `ng serve` serves the app and proxies `/api` to the API on
   `http://localhost:5080` (`src/frontend/proxy.conf.json`). No production hosting is defined in
   R01, so there is no deployment diagram yet.
