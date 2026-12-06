@@ -14,7 +14,8 @@ up, the term and the date it is valid until.
 - **Backend**: a .NET 10 minimal API over a pure domain library, persisting to SQLite with an
   immutability trigger. "Today" comes from an injected `TimeProvider` and the Europe/Madrid
   business calendar.
-- **Frontend**: an Angular 22 form whose limits come from the API.
+- **Frontend**: an Angular 22 form whose limits come from the API. The result is laid out as a
+  quote document whose breakdown shows each line's working (research R-14).
 - **Errors**: RFC 9457 Problem Details with stable codes.
 
 Details and alternatives are in [research.md](research.md).
@@ -24,7 +25,8 @@ Details and alternatives are in [research.md](research.md).
 **Language/Version**: C# 14 / .NET 10 (LTS) backend; TypeScript / Angular 22 frontend
 
 **Primary Dependencies**: ASP.NET Core minimal APIs, Microsoft.AspNetCore.OpenApi, EF Core 10 +
-Microsoft.EntityFrameworkCore.Sqlite; Angular 22 with Angular Material
+Microsoft.EntityFrameworkCore.Sqlite; Angular 22 with Angular Material; `@fontsource/ibm-plex-sans`
+and `@fontsource/ibm-plex-mono` (self-hosted fonts, R-14)
 
 **Storage**: SQLite file via EF Core (money as INTEGER cents, update-blocking trigger), see
 research R-05
@@ -46,7 +48,8 @@ under 1 min (SC-003). Trivial load: a handful of agents.
 - every "today" read through the business clock
 - one error format
 - saved quotes immutable
-- no hard-coded rates or date windows in the frontend
+- no hard-coded rates, rating parameters or date windows in the frontend
+- UI at WCAG AA contrast (4.5:1 text), touch targets ≥ 44 px, usable at 390 px wide (R-14)
 
 **Scale/Scope**: 2 endpoints, 1 table, 1 screen (form + result); single agent role, no auth
 
@@ -118,7 +121,9 @@ src/backend/
 src/frontend/                      # Angular 22 workspace; Angular 20+ file naming (no .component/.service suffix)
 └── src/app/
     ├── core/api/                  # api-models.ts, problem-details.ts, error-messages.ts (+ *.spec.ts)
-    └── quotes/                    # quote-api.ts, quote-form.*, quote-result.*, quote-page.* (+ *.spec.ts)
+    ├── quotes/                    # quote-api.ts, quote-form.* (form bar), quote-result.* (quote document), quote-page.* (+ *.spec.ts)
+    └── app.html, app.scss         # app shell: dark header (R-14)
+src/frontend/src/styles.scss       # Material theme: IBM Plex, primary #0B4F8A (R-14)
 
 tests/
 ├── scenarios/
@@ -167,6 +172,10 @@ code they drive (constitution v1.4.0). [tasks.md](tasks.md) expands this.
     single message map
 11. `build`: acceptance-coverage and error-catalog checks; `docs`: README sections for the
     persistence choice, test locations and how to run
+12. UI direction C, the quote document (research R-14): `deps`: self-hosted fonts; `behavior`:
+    theme and app shell; `behavior`: rating parameters in `GET /api/quote-options` (contract and
+    endpoint together); `behavior`: the form bar; `behavior`: the quote document; `docs`:
+    quickstart visual and narrow-screen scenarios
 
 ## Complexity Tracking
 
