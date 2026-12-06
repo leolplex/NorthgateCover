@@ -1,5 +1,6 @@
 using System.Globalization;
 using Northgate.BuildingBlocks.Calendar;
+using Northgate.BuildingBlocks.Money;
 using Northgate.BuildingBlocks.Rating;
 
 namespace Northgate.Domain.Quotes;
@@ -105,7 +106,7 @@ public sealed class QuoteRequestValidator(BusinessCalendar calendar)
         }
         // Exactly 2 decimals from here on: 150000.000 and 150000 both become 150000.00, so the
         // quote, the database and the response carry one representation (FR-003, FR-005).
-        return decimal.Round(value.Value, 2, MidpointRounding.ToEven) + 0.00m;
+        return Money.WithCents(decimal.Round(value.Value, 2, MidpointRounding.ToEven));
     }
 
     private static DateOnly? ValidateStartDate(string? raw, DateWindow window, List<QuoteError> errors)
