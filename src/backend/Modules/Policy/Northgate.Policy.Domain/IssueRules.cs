@@ -57,5 +57,22 @@ public static class IssueRules
         return null;
     }
 
+    /// <summary>The reference is missing, empty or only whitespace (003 FR-001).</summary>
+    public static PolicyError QuoteReferenceRequired() =>
+        new(PolicyErrorCode.QuoteReferenceRequired, QuoteReferenceField, PolicyErrorCode.Messages.QuoteReferenceRequired);
+
+    /// <summary>No quote has the reference (003 FR-005, EC-006).</summary>
+    public static PolicyError QuoteNotFound() =>
+        new(PolicyErrorCode.QuoteNotFound, QuoteReferenceField, PolicyErrorCode.Messages.QuoteNotFound);
+
+    /// <summary>A policy already exists for the quote (003 FR-004).</summary>
+    public static PolicyError QuoteAlreadyIssued(string quoteReference, string policyNumber)
+    {
+        var message = PolicyErrorCode.Messages.QuoteAlreadyIssued
+            .Replace("{quoteReference}", quoteReference, StringComparison.Ordinal)
+            .Replace("{policyNumber}", policyNumber, StringComparison.Ordinal);
+        return new PolicyError(PolicyErrorCode.QuoteAlreadyIssued, QuoteReferenceField, message);
+    }
+
     private static string Iso(DateOnly date) => date.ToString(DateFormat, CultureInfo.InvariantCulture);
 }
