@@ -15,7 +15,8 @@ import { AgentName } from './agent-name';
  * The header's "Issuing as …" field (003 FR-010, EC-011, research P-14). The agent enters
  * their name once and can change it; it is checked here against the limit from
  * GET /api/policy-options, with the messages from error-messages.ts. Without that limit the
- * saved name stays visible but cannot be saved again.
+ * saved name stays visible but cannot be saved again. A name the server refused opens the
+ * form with the server's message (US2-AS7).
  */
 @Component({
   selector: 'app-agent-name-field',
@@ -33,14 +34,14 @@ import { AgentName } from './agent-name';
           autocomplete="name"
           [value]="draft()"
           (input)="draft.set($any($event.target).value)"
-          [attr.aria-invalid]="error() ? 'true' : null"
-          [attr.aria-describedby]="error() ? 'agent-name-error' : null"
+          [attr.aria-invalid]="shownError() ? 'true' : null"
+          [attr.aria-describedby]="shownError() ? 'agent-name-error' : null"
         />
         <button type="submit" [disabled]="maxLength() === null">Save</button>
-        @if (agentName.value() !== null) {
+        @if (agentName.value() !== null && agentName.problem() === null) {
           <button type="button" (click)="cancel()">Cancel</button>
         }
-        @if (error(); as message) {
+        @if (shownError(); as message) {
           <p id="agent-name-error" class="error" role="alert">{{ message }}</p>
         }
       </form>
@@ -115,10 +116,13 @@ export class AgentNameField {
   /** The form shows when the agent asked to edit, or whenever no name is saved. */
   private readonly editRequested = signal(false);
   protected readonly editing = computed(
-    () => this.editRequested() || this.agentName.value() === null,
+    () =>
+      this.editRequested() || this.agentName.value() === null || this.agentName.problem() !== null,
   );
   protected readonly draft = signal(this.agentName.value() ?? '');
   protected readonly error = signal<string | null>(null);
+  /** This field's own check first, else the server's message about the saved name. */
+  protected readonly shownError = computed(() => this.error() ?? this.agentName.problem());
   protected readonly unavailableMessage = clientErrorMessage('POLICY_OPTIONS_UNAVAILABLE');
 
   constructor() {

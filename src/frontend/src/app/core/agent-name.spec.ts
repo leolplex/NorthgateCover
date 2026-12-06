@@ -51,4 +51,15 @@ describe('003:FR-010 003:EC-011 AgentName', () => {
 
     expect(fresh().value()).toBeNull();
   });
+
+  it('003:US2-AS7 holds the server message about the name until a new name is saved', () => {
+    const agentName = fresh();
+    agentName.set('Ana');
+
+    agentName.reportProblem('Your name must be 100 characters or fewer.');
+    expect(agentName.problem()).toBe('Your name must be 100 characters or fewer.');
+
+    agentName.set('Ana Garcia');
+    expect(agentName.problem()).toBeNull();
+  });
 });

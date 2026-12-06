@@ -176,4 +176,22 @@ describe('003:FR-010 003:EC-011 AgentNameField', () => {
     expect(input()).not.toBeNull();
     expect(root().querySelector('[data-testid="issuing-as"]')).toBeNull();
   });
+
+  it('003:US2-AS7 opens with the server message when the server refuses the name', async () => {
+    TestBed.inject(AgentName).set('Ana');
+    await render();
+
+    TestBed.inject(AgentName).reportProblem('Your name must be 100 characters or fewer.');
+    await fixture.whenStable();
+
+    expect(input()?.value).toBe('Ana');
+    expect(alertText()).toBe('Your name must be 100 characters or fewer.');
+    expect(input()?.getAttribute('aria-invalid')).toBe('true');
+
+    await enter('Ana Garcia');
+    expect(root().querySelector('[role="alert"]')).toBeNull();
+    expect(root().querySelector('[data-testid="issuing-as"]')?.textContent?.trim()).toBe(
+      'Issuing as Ana Garcia',
+    );
+  });
 });

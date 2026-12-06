@@ -17,12 +17,23 @@ import { PolicyApi } from './policy-api';
 /**
  * The "Issue policy" action for a quote (003 US1-AS5): sends the quote's reference and the
  * agent's name, then shows the issued policy. Without a name it asks for one and sends
- * nothing; a refusal shows the server's messages (US2-AS7).
+ * nothing; a refusal shows the server's messages above the action, and an error about the
+ * name on the header's name field (US2-AS7).
  */
 @Component({
   selector: 'app-issue-policy',
   imports: [IssuedPolicy],
   template: `
+    @if (nameMissing() && agentNameValue() === null) {
+      <p class="errors" role="alert">{{ nameRequiredMessage }}</p>
+    }
+    @if (errors().length > 0) {
+      <ul class="errors" role="alert">
+        @for (message of errors(); track $index) {
+          <li>{{ message }}</li>
+        }
+      </ul>
+    }
     @if (policy(); as issued) {
       <app-issued-policy [policy]="issued" />
     } @else {
@@ -35,16 +46,6 @@ import { PolicyApi } from './policy-api';
       >
         Issue policy
       </button>
-    }
-    @if (nameMissing() && agentNameValue() === null) {
-      <p class="errors" role="alert">{{ nameRequiredMessage }}</p>
-    }
-    @if (errors().length > 0) {
-      <ul class="errors" role="alert">
-        @for (message of errors(); track $index) {
-          <li>{{ message }}</li>
-        }
-      </ul>
     }
   `,
   styles: `
@@ -120,8 +121,13 @@ export class IssuePolicy {
           this.busy.set(false);
         },
         error: (error: unknown) => {
+          // The name's error goes to the header's name field; the rest shows above the action.
           const { fieldErrors, formErrors } = toFormErrors(error, 'POLICY_ISSUE_FAILED');
-          this.errors.set([...Object.values(fieldErrors), ...formErrors]);
+          const { agentName: nameError, ...quoteErrors } = fieldErrors;
+          if (nameError !== undefined) {
+            this.agentName.reportProblem(nameError);
+          }
+          this.errors.set([...Object.values(quoteErrors), ...formErrors]);
           this.busy.set(false);
         },
       });

@@ -33,8 +33,17 @@ function writeStored(name: string | null): void {
 export class AgentName {
   private readonly name = signal<string | null>(readStored());
 
+  private readonly serverProblem = signal<string | null>(null);
+
   /** The trimmed name, or null when the agent has not entered one. */
   readonly value = this.name.asReadonly();
+
+  /** The server's message about the saved name, until the agent saves a new one (US2-AS7). */
+  readonly problem = this.serverProblem.asReadonly();
+
+  reportProblem(message: string): void {
+    this.serverProblem.set(message);
+  }
 
   /** Saves the name trimmed; a name of spaces clears it. Length is the field's check. */
   set(name: string): void {
@@ -45,10 +54,12 @@ export class AgentName {
     }
     writeStored(trimmed);
     this.name.set(trimmed);
+    this.serverProblem.set(null);
   }
 
   clear(): void {
     writeStored(null);
     this.name.set(null);
+    this.serverProblem.set(null);
   }
 }

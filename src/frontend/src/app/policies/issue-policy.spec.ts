@@ -206,4 +206,106 @@ describe('003:US1-AS5 IssuePolicy, the Issue policy action', () => {
     await fixture.whenStable();
     expect(text('policy-number')).toBe('P-000001');
   });
+
+  describe('003:US2-AS7 refusals show the server message and issue nothing', () => {
+    function refuse(
+      status: number,
+      ...errors: { code: string; field: string | null; message: string }[]
+    ): void {
+      api.issueResult = throwError(
+        () =>
+          new HttpErrorResponse({
+            status,
+            error: { type: 'about:blank', title: 'Refused', status, errors },
+          }),
+      );
+    }
+
+    beforeEach(() => TestBed.inject(AgentName).set('Ana Garcia'));
+
+    it('003:US2-AS2 a 409 names the policy the quote was issued as', async () => {
+      refuse(409, {
+        code: 'QUOTE_ALREADY_ISSUED',
+        field: 'quoteReference',
+        message: 'Quote Q-000001 has already been issued as policy P-000007.',
+      });
+      await render();
+
+      await clickIssue();
+
+      expect(alerts()).toEqual(['Quote Q-000001 has already been issued as policy P-000007.']);
+      expect(text('policy-number')).toBeUndefined();
+    });
+
+    it('003:US2-AS1 a 422 for an expired quote shows the date it expired', async () => {
+      refuse(422, {
+        code: 'QUOTE_EXPIRED',
+        field: 'quoteReference',
+        message: 'Quote Q-000001 expired on 2027-01-04. Create a new quote.',
+      });
+      await render();
+
+      await clickIssue();
+
+      expect(alerts()).toEqual(['Quote Q-000001 expired on 2027-01-04. Create a new quote.']);
+      expect(text('policy-number')).toBeUndefined();
+    });
+
+    it('003:US2-AS5 a 422 for a start date that has passed says so', async () => {
+      refuse(422, {
+        code: 'QUOTE_START_DATE_PASSED',
+        field: 'quoteReference',
+        message: 'The start date of quote Q-000001, 2026-12-05, has passed. Create a new quote.',
+      });
+      await render();
+
+      await clickIssue();
+
+      expect(alerts()).toEqual([
+        'The start date of quote Q-000001, 2026-12-05, has passed. Create a new quote.',
+      ]);
+    });
+
+    it('003:US2-AS3 a 422 for an unknown quote shows the server message', async () => {
+      refuse(422, {
+        code: 'QUOTE_NOT_FOUND',
+        field: 'quoteReference',
+        message: 'No quote has this reference.',
+      });
+      await render();
+
+      await clickIssue();
+
+      expect(alerts()).toEqual(['No quote has this reference.']);
+    });
+
+    it('003:US2-AS7 003:EC-012 a 400 puts the name error on the name field and the quote error above the action', async () => {
+      refuse(
+        400,
+        {
+          code: 'AGENT_NAME_TOO_LONG',
+          field: 'agentName',
+          message: 'Your name must be 100 characters or fewer.',
+        },
+        {
+          code: 'QUOTE_EXPIRED',
+          field: 'quoteReference',
+          message: 'Quote Q-000001 expired on 2027-01-04. Create a new quote.',
+        },
+      );
+      await render();
+
+      await clickIssue();
+
+      expect(TestBed.inject(AgentName).problem()).toBe(
+        'Your name must be 100 characters or fewer.',
+      );
+      expect(alerts()).toEqual(['Quote Q-000001 expired on 2027-01-04. Create a new quote.']);
+      const alert = root().querySelector('[role="alert"]')!;
+      expect(
+        alert.compareDocumentPosition(issueButton()!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(text('policy-number')).toBeUndefined();
+    });
+  });
 });
