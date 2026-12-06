@@ -23,10 +23,10 @@ public sealed record QuoteValidationResult(IReadOnlyList<QuoteError> Errors, Val
 /// </summary>
 public sealed class QuoteRequestValidator(BusinessCalendar calendar)
 {
-    public const int BusinessNameMaxLength = 200;
-    public const decimal InsuredValueMin = 10_000.00m;
-    public const decimal InsuredValueMax = 2_000_000.00m;
-    public const string DateFormat = "yyyy-MM-dd";
+    public static readonly int BusinessNameMaxLength = 200;
+    public static readonly decimal InsuredValueMin = 10_000.00m;
+    public static readonly decimal InsuredValueMax = 2_000_000.00m;
+    public static readonly string DateFormat = "yyyy-MM-dd";
 
     public QuoteValidationResult Validate(QuoteRequest request) => Validate(request, calendar.Now);
 

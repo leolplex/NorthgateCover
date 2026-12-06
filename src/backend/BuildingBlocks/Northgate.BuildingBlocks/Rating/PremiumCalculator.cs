@@ -6,9 +6,9 @@ namespace Northgate.BuildingBlocks.Rating;
 /// </summary>
 public static class PremiumCalculator
 {
-    public const decimal LargeValueThreshold = 500_000.00m;
-    public const decimal LargeValueLoadingFactor = 1.10m;
-    public const decimal MinimumPremium = 150.00m;
+    public static readonly decimal LargeValueThreshold = 500_000.00m;
+    public static readonly decimal LargeValueLoadingFactor = 1.10m;
+    public static readonly decimal MinimumPremium = 150.00m;
 
     /// <summary>
     /// The large-value loading as a percentage, for display: 1.10 -> 10. Not rounded, so the
