@@ -11,11 +11,11 @@ on the field named by `field`, and shows errors with `field: null` above the for
 |------|-------|-----:|------|----------------------------|------|
 | `REQUEST_MALFORMED` | null | 400 | The body is not valid JSON, or a field has the wrong JSON type (e.g. text in `insuredValue`) | The request could not be read. Check the values and try again. | FR-011, EC-015 |
 | `BUSINESS_NAME_REQUIRED` | businessName | 400 | Missing, empty, or only whitespace after trimming | Enter the business name. | FR-007, EC-010 |
-| `BUSINESS_NAME_TOO_LONG` | businessName | 400 | More than 200 characters after trimming | The business name must be 200 characters or fewer. | FR-007, EC-010 |
+| `BUSINESS_NAME_TOO_LONG` | businessName | 400 | More than 200 characters after trimming | The business name must be {businessNameMaxLength} characters or fewer. | FR-007, EC-010 |
 | `BUSINESS_TYPE_REQUIRED` | businessType | 400 | Missing or empty | Choose a business type. | FR-004 |
 | `BUSINESS_TYPE_UNKNOWN` | businessType | 400 | Not one of OFFICE, RETAIL_SHOP, RESTAURANT, WORKSHOP | Choose one of the listed business types. | FR-004, EC-011 |
 | `INSURED_VALUE_REQUIRED` | insuredValue | 400 | Missing | Enter the insured value. | FR-005 |
-| `INSURED_VALUE_OUT_OF_RANGE` | insuredValue | 400 | Below 10,000.00 or above 2,000,000.00 (including zero and negatives) | The insured value must be between 10,000.00 and 2,000,000.00. | FR-005, EC-001, EC-002, EC-003 |
+| `INSURED_VALUE_OUT_OF_RANGE` | insuredValue | 400 | Below 10,000.00 or above 2,000,000.00 (including zero and negatives) | The insured value must be between {insuredValueMin} and {insuredValueMax}. | FR-005, EC-001, EC-002, EC-003 |
 | `INSURED_VALUE_TOO_PRECISE` | insuredValue | 400 | More than 2 decimals | The insured value can have at most 2 decimals. | FR-005, EC-003 |
 | `START_DATE_REQUIRED` | startDate | 400 | Missing, or not a valid `yyyy-MM-dd` date | Enter a valid start date. | FR-006 |
 | `START_DATE_OUT_OF_WINDOW` | startDate | 400 | Before today, or after today + 60 days, in the business time zone | The start date must be between {startDateMin} and {startDateMax}. | FR-006, EC-007, EC-008 |
@@ -37,6 +37,14 @@ on the field named by `field`, and shows errors with `field: null` above the for
   reachable through the form; they keep every error response in the one format.
 - Client-only codes (HTTP `—`) never come from the API: the frontend shows them when it gets no
   readable error from the server. They live in `error-messages.ts` and nowhere in the backend.
+
+**Placeholders**: a message names its limits with {placeholders}, filled where the message is
+made: the backend from its own limits, the frontend from GET /api/quote-options, so the form
+never shows a limit it does not enforce.
+- {businessNameMaxLength}: a whole number, e.g. 200.
+- {insuredValueMin}, {insuredValueMax}: amounts with thousands separators and 2 decimals,
+  e.g. 10,000.00.
+- {startDateMin}, {startDateMax}: ISO dates, e.g. 2026-12-05.
 
 **Single source of messages**: this table is the source of every message.
 - For server errors, the frontend shows the server's `message`.

@@ -151,7 +151,7 @@ describe('QuoteForm', () => {
       ]);
     });
 
-    it('FR-007 the name length limit comes from the options, not the form', async () => {
+    it('FR-007 EC-010 the name length limit and its message come from the options', async () => {
       fixture.componentRef.setInput('options', { ...options, businessNameMaxLength: 10 });
       await fixture.whenStable();
 
@@ -160,8 +160,27 @@ describe('QuoteForm', () => {
 
       await setInput('businessName', 'a'.repeat(11));
       expect(await errorsOf('Business name')).toEqual([
-        'The business name must be 200 characters or fewer.',
+        'The business name must be 10 characters or fewer.',
       ]);
+    });
+
+    it('FR-005 EC-001 EC-002 the insured value range and its message come from the options', async () => {
+      fixture.componentRef.setInput('options', {
+        ...options,
+        insuredValueMin: 5000,
+        insuredValueMax: 50000,
+      });
+      await fixture.whenStable();
+      const range = 'The insured value must be between 5,000.00 and 50,000.00.';
+
+      await setInput('insuredValue', '4999.99');
+      expect(await errorsOf('Insured value (€)')).toEqual([range]);
+
+      await setInput('insuredValue', '50000.01');
+      expect(await errorsOf('Insured value (€)')).toEqual([range]);
+
+      await setInput('insuredValue', '5000');
+      expect(await errorsOf('Insured value (€)')).toEqual([]);
     });
 
     it('EC-001 EC-002 an insured value outside 10,000.00..2,000,000.00 shows the range', async () => {

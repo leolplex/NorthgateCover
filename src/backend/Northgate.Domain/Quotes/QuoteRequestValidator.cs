@@ -60,7 +60,9 @@ public sealed class QuoteRequestValidator(BusinessCalendar calendar)
         }
         if (name.Length > BusinessNameMaxLength)
         {
-            errors.Add(new(QuoteErrorCode.BusinessNameTooLong, "businessName", QuoteErrorCode.Messages.BusinessNameTooLong));
+            var message = QuoteErrorCode.Messages.BusinessNameTooLong
+                .Replace("{businessNameMaxLength}", BusinessNameMaxLength.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+            errors.Add(new(QuoteErrorCode.BusinessNameTooLong, "businessName", message));
             return null;
         }
         return name;
@@ -90,7 +92,10 @@ public sealed class QuoteRequestValidator(BusinessCalendar calendar)
         }
         if (value < InsuredValueMin || value > InsuredValueMax)
         {
-            errors.Add(new(QuoteErrorCode.InsuredValueOutOfRange, "insuredValue", QuoteErrorCode.Messages.InsuredValueOutOfRange));
+            var message = QuoteErrorCode.Messages.InsuredValueOutOfRange
+                .Replace("{insuredValueMin}", InsuredValueMin.ToString("N2", CultureInfo.InvariantCulture), StringComparison.Ordinal)
+                .Replace("{insuredValueMax}", InsuredValueMax.ToString("N2", CultureInfo.InvariantCulture), StringComparison.Ordinal);
+            errors.Add(new(QuoteErrorCode.InsuredValueOutOfRange, "insuredValue", message));
             return null;
         }
         if (decimal.Round(value.Value, 2) != value.Value)

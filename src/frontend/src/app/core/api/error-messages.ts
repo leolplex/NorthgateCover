@@ -17,10 +17,11 @@ export type ClientErrorCode =
 
 export const CLIENT_ERROR_MESSAGES: Readonly<Record<ClientErrorCode, string>> = {
   BUSINESS_NAME_REQUIRED: 'Enter the business name.',
-  BUSINESS_NAME_TOO_LONG: 'The business name must be 200 characters or fewer.',
+  BUSINESS_NAME_TOO_LONG: 'The business name must be {businessNameMaxLength} characters or fewer.',
   BUSINESS_TYPE_REQUIRED: 'Choose a business type.',
   INSURED_VALUE_REQUIRED: 'Enter the insured value.',
-  INSURED_VALUE_OUT_OF_RANGE: 'The insured value must be between 10,000.00 and 2,000,000.00.',
+  INSURED_VALUE_OUT_OF_RANGE:
+    'The insured value must be between {insuredValueMin} and {insuredValueMax}.',
   INSURED_VALUE_TOO_PRECISE: 'The insured value can have at most 2 decimals.',
   START_DATE_REQUIRED: 'Enter a valid start date.',
   START_DATE_OUT_OF_WINDOW: 'The start date must be between {startDateMin} and {startDateMax}.',
