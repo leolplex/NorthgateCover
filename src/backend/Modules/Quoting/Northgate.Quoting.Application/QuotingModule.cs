@@ -73,4 +73,6 @@ internal sealed class QuotingModule(BusinessCalendar calendar, QuoteRequestValid
             Money.WithCents(quote.AnnualPremium)),
         quote.CreatedOn,
         quote.ValidUntil);
+
+    public QuoteError? CheckInsuredValue(decimal? insuredValue) => QuoteRequestValidator.CheckInsuredValue(insuredValue);
 }

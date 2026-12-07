@@ -85,6 +85,14 @@ public sealed class QuoteRequestValidator(BusinessCalendar calendar)
         return entry.Type;
     }
 
+    /// <summary>The insured-value rule alone, for an endorsement (004): the error, or null.</summary>
+    public static QuoteError? CheckInsuredValue(decimal? value)
+    {
+        var errors = new List<QuoteError>(1);
+        ValidateInsuredValue(value, errors);
+        return errors.Count == 0 ? null : errors[0];
+    }
+
     private static decimal? ValidateInsuredValue(decimal? value, List<QuoteError> errors)
     {
         if (value is null)

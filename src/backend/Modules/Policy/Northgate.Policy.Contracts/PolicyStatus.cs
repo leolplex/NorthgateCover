@@ -6,8 +6,9 @@ public enum PolicyStatus
     Active,
 }
 
-/// <summary>What a premium movement records. R03 adds Endorsement, R04 Cancellation.</summary>
+/// <summary>What a premium movement records. R04 adds Cancellation.</summary>
 public enum PremiumMovementType
 {
     Issue,
+    Endorsement,
 }

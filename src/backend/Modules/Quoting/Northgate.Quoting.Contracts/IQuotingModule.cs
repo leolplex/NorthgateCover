@@ -18,4 +18,10 @@ public interface IQuotingModule
     /// (003 EC-006). Read-only.
     /// </summary>
     Task<CreatedQuote?> FindQuoteAsync(string? reference, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The R01 insured-value rule (required, range, at most 2 decimals) on its own, for an
+    /// endorsement (004 US2-AS4): the error, or null when the value is valid.
+    /// </summary>
+    QuoteError? CheckInsuredValue(decimal? insuredValue);
 }

@@ -115,12 +115,14 @@ internal static class Converters
     private static string CodeOf(PremiumMovementType type) => type switch
     {
         PremiumMovementType.Issue => "ISSUE",
+        PremiumMovementType.Endorsement => "ENDORSEMENT",
         _ => throw new InvalidOperationException($"No code for premium movement type {type}."),
     };
 
     private static PremiumMovementType MovementTypeOf(string code) => code switch
     {
         "ISSUE" => PremiumMovementType.Issue,
+        "ENDORSEMENT" => PremiumMovementType.Endorsement,
         _ => throw new InvalidOperationException($"Unknown premium movement type code in the database: {code}"),
     };
 }
