@@ -1,6 +1,6 @@
 # Feature Specification: Search policies (R06)
 
-**Feature Branch**: `feat/007-search` | **Created**: 2026-12-07 | **Status**: Draft
+**Feature Branch**: `feat/007-search` | **Created**: 2026-12-07 | **Status**: Implemented
 
 **Input**: "R06 — Search from ENUNCIADO.md, keep it simple". Tests qualify IDs as `007:FR-001`.
 
