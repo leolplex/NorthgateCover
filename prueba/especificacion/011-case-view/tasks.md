@@ -18,7 +18,7 @@ paths are under `src/frontend/src/app/`; backend under `src/backend/`; tests und
 - [X] T003 (behavior) `APP_FEATURES` injection token `{ caseView: false }` in core/features.ts, provided at root by the token's factory (so tests and the app share the default); spec core/features.spec.ts proves the default is off (R-7)
 - [X] T004 (behavior) `BusinessDateAdapter` (parse and format dd/mm/yyyy and d/m/yyyy, invalid text gives an invalid date) and `MAT_DATE_LOCALE` `en-IE`, as `provideBusinessDateAdapter()` in each component with a date picker (component providers, so component tests get it too), replacing `provideNativeDateAdapter()` in quotes/quote-form.ts; spec core/business-date-adapter.spec.ts with `011:FR-011 011:US4-AS2` (01/03/2027 is 1 March; 31/02/2027 invalid; the start-date window's min and max round-trip) (R-4)
 - [X] T005 (refactor) One set of control rules in styles.scss: main `mat-flat-button`, other `mat-stroked-button`, destructive `.danger` stroked button in the error colour, outlined `mat-form-field`; no page uses them yet, so nothing changes on screen (R-5)
-- [ ] T006 (behavior) `CaseApi` in cases/case-api.ts: `getQuote(reference)` → `QuoteToIssue`, `getPolicy(number)` → `Policy`, `quoteOptions()` for today; spec cases/case-api.spec.ts with HttpTestingController (paths and encoding)
+- [X] T006 (behavior) `CaseApi.loadCase(reference)` in cases/case-api.ts: the quote with its issue status, then its policy when issued, through the existing `PolicyApi` reads (today comes from the existing `QuoteApi.getOptions()`); spec cases/case-api.spec.ts with HttpTestingController (one read when not issued, two when issued, encoding, 404 passes through)
 
 **Checkpoint**: flag, dates, controls and reads exist; nothing visible has changed.
 
