@@ -98,6 +98,15 @@ describe('QuoteForm', () => {
     expect(await date.getMax()).toBe('2027-02-03');
   });
 
+  it('011:US4-AS2 011:FR-011 the start date is typed day/month/year: 15/01/2027 is 15 January', async () => {
+    const date = await loader.getHarness(MatDatepickerInputHarness);
+    await date.setValue('15/01/2027');
+    await date.blur();
+
+    expect(fixture.componentInstance.form.controls.startDate.value).toEqual(new Date(2027, 0, 15));
+    expect(await date.getValue()).toBe('15/01/2027');
+  });
+
   it('FR-001 a submit emits the typed request with an ISO start date', async () => {
     await (
       await loader.getHarness(
