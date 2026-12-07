@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-07
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "R04 — Cancellation from ENUNCIADO.md, minimal"
 
