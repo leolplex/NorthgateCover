@@ -19,7 +19,7 @@ namespace Northgate.Policy.Tests.Application;
 /// one shared in-memory database (003 research P-07, P-12). Quote Q-000001 is created on
 /// 2026-12-05 (valid until 2027-01-04, cover from 2027-01-15).
 /// </summary>
-public sealed class IssuePolicyTests : IAsyncDisposable
+public sealed partial class IssuePolicyTests : IAsyncDisposable
 {
     private static readonly DateTimeOffset _created = new(2026, 12, 5, 10, 0, 0, TimeSpan.FromHours(1));
 

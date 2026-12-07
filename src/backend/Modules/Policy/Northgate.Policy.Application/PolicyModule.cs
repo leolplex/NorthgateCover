@@ -12,6 +12,23 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
 {
     public PolicyOptions GetPolicyOptions() => new(IssueRules.AgentNameMaxLength);
 
+    public async Task<QuoteToIssueResult> FindQuoteToIssueAsync(string? reference, CancellationToken cancellationToken)
+    {
+        var today = calendar.BusinessDateOf(calendar.Now);
+        var check = await CheckQuoteAsync(reference, today, cancellationToken).ConfigureAwait(false);
+        if (check.Created is not { } created)
+        {
+            return new QuoteToIssueResult(null);
+        }
+
+        // The status follows the same check as an issue (data-model.md "Quote status"), so
+        // blockedBy is exactly the error an issue would get today.
+        var status = check.PolicyNumber is not null ? QuoteIssueStatus.Issued
+            : check.Error?.Code == PolicyErrorCode.QuoteExpired ? QuoteIssueStatus.Expired
+            : QuoteIssueStatus.Valid;
+        return new QuoteToIssueResult(new QuoteToIssue(created, status, check.PolicyNumber, check.Error));
+    }
+
     public async Task<IssuePolicyResult> IssuePolicyAsync(IssuePolicy request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -35,9 +52,10 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
         }
 
         // Quote errors: checked whenever a reference is present; the first one wins.
-        var (quote, quoteError, quoteFailure) = hasReference
+        var check = hasReference
             ? await CheckQuoteAsync(request.QuoteReference, today, cancellationToken).ConfigureAwait(false)
-            : (null, null, (IssueFailure?)null);
+            : QuoteCheck.NotChecked;
+        var quoteError = check.Error;
 
         if (fieldErrors.Count > 0)
         {
@@ -45,10 +63,10 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
         }
         if (quoteError is not null)
         {
-            return IssuePolicyResult.Rejected(quoteFailure!.Value, [quoteError]);
+            return IssuePolicyResult.Rejected(check.Failure!.Value, [quoteError]);
         }
 
-        var decision = Domain.Policy.Issue(quote!, request.AgentName, now, calendar);
+        var decision = Domain.Policy.Issue(check.Quote!, request.AgentName, now, calendar);
         var policy = decision.Policy
             ?? throw new InvalidOperationException("The issue rules passed, so the policy must be issued.");
         try
@@ -71,19 +89,27 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
         return IssuePolicyResult.Rejected(IssueFailure.AlreadyIssued, [IssueRules.QuoteAlreadyIssued(quoteReference, number)]);
     }
 
-    private async Task<(IssuableQuote? Quote, PolicyError? Error, IssueFailure? Failure)> CheckQuoteAsync(
-        string? reference, DateOnly today, CancellationToken cancellationToken)
+    /// <summary>
+    /// The quote errors in their order (error-codes.md): not found, already issued, then the
+    /// quote's own rules. Shared by the issue and the lookup, so they cannot disagree.
+    /// </summary>
+    private sealed record QuoteCheck(CreatedQuote? Created, IssuableQuote? Quote, string? PolicyNumber, PolicyError? Error, IssueFailure? Failure)
+    {
+        public static readonly QuoteCheck NotChecked = new(null, null, null, null, null);
+    }
+
+    private async Task<QuoteCheck> CheckQuoteAsync(string? reference, DateOnly today, CancellationToken cancellationToken)
     {
         var created = await quoting.FindQuoteAsync(reference, cancellationToken).ConfigureAwait(false);
         if (created is null)
         {
-            return (null, IssueRules.QuoteNotFound(), IssueFailure.QuoteNotFound);
+            return new QuoteCheck(null, null, null, IssueRules.QuoteNotFound(), IssueFailure.QuoteNotFound);
         }
 
         var number = await store.FindPolicyNumberAsync(created.Reference, cancellationToken).ConfigureAwait(false);
         if (number is not null)
         {
-            return (null, IssueRules.QuoteAlreadyIssued(created.Reference, number), IssueFailure.AlreadyIssued);
+            return new QuoteCheck(created, null, number, IssueRules.QuoteAlreadyIssued(created.Reference, number), IssueFailure.AlreadyIssued);
         }
 
         var quote = new IssuableQuote(
@@ -96,7 +122,7 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
             created.Breakdown,
             created.ValidUntil);
         var ruleError = IssueRules.CheckQuote(quote, today);
-        return ruleError is null ? (quote, null, null) : (quote, ruleError, IssueFailure.NotIssuable);
+        return new QuoteCheck(created, quote, null, ruleError, ruleError is null ? null : IssueFailure.NotIssuable);
     }
 
     // Amounts always carry 2 decimals.
