@@ -8,9 +8,10 @@ namespace Northgate.ArchitectureTests;
 /// <summary>
 /// The error catalogue still matches the code after the move (002 FR-012, EC-004): every server
 /// code in 001's error-codes.md, with its message, is a QuoteErrorCode constant or a
-/// ProblemResults host code, and nothing else is. Read by reflection, so it follows the
-/// constants wherever they live; scripts/check-error-catalog.ps1 does the same from source and
-/// also covers the frontend.
+/// ProblemResults host code, and nothing else is, except codes a later feature's catalogue
+/// gives the Quoting module (008 reviews, with the 003 codes it reuses) with the same message.
+/// Read by reflection, so it follows the constants wherever they live;
+/// scripts/check-error-catalog.ps1 does the same from source and also covers the frontend.
 /// </summary>
 public sealed partial class ErrorCatalogTests
 {
@@ -21,18 +22,22 @@ public sealed partial class ErrorCatalogTests
     [Trait("Spec", "002:EC-004")]
     public void Every_server_code_and_message_in_the_catalogue_is_in_the_backend_and_nothing_else_is()
     {
-        var catalogue = ServerCodesInCatalogue();
+        var catalogue = ServerCodesInCatalogue(RepoFiles.Path(Catalog));
         var backend = QuotingCodes().Concat(HostCodes()).ToDictionary();
+        var later = Directory.GetFiles(RepoFiles.Path("especificacion"), "error-codes.md", SearchOption.AllDirectories)
+            .SelectMany(ServerCodesInCatalogue)
+            .ToLookup(code => code.Key, code => code.Value);
 
         Assert.NotEmpty(catalogue);
-        Assert.Equal(
-            catalogue.OrderBy(code => code.Key, StringComparer.Ordinal),
-            backend.OrderBy(code => code.Key, StringComparer.Ordinal));
+        Assert.All(catalogue, code => Assert.Equal(code.Value, backend.GetValueOrDefault(code.Key)));
+        Assert.All(
+            backend.Where(code => !catalogue.ContainsKey(code.Key)),
+            code => Assert.Contains(code.Value, later[code.Key]));
     }
 
     /// <summary>Rows "| `CODE` | field | http | when | message | spec |"; an em-dash HTTP cell is client-only.</summary>
-    private static Dictionary<string, string> ServerCodesInCatalogue() =>
-        File.ReadLines(RepoFiles.Path(Catalog))
+    private static Dictionary<string, string> ServerCodesInCatalogue(string path) =>
+        File.ReadLines(path)
             .Select(line => CatalogueRow().Match(line))
             .Where(row => row.Success)
             .Select(row => row.Groups["rest"].Value.Split('|'))
