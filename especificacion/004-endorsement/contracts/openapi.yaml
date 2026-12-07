@@ -18,6 +18,7 @@ paths:
         '404': {description: POLICY_NOT_FOUND, content: {application/problem+json: {}}}
         '409': {description: POLICY_CHANGED_CONCURRENTLY, content: {application/problem+json: {}}}
         '422': {description: A business rule refused it, content: {application/problem+json: {}}}
+        '500': {description: INTERNAL_ERROR, content: {application/problem+json: {}}}
 components:
   schemas:
     EndorsePolicyRequest:
