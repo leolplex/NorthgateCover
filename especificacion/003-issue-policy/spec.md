@@ -78,7 +78,7 @@ why.
 3. **US1-AS3** — **Given** today is 2027-01-04, the last day Q-000001 is valid, **When** the
    agent issues it, **Then** the policy is created.
 4. **US1-AS4** — **Given** a valid quote for a Workshop insured for 500,000.01 (premium
-   2,475.00, breakdown 2,250.00 + 225.00, 001 RC-06), **When** the agent issues it, **Then**
+   2,475.00, breakdown 2,250.00 + 225.00, 001:RC-06), **When** the agent issues it, **Then**
    the policy's premium in force is 2,475.00 and it keeps the same breakdown. The premium is
    taken from the quote, not calculated again.
 5. **US1-AS5** — **Given** the agent has just created a quote, **When** they choose to issue
@@ -260,7 +260,7 @@ and check the details and status shown.
 
 ### Measurable Outcomes
 
-- **SC-001**: For every reference case 001 RC-01 to RC-11, the policy issued from the quote has
+- **SC-001**: For every reference case 001:RC-01 to 001:RC-11, the policy issued from the quote has
   exactly the quote's annual premium and breakdown, to the cent (0 differences).
 - **SC-002**: No quote ever has more than one policy, including when 10 issue attempts for the
   same quote are made at the same time (exactly 1 succeeds, 9 are refused).
