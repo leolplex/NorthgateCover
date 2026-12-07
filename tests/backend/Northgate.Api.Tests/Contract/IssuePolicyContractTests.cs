@@ -51,7 +51,8 @@ public partial class OpenApiContractTests
         AssertSameShape("Policy", contractPolicy, generatedPolicy);
         AssertSameShape("PolicyVersion", contractPolicy.Properties!["versions"].Items!, generatedPolicy.Properties!["versions"].Items!);
         AssertSameShape("PremiumBreakdown", contractPolicy.Properties!["versions"].Items!.Properties!["breakdown"], generatedPolicy.Properties!["versions"].Items!.Properties!["breakdown"]);
-        AssertSameShape("PremiumMovement", contractPolicy.Properties!["movements"].Items!, generatedPolicy.Properties!["movements"].Items!);
+        // 009 adds recordedOn to every movement (009:FR-004).
+        AssertSameShape("PremiumMovement", contractPolicy.Properties!["movements"].Items!, generatedPolicy.Properties!["movements"].Items!, ["recordedOn"]);
 
         foreach (var status in new[] { "400", "409", "422", "500" })
         {

@@ -27,6 +27,7 @@ public sealed record PremiumMovementDto(
     decimal Amount,
     string RecordedBy,
     DateTimeOffset RecordedAt,
+    DateOnly RecordedOn,
     string Reason);
 
 /// <summary>An issued policy (contracts/openapi.yaml Policy). Status and types are upper-case codes.</summary>
@@ -74,6 +75,7 @@ public sealed record PolicyDto(
                 movement.Amount,
                 movement.RecordedBy,
                 movement.RecordedAt.ToUniversalTime(),
+                movement.RecordedOn,
                 movement.Reason))]);
     }
 }

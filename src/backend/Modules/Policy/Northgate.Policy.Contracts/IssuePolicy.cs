@@ -29,13 +29,17 @@ public sealed record IssuedPolicy(
 /// <summary>The cover from a date.</summary>
 public sealed record PolicyVersionView(int Number, DateOnly EffectiveDate, decimal InsuredValue, PremiumBreakdown Breakdown);
 
-/// <summary>One premium change, with who, when and why.</summary>
+/// <summary>
+/// One premium change, with who, when and why. RecordedOn is the business date (Europe/Madrid)
+/// of RecordedAt, so the browser never converts the instant (009:FR-004, EC-001).
+/// </summary>
 public sealed record PremiumMovementView(
     PremiumMovementType Type,
     DateOnly EffectiveDate,
     decimal Amount,
     string RecordedBy,
     DateTimeOffset RecordedAt,
+    DateOnly RecordedOn,
     string Reason);
 
 /// <summary>Which kind of failure; a host maps it to a status without reading codes (003 P-09).</summary>

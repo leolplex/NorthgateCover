@@ -18,4 +18,16 @@ public partial class OpenApiContractTests
             Operation(contract, "cancelPolicy").RequestBody!.Content!.Values.First().Schema!,
             Operation(generated, "cancelPolicy").RequestBody!.Content!.Values.First().Schema!);
     }
+
+    [Fact]
+    [Trait("Spec", "009:FR-004")]
+    public async Task Feature_009_every_movement_carries_its_business_date()
+    {
+        var contract = await LoadContract(Path.Combine(SpecificationRoot(), "009-traceability", "contracts", "openapi.yaml"));
+        var added = contract.Components!.Schemas!["PremiumMovementAddition"];
+        var movement = ResponseSchema(await Generated(), "getPolicy", "200").Properties!["movements"].Items!;
+
+        Assert.All(added.Required!, name => Assert.Contains(name, movement.Required ?? new HashSet<string>()));
+        Assert.All(added.Properties!.Keys, name => Assert.Contains(name, movement.Properties!.Keys));
+    }
 }

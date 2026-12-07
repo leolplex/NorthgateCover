@@ -302,7 +302,7 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
     }
 
     // Amounts always carry 2 decimals.
-    private static IssuedPolicy ToIssued(Domain.Policy policy, DateOnly today) => new(
+    private IssuedPolicy ToIssued(Domain.Policy policy, DateOnly today) => new(
         policy.Number ?? throw new InvalidOperationException("Only a saved policy has a number."),
         policy.QuoteReference,
         policy.BusinessName,
@@ -328,5 +328,6 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
             Money.WithCents(movement.Amount),
             movement.RecordedBy,
             movement.RecordedAt,
+            calendar.BusinessDateOf(movement.RecordedAt),
             movement.Reason))]);
 }

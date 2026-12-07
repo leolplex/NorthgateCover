@@ -119,7 +119,7 @@ public sealed partial class IssuePolicyTests : IAsyncDisposable
         Assert.Equal(
             new PremiumMovementView(
                 PremiumMovementType.Issue, new DateOnly(2027, 1, 15), 420.00m, "Ana Garcia",
-                new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.FromHours(1)), "Issued from quote Q-000001"),
+                new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.FromHours(1)), new DateOnly(2026, 12, 10), "Issued from quote Q-000001"),
             movement);
 
         // FR-017: issuing never changes the quote.

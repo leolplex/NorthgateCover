@@ -86,6 +86,9 @@ public sealed class TraceabilityTests : IDisposable
         Assert.Equal("2027-01-04T23:01:00+00:00", movements[0].Split('|')[2]);
         Assert.Equal("2027-01-05T22:59:00+00:00", movements[1].Split('|')[2]);
         Assert.Equal("2027-01-05", policy.GetProperty("issuedOn").GetString());
+        Assert.Equal(
+            ["2027-01-05", "2027-01-05"],
+            policy.GetProperty("movements").EnumerateArray().Select(m => m.GetProperty("recordedOn").GetString()));
     }
 
     [Theory]
