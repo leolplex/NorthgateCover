@@ -80,4 +80,17 @@ describe('QuoteApi', () => {
 
     expect(await result).toEqual(quote);
   });
+
+  it('008:FR-003 reviewQuote() posts the request to the encoded reference and returns the quote', async () => {
+    const request = { decision: 'DECLINE' as const, reviewerName: 'Ana Garcia', reason: 'No' };
+    const reviewed = { reference: 'Q-000001' } as Quote;
+
+    const result = firstValueFrom(api.reviewQuote('Q 1/2', request));
+    const req = http.expectOne('/api/quotes/Q%201%2F2/review');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(request);
+    req.flush(reviewed);
+
+    expect(await result).toEqual(reviewed);
+  });
 });
