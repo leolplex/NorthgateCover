@@ -1,6 +1,6 @@
 # Feature Specification: Errors (NFR2)
 
-**Feature Branch**: `feat/010-errors` | **Created**: 2026-12-07 | **Status**: Draft
+**Feature Branch**: `feat/010-errors` | **Created**: 2026-12-07 | **Status**: Implemented
 
 **Input**: "NFR2 — Errors, keep it simple". Tests qualify IDs as `010:FR-001`.
 
