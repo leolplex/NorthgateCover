@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { QuoteOptions, QuoteToIssue } from '../core/api/api-models';
+import { Policy, QuoteOptions, QuoteToIssue } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { toFormErrors } from '../core/api/problem-details';
 import { PolicyApi } from '../policies/policy-api';
@@ -38,6 +38,9 @@ import { QuoteResult } from './quote-result';
       />
       <button type="submit" [disabled]="busy()">Find</button>
     </form>
+    @if (optionsError(); as message) {
+      <p class="errors" role="alert">{{ message }}</p>
+    }
     @if (errors().length > 0) {
       <div class="errors" role="alert">
         @for (message of errors(); track $index) {
@@ -55,6 +58,7 @@ import { QuoteResult } from './quote-result';
           [quote]="lookup.quote"
           [options]="quoteOptions"
           [issuable]="lookup.status === 'VALID' && lookup.blockedBy === null"
+          (issued)="markIssued($event)"
         />
       }
     }
@@ -124,7 +128,10 @@ export class QuoteLookup {
   protected readonly reference = signal('');
   protected readonly found = signal<QuoteToIssue | null>(null);
   protected readonly options = signal<QuoteOptions | null>(null);
+  /** Lookup errors; cleared by each new search. */
   protected readonly errors = signal<string[]>([]);
+  /** The options could not be loaded: the quote document cannot be shown until a reload. */
+  protected readonly optionsError = signal<string | null>(null);
   protected readonly busy = signal(false);
 
   protected readonly statusText = computed(() => {
@@ -148,8 +155,21 @@ export class QuoteLookup {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (options) => this.options.set(options),
-        error: () => this.errors.set([clientErrorMessage('QUOTE_OPTIONS_UNAVAILABLE')]),
+        error: () => this.optionsError.set(clientErrorMessage('QUOTE_OPTIONS_UNAVAILABLE')),
       });
+  }
+
+  /** The quote was just issued here: show it as Issued without another lookup. */
+  protected markIssued(policy: Policy): void {
+    const lookup = this.found();
+    if (lookup !== null) {
+      this.found.set({
+        ...lookup,
+        status: 'ISSUED',
+        policyNumber: policy.policyNumber,
+        blockedBy: null,
+      });
+    }
   }
 
   protected find(event: Event): void {

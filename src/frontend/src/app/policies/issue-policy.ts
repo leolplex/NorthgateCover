@@ -4,6 +4,7 @@ import {
   DestroyRef,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -83,6 +84,8 @@ import { PolicyApi } from './policy-api';
 })
 export class IssuePolicy {
   readonly quoteReference = input.required<string>();
+  /** The policy just issued, for a page that shows the quote's status (US3). */
+  readonly issued = output<Policy>();
 
   private readonly api = inject(PolicyApi);
   private readonly agentName = inject(AgentName);
@@ -118,6 +121,7 @@ export class IssuePolicy {
       .subscribe({
         next: (policy) => {
           this.policy.set(policy);
+          this.issued.emit(policy);
           this.busy.set(false);
         },
         error: (error: unknown) => {

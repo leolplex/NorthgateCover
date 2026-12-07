@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 import { Policy, Quote, QuoteOptions, QuoteToIssue } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
+import { AgentName } from '../core/agent-name';
 import { PolicyApi } from '../policies/policy-api';
 import { QuoteApi } from './quote-api';
 import { QuoteLookup } from './quote-lookup';
@@ -42,7 +43,11 @@ class FakePolicyApi {
   }
 
   issuePolicy(): Observable<Policy> {
-    throw new Error('Not used by these tests.');
+    return of({
+      policyNumber: 'P-000001',
+      quoteReference: 'Q-000001',
+      movements: [],
+    } as unknown as Policy);
   }
 }
 
@@ -222,5 +227,31 @@ describe('003:US3 QuoteLookup, the Find quote page', () => {
 
     expect(root().querySelector('[role="alert"]')).toBeNull();
     expect(text('quote-status')).toBe('Valid');
+  });
+
+  it('003:FR-015 keeps the options message after a lookup, which still shows the status', async () => {
+    quotes.optionsResult = throwError(() => new HttpErrorResponse({ status: 0 }));
+    fixture = TestBed.createComponent(QuoteLookup);
+    await fixture.whenStable();
+
+    await find('Q-000001');
+
+    expect(root().querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+      clientErrorMessage('QUOTE_OPTIONS_UNAVAILABLE'),
+    );
+    expect(text('quote-status')).toBe('Valid');
+  });
+
+  it('003:US3-AS3 issuing from the page turns the status to Issued with the new number', async () => {
+    localStorage.clear();
+    TestBed.inject(AgentName).set('Ana Garcia');
+    await find('Q-000001');
+
+    (root().querySelector('button[data-testid="issue-policy"]') as HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    expect(text('quote-status')).toBe('Issued as policy P-000001');
+    expect(text('blocked-by')).toBeUndefined();
+    localStorage.clear();
   });
 });
