@@ -4,7 +4,10 @@ import { displayBusinessDate } from '../core/business-date';
 import { formatEuro } from '../core/money';
 
 const STATUS_NAMES: Readonly<Record<PolicyStatus, string>> = { ACTIVE: 'Active' };
-const MOVEMENT_NAMES: Readonly<Record<PremiumMovementType, string>> = { ISSUE: 'Issue' };
+const MOVEMENT_NAMES: Readonly<Record<PremiumMovementType, string>> = {
+  ISSUE: 'Issue',
+  ENDORSEMENT: 'Endorsement',
+};
 
 /**
  * The confirmation after issuing (003 US1-AS1, US1-AS2, research P-14): policy number,
@@ -16,7 +19,7 @@ const MOVEMENT_NAMES: Readonly<Record<PremiumMovementType, string>> = { ISSUE: '
     <section class="issued-policy" role="status" aria-labelledby="issued-policy-heading">
       <h3 id="issued-policy-heading">
         Policy <span class="mono" data-testid="policy-number">{{ policy().policyNumber }}</span>
-        issued
+        {{ action() }}
       </h3>
       <dl>
         <div>
@@ -55,6 +58,10 @@ const MOVEMENT_NAMES: Readonly<Record<PremiumMovementType, string>> = { ISSUE: '
                 <time [attr.datetime]="movement.recordedAt">{{
                   display(policy().issuedOn)
                 }}</time></span
+              >
+            } @else {
+              <span class="recorded" data-testid="movement-recorded"
+                >Recorded by {{ movement.recordedBy }}</span
               >
             }
             <span class="reason" data-testid="movement-reason">{{ movement.reason }}</span>
@@ -122,6 +129,8 @@ const MOVEMENT_NAMES: Readonly<Record<PremiumMovementType, string>> = { ISSUE: '
 })
 export class IssuedPolicy {
   readonly policy = input.required<Policy>();
+  /** What just happened to the policy, for the heading: issued (003) or endorsed (004). */
+  readonly action = input<'issued' | 'endorsed'>('issued');
 
   protected readonly display = displayBusinessDate;
   protected readonly euro = formatEuro;

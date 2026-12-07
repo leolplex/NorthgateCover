@@ -1,7 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { IssuePolicyRequest, Policy, PolicyOptions, QuoteToIssue } from '../core/api/api-models';
+import {
+  EndorsePolicyRequest,
+  IssuePolicyRequest,
+  Policy,
+  PolicyOptions,
+  QuoteToIssue,
+} from '../core/api/api-models';
 
 /** HTTP access to the policy endpoints (003 contracts/openapi.yaml). */
 @Injectable({ providedIn: 'root' })
@@ -18,5 +24,12 @@ export class PolicyApi {
 
   issuePolicy(request: IssuePolicyRequest): Observable<Policy> {
     return this.http.post<Policy>('/api/policies', request);
+  }
+
+  endorsePolicy(policyNumber: string, request: EndorsePolicyRequest): Observable<Policy> {
+    return this.http.post<Policy>(
+      `/api/policies/${encodeURIComponent(policyNumber)}/endorsements`,
+      request,
+    );
   }
 }
