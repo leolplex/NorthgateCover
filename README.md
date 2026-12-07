@@ -2,7 +2,7 @@
 
 An Angular single-page application on a .NET Web API that lets Northgate's agents price a quote
 for a small business (requirement R01), issue a policy from it (R02), change its insured
-value (R03) and cancel it (R04). The statement is
+value (R03), cancel it (R04) and read its history back (R05). The statement is
 [ENUNCIADO.md](ENUNCIADO.md); the specifications, written before the code, are in
 [especificacion/](especificacion/): [001-quote](especificacion/001-quote/),
 [002-modular-monolith](especificacion/002-modular-monolith/) and
@@ -157,11 +157,13 @@ within the term. A Cancellation movement refunds the premium in force for the da
 policy becomes Cancelled, with premium in force 0.00, and can be neither endorsed nor cancelled
 again (once only, also under concurrency).
 
+R05 (feature 006, kept minimal): open a policy by its number on the Policy history page to see
+its status, premium in force, every version and every premium movement. Read-only.
+
 Cut, and why:
 
-- **Listing quotes or policies, and reading a policy back** are R05. A policy is shown once,
-  when it is issued.
-- **R05–R07 and NFR1** are not started. Each requirement is taken through specification, tests
+- **Listing or searching quotes and policies**: a policy is opened only by its number.
+- **R06–R07 and NFR1** are not started. Each requirement is taken through specification, tests
   and quality gates completely rather than spreading the time over every requirement.
 - **Agent identity**: the agent's name is typed once and trusted, not verified.
 - **Authentication**, rate changes and currencies other than euros are out of scope.
@@ -179,7 +181,7 @@ Known limits:
 - **Tool**: Claude Code (VS Code extension, model Claude Opus 5.5) with Spec Kit. Spec Kit
   commands drove the specification (`specify`, `clarify`, `plan`, `tasks`, `analyze`) and the
   implementation (`implement`) of each feature: R01 (001), the modular monolith (002), R02
-  (003), R03 (004) and R04 (005).
+  (003), R03 (004), R04 (005) and R05 (006).
 - **Project skills and agents** in `.claude/`: small incremental changes, shift left, design for
   verification, and the code quality loop, with the `increment-reviewer`, `preflight`,
   `verification-reviewer` and `quality-reviewer` agents.

@@ -1,4 +1,4 @@
-# Components — Quote API (as built, feature 003)
+# Components — Quote API (as built, features 003–006)
 
 What is inside the Quote API container. It is one deployable built as a modular monolith
 (constitution Principle IX): a **host** with no business logic, the **Quoting** and **Policy**
@@ -20,6 +20,9 @@ flowchart LR
       lookupEndpoint["<b>QuoteToIssueEndpoint</b><br/><i>[Minimal API]</i><br/>GET /api/quotes/{reference}"]
       policyOptionsEndpoint["<b>PolicyOptionsEndpoint</b><br/><i>[Minimal API]</i><br/>GET /api/policy-options"]
       issueEndpoint["<b>IssuePolicyEndpoint</b><br/><i>[Minimal API]</i><br/>POST /api/policies"]
+      endorseEndpoint["<b>EndorsePolicyEndpoint</b><br/><i>[Minimal API]</i><br/>POST /api/policies/{policyNumber}/endorsements"]
+      cancelEndpoint["<b>CancelPolicyEndpoint</b><br/><i>[Minimal API]</i><br/>POST /api/policies/{policyNumber}/cancellation"]
+      getPolicyEndpoint["<b>GetPolicyEndpoint</b><br/><i>[Minimal API]</i><br/>GET /api/policies/{policyNumber}"]
       errors["<b>ProblemResults</b><br/><i>[Middleware + helpers]</i><br/>Every error as Problem Details"]
     end
 
@@ -35,11 +38,12 @@ flowchart LR
 
     subgraph policy["Policy module"]
       direction TB
-      policyContracts["<b>IPolicyModule</b><br/><i>[Policy.Contracts]</i><br/>Options, look up a quote to issue,<br/>issue a policy; results and error codes"]
+      policyContracts["<b>IPolicyModule</b><br/><i>[Policy.Contracts]</i><br/>Options, look up a quote to issue,<br/>issue, endorse, cancel, read a policy;<br/>results and error codes"]
       policyModule["<b>PolicyModule</b><br/><i>[Policy.Application]</i><br/>Reads the clock once, checks the quote<br/>and the name, issues, saves"]
       issueRules["<b>IssueRules</b><br/><i>[Policy.Domain]</i><br/>Agent name, expiry, start date"]
-      policyAggregate["<b>Policy</b><br/><i>[Policy.Domain, aggregate]</i><br/>Version 1 and the issue movement"]
-      policyStore["<b>PolicyStore</b><br/><i>[Policy.Infrastructure]</i><br/>Implements IPolicyStore;<br/>duplicate quote → DuplicateQuoteException"]
+      endorseRules["<b>EndorseRules</b><br/><i>[Policy.Domain]</i><br/>Active, date in term and not before<br/>the current version; prorated amount"]
+      policyAggregate["<b>Policy</b><br/><i>[Policy.Domain, aggregate]</i><br/>Versions and premium movements:<br/>issue, endorsement, cancellation"]
+      policyStore["<b>PolicyStore</b><br/><i>[Policy.Infrastructure]</i><br/>Implements IPolicyStore;<br/>duplicate quote → DuplicateQuoteException;<br/>lost race → ConcurrentChangeException"]
       policyDbContext["<b>PolicyDbContext</b><br/><i>[Policy.Infrastructure, EF Core]</i><br/>Owns Policies, PolicyVersions,<br/>PremiumMovements"]
     end
 
@@ -66,6 +70,12 @@ flowchart LR
   policyOptionsEndpoint -- "GetPolicyOptions" --> policyContracts
   issueEndpoint -- "IssuePolicyAsync" --> policyContracts
   issueEndpoint -- "refusals via" --> errors
+  webApp -- "Endorses, cancels, opens a policy" --> endorseEndpoint
+  webApp --> cancelEndpoint
+  webApp --> getPolicyEndpoint
+  endorseEndpoint -- "EndorsePolicyAsync" --> policyContracts
+  cancelEndpoint -- "CancelPolicyAsync" --> policyContracts
+  getPolicyEndpoint -- "GetPolicyAsync" --> policyContracts
 
   contracts -- "implemented by" --> module
   module -- "validates" --> validator
@@ -77,10 +87,11 @@ flowchart LR
   policyContracts -- "implemented by" --> policyModule
   policyModule -- "FindQuoteAsync" --> contracts
   policyModule -- "checks with" --> issueRules
+  policyModule -- "checks changes with" --> endorseRules
   policyModule -- "issues" --> policyAggregate
   policyModule -- "saves via" --> policyStore
   policyStore --> policyDbContext
-  policyDbContext -- "INSERT" --> db
+  policyDbContext -- "INSERT, SELECT" --> db
   policyModule -- "Now, once" --> calendar
 
   module -- "Now, once" --> calendar
@@ -90,8 +101,8 @@ flowchart LR
   classDef container fill:#438dd5,stroke:#2e6295,color:#fff
   classDef component fill:#85bbf0,stroke:#5d82a8,color:#000
   class webApp,db container
-  class optionsEndpoint,createEndpoint,lookupEndpoint,policyOptionsEndpoint,issueEndpoint,errors,contracts,module,validator,quote,store,dbContext,calendar,calculator,rateTable component
-  class policyContracts,policyModule,issueRules,policyAggregate,policyStore,policyDbContext component
+  class optionsEndpoint,createEndpoint,lookupEndpoint,policyOptionsEndpoint,issueEndpoint,endorseEndpoint,cancelEndpoint,getPolicyEndpoint,errors,contracts,module,validator,quote,store,dbContext,calendar,calculator,rateTable component
+  class policyContracts,policyModule,issueRules,endorseRules,policyAggregate,policyStore,policyDbContext component
   style api fill:none,stroke:#666,stroke-dasharray:5 5
   style host fill:none,stroke:#888,stroke-dasharray:3 3
   style quoting fill:#f3f8fd,stroke:#2e6295
@@ -130,5 +141,13 @@ flowchart LR
   requests race, the second save fails on that index; `PolicyStore` raises
   `DuplicateQuoteException` and `PolicyModule` answers `QUOTE_ALREADY_ISSUED` with the winner's
   number. The policy number (`P-000001`) and the status are derived, never stored.
+- **Changing a policy (004, 005).** Endorse and cancel share one path in `PolicyModule`: check
+  the fields, find the policy (tracked), apply `EndorseRules`, append a version and/or a movement,
+  save. Two changes racing for the same version number, or a second cancellation, fail on a
+  unique index; `PolicyStore` raises `ConcurrentChangeException` and the module answers
+  `POLICY_CHANGED_CONCURRENTLY`. A cancelled policy's status is derived from its Cancellation
+  movement.
+- **Reading a policy (006).** `GetPolicyAsync` loads the policy with its versions and movements
+  without tracking and changes nothing; an unknown number is `POLICY_NOT_FOUND` (404).
 - **Pure parts.** `Quoting.Domain`, `Policy.Domain` and the building blocks reference no ASP.NET Core, EF Core or
   NuGet package (AR-2).
