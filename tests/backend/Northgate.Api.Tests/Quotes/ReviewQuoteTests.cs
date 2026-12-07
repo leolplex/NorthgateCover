@@ -112,6 +112,21 @@ public sealed class ReviewQuoteTests : IDisposable
 
     [Fact]
     [Trait("Spec", "008:EC-002")]
+    [Trait("Spec", "008:FR-005")]
+    public async Task EC002_expiry_is_checked_before_an_earlier_review()
+    {
+        await CreateLargeQuote();
+        await _api.Review("Q-000001", Approve);
+        _api.SetToday(2027, 1, 5);
+
+        var response = await _api.Review("Q-000001", Approve);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal(["QUOTE_EXPIRED|quoteReference|Quote Q-000001 expired on 2027-01-04. Create a new quote."], await Errors(response));
+    }
+
+    [Fact]
+    [Trait("Spec", "008:EC-002")]
     public async Task EC002_the_last_valid_day_can_still_be_reviewed()
     {
         await CreateLargeQuote();
