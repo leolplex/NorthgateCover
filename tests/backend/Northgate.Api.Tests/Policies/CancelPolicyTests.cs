@@ -94,6 +94,7 @@ public sealed class CancelPolicyTests : IDisposable
     [Trait("Spec", "009:US2-AS2")]
     [Trait("Spec", "009:FR-002")]
     [Trait("Spec", "009:EC-002")]
+    [Trait("Spec", "009:FR-006")]
     [InlineData(null)]
     [InlineData("   ")]
     [InlineData(501)]
@@ -106,6 +107,7 @@ public sealed class CancelPolicyTests : IDisposable
         var response = await _api.Cancel("P-000001", Body(reason: text));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         var errors = (await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("errors");
         Assert.Equal(
             [("CANCELLATION_REASON_REQUIRED", "reason", "Enter why the policy is cancelled, in 500 characters or fewer.")],
@@ -133,8 +135,38 @@ public sealed class CancelPolicyTests : IDisposable
     public async Task Date_name_and_reason_errors_are_listed_together()
     {
         await _api.IssueP000001();
+        var before = _api.PolicyRows();
 
         await AssertRefused(await _api.Cancel("P-000001", Body(effectiveDate: null, agentName: "", reason: null)),
-            HttpStatusCode.BadRequest, _api.PolicyRows(), "EFFECTIVE_DATE_REQUIRED", "AGENT_NAME_REQUIRED", "CANCELLATION_REASON_REQUIRED");
+            HttpStatusCode.BadRequest, before, "EFFECTIVE_DATE_REQUIRED", "AGENT_NAME_REQUIRED", "CANCELLATION_REASON_REQUIRED");
+    }
+
+    [Fact]
+    [Trait("Spec", "009:EC-003")]
+    [Trait("Spec", "009:FR-002")]
+    public async Task The_reason_is_checked_before_the_policy_is_looked_up()
+    {
+        await _api.IssueP000001();
+        Assert.Equal(HttpStatusCode.OK, (await _api.Cancel("P-000001", Body())).StatusCode);
+        var before = _api.PolicyRows();
+
+        await AssertRefused(await _api.Cancel("P-999999", Body(reason: null)), HttpStatusCode.BadRequest, before, "CANCELLATION_REASON_REQUIRED");
+        await AssertRefused(await _api.Cancel("P-000001", Body(reason: null)), HttpStatusCode.BadRequest, before, "CANCELLATION_REASON_REQUIRED");
+    }
+
+    [Theory]
+    [Trait("Spec", "009:US2-AS2")]
+    [Trait("Spec", "009:EC-002")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_005_body_without_reason_or_a_reason_over_500_after_trimming_is_refused(bool padded501)
+    {
+        await _api.IssueP000001();
+        var before = _api.PolicyRows();
+        object body = padded501
+            ? Body(reason: " " + new string('r', 501) + " ")
+            : new { effectiveDate = "2027-07-15", agentName = "Ben Ruiz" };
+
+        await AssertRefused(await _api.Cancel("P-000001", body), HttpStatusCode.BadRequest, before, "CANCELLATION_REASON_REQUIRED");
     }
 }
