@@ -117,7 +117,10 @@ describe('005:US1 005:FR-007 CancelPolicy, the Cancel policy page', () => {
   });
 
   it('009:US2-AS3 009:FR-002 asks for the reason and shows its server message on the field', async () => {
-    expect(root().querySelector('textarea[name="reason"]')?.hasAttribute('required')).toBe(true);
+    const field = root().querySelector('textarea[name="reason"]');
+    expect(field?.hasAttribute('required')).toBe(true);
+    // No client limit: the server counts after trimming (009:EC-002).
+    expect(field?.hasAttribute('maxlength')).toBe(false);
     api.result = throwError(
       () =>
         new HttpErrorResponse({

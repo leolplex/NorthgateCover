@@ -8,9 +8,10 @@ import { IssuedPolicy } from './issued-policy';
 import { PolicyApi } from './policy-api';
 
 /**
- * Cancel a policy (005 US1, FR-007): policy number and effective date, sent with the agent's
- * name from the header. Shows the cancelled policy with its refund, or the server's messages;
- * a name error goes to the header's name field.
+ * Cancel a policy (005 US1, FR-007): policy number, effective date and the reason (009:FR-002),
+ * sent with the agent's name from the header. Shows the cancelled policy with its refund, or the
+ * server's messages; a name error goes to the header's name field, a reason error under the
+ * reason. The server alone checks the reason's length (after trimming), as for 008's decline.
  */
 @Component({
   selector: 'app-cancel-policy',
@@ -41,7 +42,6 @@ import { PolicyApi } from './policy-api';
         id="cancel-reason"
         name="reason"
         rows="2"
-        maxlength="500"
         required
         [value]="reason()"
         [attr.aria-invalid]="reasonError() ? 'true' : null"
