@@ -297,7 +297,7 @@ function Invoke-AllFileChecks {
 }
 
 function Invoke-BackendTests {
-    dotnet test $Solution -v q
+    dotnet test --solution $Solution -v q
 }
 
 function Invoke-FrontendTests {
