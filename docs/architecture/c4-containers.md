@@ -1,4 +1,4 @@
-# Containers — Northgate Cover (R01, R02)
+# Containers — Northgate Cover (R01–R05)
 
 The three parts that run: the Angular app in the agent's browser, the API, and its SQLite
 database. Inside the API, the host, the Quoting and Policy modules and the building blocks are
@@ -10,14 +10,14 @@ flowchart LR
 
   subgraph northgate["Northgate Cover [Software system]"]
     direction LR
-    webApp["<b>Quote web app</b><br/><i>[Container: Angular 20, TypeScript]</i><br/>Quote form and document, Find quote,<br/>Issue policy; remembers the agent's name;<br/>runs in the agent's browser"]
-    api["<b>Quote API</b><br/><i>[Container: ASP.NET Core minimal API]</i><br/>Modular monolith: a host without logic,<br/>the Quoting module (prices and saves quotes)<br/>and the Policy module (issues policies)"]
+    webApp["<b>Quote web app</b><br/><i>[Container: Angular 20, TypeScript]</i><br/>Quote form and document, Find quote,<br/>Issue, Endorse, Cancel policy,<br/>Policy history; remembers the agent's name;<br/>runs in the agent's browser"]
+    api["<b>Quote API</b><br/><i>[Container: ASP.NET Core minimal API]</i><br/>Modular monolith: a host without logic,<br/>the Quoting module (prices and saves quotes)<br/>and the Policy module (issues, endorses,<br/>cancels and reads policies)"]
     db[("<b>Quote store</b><br/><i>[Container: SQLite, northgate.db]</i><br/>Append-only tables: Quotes (Quoting);<br/>Policies, PolicyVersions, PremiumMovements<br/>(Policy); money as integer cents")]
   end
 
   agent -- "Fills in the quote form<br/><i>[web browser]</i>" --> webApp
-  webApp -- "GET /api/quote-options: today, window, rates<br/>POST /api/quotes: create a quote<br/>GET /api/quotes/{reference}: find a quote<br/>GET /api/policy-options, POST /api/policies: issue<br/><i>[JSON/HTTP]</i>" --> api
-  api -- "Inserts quotes and policies;<br/>migrates at startup<br/><i>[EF Core]</i>" --> db
+  webApp -- "GET /api/quote-options: today, window, rates<br/>POST /api/quotes: create a quote<br/>GET /api/quotes/{reference}: find a quote<br/>GET /api/policy-options, POST /api/policies: issue<br/>POST .../{policyNumber}/endorsements, /cancellation<br/>GET /api/policies/{policyNumber}: history<br/><i>[JSON/HTTP]</i>" --> api
+  api -- "Inserts and reads quotes and policies;<br/>migrates at startup<br/><i>[EF Core]</i>" --> db
 
   classDef person fill:#08427b,stroke:#052e56,color:#fff
   classDef container fill:#438dd5,stroke:#2e6295,color:#fff
