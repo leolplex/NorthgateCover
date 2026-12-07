@@ -28,6 +28,8 @@ interface BreakdownLine {
 export class QuoteResult {
   readonly quote = input.required<Quote>();
   readonly options = input.required<QuoteOptions>();
+  /** False hides the Issue policy action: the quote is issued, expired or blocked (003 US3). */
+  readonly issuable = input(true);
 
   protected readonly display = displayBusinessDate;
   protected readonly euro = formatEuro;

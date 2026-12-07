@@ -74,4 +74,13 @@ describe('PolicyApi', () => {
 
     expect(await result).toEqual(policy);
   });
+
+  it('003:FR-015 003:EC-006 getQuoteToIssue() reads GET /api/quotes/{reference}, encoded', async () => {
+    const result = firstValueFrom(api.getQuoteToIssue('Q-00/1 x'));
+    const req = http.expectOne('/api/quotes/Q-00%2F1%20x');
+    expect(req.request.method).toBe('GET');
+    req.flush({ status: 'VALID' });
+
+    expect(await result).toEqual({ status: 'VALID' });
+  });
 });

@@ -175,6 +175,13 @@ describe('QuoteResult, the quote document (R-14)', () => {
     expect(action?.querySelector('button')?.textContent?.trim()).toBe('Issue policy');
   });
 
+  it('003:US3-AS2 003:US3-AS3 shows no issue action for a quote that cannot be issued', async () => {
+    fixture.componentRef.setInput('issuable', false);
+    const root = await render(restaurant);
+
+    expect(root.querySelector('app-issue-policy')).toBeNull();
+  });
+
   describe('reference cases from tests/scenarios/rating-reference-cases.json', () => {
     it.each(referenceCases.cases.map((rc) => [rc.id, rc] as const))(
       'FR-003 %s shows each line, a working only on lines that are not zero, and the total',

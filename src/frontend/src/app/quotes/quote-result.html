@@ -104,6 +104,8 @@
       </p>
     </div>
 
-    <app-issue-policy [quoteReference]="quote().reference" />
+    @if (issuable()) {
+      <app-issue-policy [quoteReference]="quote().reference" />
+    }
   </div>
 </article>

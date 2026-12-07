@@ -104,6 +104,19 @@ export interface Policy {
   movements: PremiumMovement[];
 }
 
+/** ISSUED when a policy exists, else EXPIRED after the validity date, else VALID (003 FR-015). */
+export type QuoteIssueStatus = 'VALID' | 'EXPIRED' | 'ISSUED';
+
+/** A quote with its issue status (003 QuoteToIssue). */
+export interface QuoteToIssue {
+  quote: Quote;
+  status: QuoteIssueStatus;
+  /** Set when status is ISSUED. */
+  policyNumber: string | null;
+  /** The error an issue attempt would get now, or null. */
+  blockedBy: ProblemError | null;
+}
+
 export interface ProblemError {
   code: string;
   field: string | null;

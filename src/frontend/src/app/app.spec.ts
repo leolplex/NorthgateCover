@@ -32,4 +32,17 @@ describe('App', () => {
 
     expect(root.querySelector('header app-agent-name-field')).not.toBeNull();
   });
+
+  it('003:US3 the banner links to New quote and Find quote', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const links = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('header nav a'),
+    ).map((link) => [link.textContent?.trim(), link.getAttribute('href')]);
+
+    expect(links).toEqual([
+      ['New quote', '/'],
+      ['Find quote', '/quotes/find'],
+    ]);
+  });
 });
