@@ -23,7 +23,9 @@ const MOVEMENT_NAMES: Readonly<Record<PremiumMovementType, string>> = {
     <section class="issued-policy" role="status" aria-labelledby="issued-policy-heading">
       <h3 id="issued-policy-heading">
         Policy <span class="mono" data-testid="policy-number">{{ policy().policyNumber }}</span>
-        {{ action() }}
+        @if (action() !== 'history') {
+          {{ action() }}
+        }
       </h3>
       <dl>
         <div>
@@ -43,6 +45,21 @@ const MOVEMENT_NAMES: Readonly<Record<PremiumMovementType, string>> = {
           <dd class="amount" data-testid="premium-in-force">{{ euro(policy().premiumInForce) }}</dd>
         </div>
       </dl>
+      @if (action() === 'history') {
+        <h4>Versions</h4>
+        <ul class="movements">
+          @for (version of policy().versions; track version.number) {
+            <li data-testid="version">
+              Version {{ version.number }} · from
+              <time [attr.datetime]="version.effectiveDate">{{
+                display(version.effectiveDate)
+              }}</time>
+              · insured value <span class="amount">{{ euro(version.insuredValue) }}</span> · annual
+              premium <span class="amount">{{ euro(version.breakdown.annualPremium) }}</span>
+            </li>
+          }
+        </ul>
+      }
       <h4>Premium movements</h4>
       <ul class="movements">
         @for (movement of policy().movements; track $index) {
@@ -133,8 +150,11 @@ const MOVEMENT_NAMES: Readonly<Record<PremiumMovementType, string>> = {
 })
 export class IssuedPolicy {
   readonly policy = input.required<Policy>();
-  /** What just happened to the policy, for the heading: issued (003), endorsed (004) or cancelled (005). */
-  readonly action = input<'issued' | 'endorsed' | 'cancelled'>('issued');
+  /**
+   * What just happened to the policy, for the heading: issued (003), endorsed (004) or
+   * cancelled (005); 'history' (006) shows the versions too and no action.
+   */
+  readonly action = input<'issued' | 'endorsed' | 'cancelled' | 'history'>('issued');
 
   protected readonly display = displayBusinessDate;
   protected readonly euro = formatEuro;

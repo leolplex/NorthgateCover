@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { CancelPolicy } from './policies/cancel-policy';
 import { EndorsePolicy } from './policies/endorse-policy';
+import { PolicyHistory } from './policies/policy-history';
 import { QuoteLookup } from './quotes/quote-lookup';
 import { QuotePage } from './quotes/quote-page';
 
@@ -9,5 +10,6 @@ export const routes: Routes = [
   { path: 'quotes/find', component: QuoteLookup, title: 'Find quote · Northgate Cover' },
   { path: 'policies/endorse', component: EndorsePolicy, title: 'Endorse policy · Northgate Cover' },
   { path: 'policies/cancel', component: CancelPolicy, title: 'Cancel policy · Northgate Cover' },
+  { path: 'policies/history', component: PolicyHistory, title: 'Policy history · Northgate Cover' },
   { path: '**', redirectTo: '' },
 ];

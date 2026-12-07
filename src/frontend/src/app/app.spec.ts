@@ -45,6 +45,7 @@ describe('App', () => {
       ['Find quote', '/quotes/find'],
       ['Endorse policy', '/policies/endorse'],
       ['Cancel policy', '/policies/cancel'],
+      ['Policy history', '/policies/history'],
     ]);
   });
 });
