@@ -35,7 +35,8 @@ public static class IssueRules
 
     /// <summary>
     /// The first rule the quote breaks on <paramref name="today"/>, a business date: expiry
-    /// (today after validUntil), then a start date already passed. Null when it can be issued.
+    /// (today after validUntil), then a start date already passed, then review: needed and not
+    /// done, or declined (008:FR-004). Null when it can be issued.
     /// </summary>
     public static PolicyError? CheckQuote(IssuableQuote quote, DateOnly today)
     {
@@ -54,7 +55,18 @@ public static class IssueRules
                 .Replace("{startDate}", Iso(quote.StartDate), StringComparison.Ordinal);
             return new PolicyError(PolicyErrorCode.QuoteStartDatePassed, QuoteReferenceField, message);
         }
-        return null;
+        return quote.Review switch
+        {
+            QuoteReviewState.Pending => new PolicyError(
+                PolicyErrorCode.QuoteReviewRequired,
+                QuoteReferenceField,
+                PolicyErrorCode.Messages.QuoteReviewRequired.Replace("{quoteReference}", quote.Reference, StringComparison.Ordinal)),
+            QuoteReviewState.Declined => new PolicyError(
+                PolicyErrorCode.QuoteReviewDeclined,
+                QuoteReferenceField,
+                PolicyErrorCode.Messages.QuoteReviewDeclined.Replace("{quoteReference}", quote.Reference, StringComparison.Ordinal)),
+            _ => null,
+        };
     }
 
     /// <summary>The reference is missing, empty or only whitespace (003 FR-001).</summary>

@@ -253,6 +253,15 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
         public static readonly QuoteCheck NotChecked = new(null, null, null, null, null);
     }
 
+    // Quoting says whether review is needed and what was decided; issuing needs no review or an approval.
+    private static QuoteReviewState ReviewStateOf(QuoteReviewStatus review) => review switch
+    {
+        { Needed: false } => QuoteReviewState.NotNeeded,
+        { Decision: ReviewDecision.Approved } => QuoteReviewState.Approved,
+        { Decision: ReviewDecision.Declined } => QuoteReviewState.Declined,
+        _ => QuoteReviewState.Pending,
+    };
+
     private async Task<QuoteCheck> CheckQuoteAsync(string? reference, DateOnly today, CancellationToken cancellationToken)
     {
         var created = await quoting.FindQuoteAsync(reference, cancellationToken).ConfigureAwait(false);
@@ -275,7 +284,8 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
             created.StartDate,
             created.TermEndDate,
             created.Breakdown,
-            created.ValidUntil);
+            created.ValidUntil,
+            ReviewStateOf(created.Review));
         var ruleError = IssueRules.CheckQuote(quote, today);
         return new QuoteCheck(created, quote, null, ruleError, ruleError is null ? null : IssueFailure.NotIssuable);
     }
