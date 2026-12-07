@@ -230,7 +230,9 @@ function Invoke-PreCommit {
 
     # Trailing whitespace, conflict markers and blank lines at end of file, in every staged file,
     # including those no formatter covers (.sql, .json, .ps1, .md outside the frontend).
-    if ($staged.Count -gt 0) {
+    # $staged is project-relative and leaves out files above prueba/ (.github, .githooks,
+    # README.md); this check covers the whole git repository.
+    if (git -C $RepoRoot diff --cached --name-only) {
         Invoke-Check 'whitespace (staged)' { git -C $RepoRoot diff --cached --check }
     }
     else { Skip-Check 'whitespace (staged)' 'no staged files' }
