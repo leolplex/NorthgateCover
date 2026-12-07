@@ -25,6 +25,8 @@ import { QuoteResult } from '../quotes/quote-result';
 import { ReviewQuote } from '../quotes/review-quote';
 import { CaseApi, CaseData } from './case-api';
 import { CaseActivity } from './case-activity';
+import { CaseCancel } from './case-cancel';
+import { CaseEndorse } from './case-endorse';
 import { CaseProgress } from './case-progress';
 import { caseActivity, caseSteps, nextAction } from './case-state';
 
@@ -37,6 +39,8 @@ import { caseActivity, caseSteps, nextAction } from './case-state';
   selector: 'app-case-page',
   imports: [
     CaseActivity,
+    CaseCancel,
+    CaseEndorse,
     CaseProgress,
     IssuePolicy,
     MatButtonModule,
@@ -83,6 +87,49 @@ import { caseActivity, caseSteps, nextAction } from './case-state';
             <p class="review-why" role="status" data-testid="review-why">{{ why }}</p>
           }
           @if (found.policy; as policy) {
+            @if (action() === 'change' && options(); as quoteOptions) {
+              @switch (changing()) {
+                @case ('endorse') {
+                  <app-case-endorse
+                    [policy]="policy"
+                    [today]="quoteOptions.today"
+                    (endorsed)="applyChange($event)"
+                    (refused)="load(found.quoteToIssue.quote.reference, $event)"
+                    (closed)="changing.set(null)"
+                  />
+                }
+                @case ('cancel') {
+                  <app-case-cancel
+                    [policy]="policy"
+                    [today]="quoteOptions.today"
+                    (cancelled)="applyChange($event)"
+                    (refused)="load(found.quoteToIssue.quote.reference, $event)"
+                    (closed)="changing.set(null)"
+                  />
+                }
+                @default {
+                  <div class="changes">
+                    <button
+                      mat-flat-button
+                      type="button"
+                      data-testid="start-endorse"
+                      (click)="changing.set('endorse')"
+                    >
+                      Endorse
+                    </button>
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      class="danger"
+                      data-testid="start-cancel"
+                      (click)="changing.set('cancel')"
+                    >
+                      Cancel policy
+                    </button>
+                  </div>
+                }
+              }
+            }
             <app-policy-timeline [policy]="policy" />
           }
           @if (options(); as quoteOptions) {
@@ -163,6 +210,12 @@ import { caseActivity, caseSteps, nextAction } from './case-state';
       color: var(--mat-sys-on-tertiary-container);
     }
 
+    .changes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
     .stopped {
       display: flex;
       flex-wrap: wrap;
@@ -215,6 +268,8 @@ export class CasePage {
   protected readonly errors = signal<string[]>([]);
   /** A refused action's messages, shown over the reloaded case. */
   protected readonly notice = signal<string[]>([]);
+  /** The change form open on the case, if any (011:FR-003). */
+  protected readonly changing = signal<'endorse' | 'cancel' | null>(null);
 
   protected readonly steps = computed(() => {
     const found = this.data();
@@ -298,13 +353,27 @@ export class CasePage {
   }
 
   /**
-   * Loads the case; a refusal (not found) shows the server's message, never a blank page.
+   * The policy was endorsed or cancelled: the case shows it at once, then loads again for the
+   * server's state and the new history entry (011:US2-AS4).
+   */
+  protected applyChange(policy: Policy): void {
+    const found = this.data();
+    if (found !== null) {
+      this.data.set({ ...found, policy });
+    }
+    this.load(policy.quoteReference);
+  }
+
+  /**
+   * Loads the case and closes any change form; a refusal (not found) shows the server's message,
+   * never a blank page.
    * `notice` is an action's refusal to keep showing over the reloaded case (011:EC-003).
    */
   protected load(reference: string, notice: string[] = []): void {
     this.loading?.unsubscribe();
     this.errors.set([]);
     this.notice.set([]);
+    this.changing.set(null);
     this.loading = this.cases
       .loadCase(reference)
       .pipe(takeUntilDestroyed(this.destroyRef))

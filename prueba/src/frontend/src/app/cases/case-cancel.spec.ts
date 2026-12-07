@@ -44,6 +44,7 @@ describe('011:FR-005 CaseCancel, cancelling from the case', () => {
   let api: FakePolicyApi;
   let cancelled: Policy[];
   let closed: number;
+  let refused: string[][];
 
   beforeEach(async () => {
     localStorage.clear();
@@ -56,7 +57,9 @@ describe('011:FR-005 CaseCancel, cancelling from the case', () => {
     cancelled = [];
     closed = 0;
     fixture.componentInstance.cancelled.subscribe((p) => cancelled.push(p));
+    refused = [];
     fixture.componentInstance.closed.subscribe(() => closed++);
+    fixture.componentInstance.refused.subscribe((m) => refused.push(m));
     await fixture.whenStable();
   });
 
@@ -183,6 +186,30 @@ describe('011:FR-005 CaseCancel, cancelling from the case', () => {
 
     expect(api.cancellations).toEqual([]);
     expect(text('[data-testid="cancel-errors"]')).toBe(clientErrorMessage('AGENT_NAME_REQUIRED'));
+  });
+
+  it('011:EC-003 a refusal about the policy itself goes to the case, not the form', async () => {
+    api.result = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 409,
+          error: {
+            status: 409,
+            errors: [
+              {
+                code: 'POLICY_CHANGED_CONCURRENTLY',
+                field: null,
+                message: 'The policy was changed by someone else. Reload and try again.',
+              },
+            ],
+          },
+        }),
+    );
+
+    await submit();
+
+    expect(refused).toEqual([['The policy was changed by someone else. Reload and try again.']]);
+    expect(text('[data-testid="cancel-errors"]')).toBeUndefined();
   });
 
   it('011:FR-005 Back closes the form without sending', async () => {

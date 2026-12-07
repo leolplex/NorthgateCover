@@ -5,6 +5,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { AgentName } from '../core/agent-name';
 import {
+  CancelPolicyRequest,
+  EndorsePolicyRequest,
   IssuePolicyRequest,
   Policy,
   Quote,
@@ -133,6 +135,22 @@ class FakePolicyApi {
   issuePolicy(request: IssuePolicyRequest): Observable<Policy> {
     this.issued.push(request);
     return this.issueResult;
+  }
+
+  endorsements: { policyNumber: string; request: EndorsePolicyRequest }[] = [];
+  endorseResult: Observable<Policy> = of(policy);
+
+  endorsePolicy(policyNumber: string, request: EndorsePolicyRequest): Observable<Policy> {
+    this.endorsements.push({ policyNumber, request });
+    return this.endorseResult;
+  }
+
+  cancellations: { policyNumber: string; request: CancelPolicyRequest }[] = [];
+  cancelResult: Observable<Policy> = of(policy);
+
+  cancelPolicy(policyNumber: string, request: CancelPolicyRequest): Observable<Policy> {
+    this.cancellations.push({ policyNumber, request });
+    return this.cancelResult;
   }
 }
 
@@ -501,6 +519,205 @@ describe('011:FR-001 CasePage, one page per case', () => {
       expect(root().textContent).toContain(
         'Quote Q-000028 expired on 2027-01-06. Create a new quote.',
       );
+    });
+  });
+
+  describe('011:FR-003 changes on the case', () => {
+    function issuedCase(issuedPolicy: Policy): CaseData {
+      return {
+        quoteToIssue: {
+          quote: approved,
+          status: 'ISSUED',
+          policyNumber: 'P-000010',
+          blockedBy: null,
+        },
+        policy: issuedPolicy,
+      };
+    }
+
+    const endorsed: Policy = {
+      ...policy,
+      insuredValue: 1500000,
+      versions: [
+        ...policy.versions,
+        {
+          number: 2,
+          effectiveDate: '2027-02-15',
+          insuredValue: 1500000,
+          breakdown: quote.breakdown,
+        },
+      ],
+      movements: [
+        ...policy.movements,
+        {
+          type: 'ENDORSEMENT',
+          effectiveDate: '2027-02-15',
+          amount: 820.5,
+          recordedBy: 'Luis Perez',
+          recordedAt: '2027-02-10T09:00:00+00:00',
+          recordedOn: '2027-02-10',
+          reason: 'Endorsed to 1,500,000.00',
+        },
+      ],
+    };
+
+    const cancelled: Policy = {
+      ...policy,
+      status: 'CANCELLED',
+      movements: [
+        ...policy.movements,
+        {
+          type: 'CANCELLATION',
+          effectiveDate: '2027-03-01',
+          amount: -3700,
+          recordedBy: 'Luis Perez',
+          recordedAt: '2027-02-10T09:00:00+00:00',
+          recordedOn: '2027-02-10',
+          reason: 'Business closed',
+        },
+      ],
+    };
+
+    async function type(selector: string, value: string): Promise<void> {
+      const field = root().querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      field.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    }
+
+    async function submit(): Promise<void> {
+      root().querySelector('form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+    }
+
+    beforeEach(() => {
+      localStorage.clear();
+      TestBed.inject(AgentName).set('Luis Perez');
+      api.result = of(issuedCase(policy));
+    });
+
+    afterEach(() => TestBed.inject(AgentName).clear());
+
+    it('011:FR-003 011:US2-AS4 an active policy offers Endorse and Cancel policy, forms closed', async () => {
+      await render();
+
+      expect(currentStep()).toBe('Changes');
+      expect(button('start-endorse')?.textContent?.trim()).toBe('Endorse');
+      expect(button('start-cancel')?.textContent?.trim()).toBe('Cancel policy');
+      expect(button('start-cancel')?.classList).toContain('danger');
+      expect(root().querySelector('app-case-endorse')).toBeNull();
+      expect(root().querySelector('app-case-cancel')).toBeNull();
+    });
+
+    it('011:US2-AS4 Endorse opens the form in place with the current value; Back closes it', async () => {
+      await render();
+
+      await click('start-endorse');
+
+      expect(text('app-case-endorse [data-testid="now-insured"]')).toBe(
+        'Now insured for €1,200,000.00',
+      );
+      expect(button('start-endorse')).toBeNull();
+
+      await click('endorse-back');
+
+      expect(root().querySelector('app-case-endorse')).toBeNull();
+      expect(button('start-endorse')).not.toBeNull();
+    });
+
+    it('011:US2-AS4 011:FR-006 after an endorsement the case shows the new state and history entry', async () => {
+      policies.endorseResult = of(endorsed);
+      await render();
+      await click('start-endorse');
+      await type('input[name="insuredValue"]', '1500000');
+      await type('input[name="effectiveDate"]', '15/02/2027');
+      api.result = of(issuedCase(endorsed));
+
+      await submit();
+
+      expect(policies.endorsements[0]).toEqual({
+        policyNumber: 'P-000010',
+        request: { insuredValue: 1500000, effectiveDate: '2027-02-15', agentName: 'Luis Perez' },
+      });
+      expect(api.requested).toEqual(['Q-000028', 'Q-000028']);
+      expect(root().querySelector('app-case-endorse')).toBeNull();
+      expect(text('app-case-activity')).toContain('Endorsed from 15 Feb 2027');
+    });
+
+    it('011:US2-AS4 011:US2-AS5 after a cancellation the case is done and offers no change', async () => {
+      policies.cancelResult = of(cancelled);
+      await render();
+      await click('start-cancel');
+      await type('input[name="effectiveDate"]', '01/03/2027');
+      await type('textarea[name="reason"]', 'Business closed');
+      api.result = of(issuedCase(cancelled));
+
+      await submit();
+
+      expect(policies.cancellations[0].request).toEqual({
+        effectiveDate: '2027-03-01',
+        agentName: 'Luis Perez',
+        reason: 'Business closed',
+      });
+      expect(root().querySelector('app-case-cancel')).toBeNull();
+      expect(text('app-case-activity')).toContain('Cancelled from 01 Mar 2027: Business closed');
+      expect(button('start-endorse')).toBeNull();
+      expect(button('start-cancel')).toBeNull();
+    });
+
+    it('011:US2-AS5 a cancelled or expired policy offers neither change', async () => {
+      api.result = of(issuedCase(cancelled));
+      await render();
+      expect(button('start-endorse')).toBeNull();
+      expect(button('start-cancel')).toBeNull();
+
+      api.result = of(issuedCase({ ...policy, status: 'EXPIRED' }));
+      await render();
+      expect(button('start-endorse')).toBeNull();
+      expect(button('start-cancel')).toBeNull();
+    });
+
+    it('011:EC-003 a change refused because of the policy reloads the case and keeps the message', async () => {
+      policies.endorseResult = throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 422,
+            error: {
+              status: 422,
+              errors: [
+                {
+                  code: 'POLICY_NOT_ACTIVE',
+                  field: null,
+                  message: 'Policy P-000010 is not active and cannot be changed.',
+                },
+              ],
+            },
+          }),
+      );
+      await render();
+      await click('start-endorse');
+      api.result = of(issuedCase(cancelled));
+
+      await submit();
+
+      expect(api.requested).toEqual(['Q-000028', 'Q-000028']);
+      expect(text('[data-testid="case-notice"]')).toBe(
+        'Policy P-000010 is not active and cannot be changed.',
+      );
+      expect(root().querySelector('app-case-endorse')).toBeNull();
+      expect(button('start-endorse')).toBeNull();
+    });
+
+    it('011:EC-006 without an agent name the form asks for it and sends nothing', async () => {
+      TestBed.inject(AgentName).clear();
+      await render();
+      await click('start-cancel');
+
+      await submit();
+
+      expect(policies.cancellations).toEqual([]);
+      expect(text('[data-testid="cancel-errors"]')).toBe(clientErrorMessage('AGENT_NAME_REQUIRED'));
     });
   });
 });

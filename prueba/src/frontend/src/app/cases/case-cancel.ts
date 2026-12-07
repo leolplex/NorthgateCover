@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -147,6 +148,11 @@ export class CaseCancel {
   readonly cancelled = output<Policy>();
   /** Back: the agent left without cancelling. */
   readonly closed = output<void>();
+  /**
+   * Refused because of the policy itself (409, or 422 with no field to fix: not active, changed
+   * by someone else): its messages, for the case to load again and show (011:EC-003).
+   */
+  readonly refused = output<string[]>();
 
   private readonly api = inject(PolicyApi);
   private readonly agentName = inject(AgentName);
@@ -207,9 +213,19 @@ export class CaseCancel {
           if (reason !== undefined) {
             shown['reason'] = reason;
           }
-          this.fieldErrors.set(shown);
-          this.errors.set([...Object.values(others), ...formErrors]);
+          const messages = [...Object.values(others), ...formErrors];
           this.busy.set(false);
+          if (
+            error instanceof HttpErrorResponse &&
+            (error.status === 409 || error.status === 422) &&
+            nameError === undefined &&
+            Object.keys(shown).length === 0
+          ) {
+            this.refused.emit(messages);
+            return;
+          }
+          this.fieldErrors.set(shown);
+          this.errors.set(messages);
         },
       });
   }
