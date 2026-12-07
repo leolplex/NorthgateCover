@@ -11,7 +11,7 @@ namespace Northgate.Api.Tests.Contract;
 /// </summary>
 public partial class OpenApiContractTests(NorthgateApiFactory factory) : IClassFixture<NorthgateApiFactory>
 {
-    private static string SpecificationRoot()
+    internal static string SpecificationRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "especificacion")))
@@ -27,14 +27,14 @@ public partial class OpenApiContractTests(NorthgateApiFactory factory) : IClassF
         Path.Combine(SpecificationRoot(), "001-quote", "contracts", "openapi.yaml");
 
     /// <summary>Every feature's contract: especificacion/*/contracts/openapi.yaml.</summary>
-    private static string[] FeatureContractPaths() =>
+    internal static string[] FeatureContractPaths() =>
         Directory.GetDirectories(SpecificationRoot())
             .Select(feature => Path.Combine(feature, "contracts", "openapi.yaml"))
             .Where(File.Exists)
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-    private static async Task<OpenApiDocument> Load(Stream stream, string format)
+    internal static async Task<OpenApiDocument> Load(Stream stream, string format)
     {
         var settings = new OpenApiReaderSettings();
         settings.AddYamlReader();
@@ -45,7 +45,7 @@ public partial class OpenApiContractTests(NorthgateApiFactory factory) : IClassF
 
     private static async Task<OpenApiDocument> Contract() => await LoadContract(ContractPath());
 
-    private static async Task<OpenApiDocument> LoadContract(string path)
+    internal static async Task<OpenApiDocument> LoadContract(string path)
     {
         await using var stream = File.OpenRead(path);
         return await Load(stream, "yaml");
