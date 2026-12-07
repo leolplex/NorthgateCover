@@ -8,7 +8,8 @@ namespace Northgate.Api.Tests.Characterization;
 /// the Quotes_NoUpdate trigger and the migration history and lock tables, read from
 /// sqlite_master with plain SQL so the check does not depend on the DbContext's name or
 /// location. From 003 on, the Policy module adds its own tables next to them; the snapshot
-/// covers only R01's objects, and the Policy objects are listed by name.
+/// covers only R01's objects, and the Policy objects and later Quoting tables (008) are listed
+/// by name.
 /// </summary>
 public sealed class SchemaSnapshotTests
 {
@@ -41,7 +42,7 @@ public sealed class SchemaSnapshotTests
         var tables = new List<string>();
         while (reader.Read()) { tables.Add(reader.GetString(0)); }
 
-        Assert.Equal(["Policies", "PolicyVersions", "PremiumMovements", "__EFMigrationsHistory_Policy"], tables);
+        Assert.Equal(["Policies", "PolicyVersions", "PremiumMovements", "QuoteReviewRequirements", "__EFMigrationsHistory_Policy"], tables);
     }
 
     // The tables R01 created; their objects are the snapshot.

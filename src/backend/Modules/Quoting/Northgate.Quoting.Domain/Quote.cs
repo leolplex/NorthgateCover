@@ -34,6 +34,9 @@ public sealed class Quote
     public DateOnly CreatedOn { get; private set; }
     public DateOnly ValidUntil { get; private set; }
 
+    /// <summary>Present when the quote needed review at creation (008:FR-001), else null.</summary>
+    public ReviewRequirement? ReviewRequirement { get; private set; }
+
     public PremiumBreakdown Breakdown => new(BasePremium, LargeValueLoading, MinimumAdjustment, AnnualPremium);
 
     public static string ReferenceFor(int id) => string.Create(CultureInfo.InvariantCulture, $"Q-{id:D6}");

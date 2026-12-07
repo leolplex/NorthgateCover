@@ -66,6 +66,27 @@ namespace Northgate.Quoting.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Quotes", (string)null);
                 });
+
+            modelBuilder.Entity("Northgate.Quoting.Domain.Quote", b =>
+                {
+                    b.OwnsOne("Northgate.Quoting.Domain.ReviewRequirement", "ReviewRequirement", b1 =>
+                        {
+                            b1.Property<int>("QuoteId")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<long>("Threshold")
+                                .HasColumnType("INTEGER");
+
+                            b1.HasKey("QuoteId");
+
+                            b1.ToTable("QuoteReviewRequirements", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("QuoteId");
+                        });
+
+                    b.Navigation("ReviewRequirement");
+                });
 #pragma warning restore 612, 618
         }
     }
