@@ -230,8 +230,8 @@ export class QuoteLookup {
           this.busy.set(false);
         },
         error: (error: unknown) => {
-          const { fieldErrors, formErrors } = toFormErrors(error, 'QUOTE_LOOKUP_FAILED');
-          this.errors.set([...notice, ...Object.values(fieldErrors), ...formErrors]);
+          const { formErrors } = toFormErrors(error, 'QUOTE_LOOKUP_FAILED', []);
+          this.errors.set([...notice, ...formErrors]);
           this.busy.set(false);
         },
       });

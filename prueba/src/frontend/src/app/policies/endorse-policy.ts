@@ -150,12 +150,14 @@ export class EndorsePolicy {
           this.busy.set(false);
         },
         error: (error: unknown) => {
-          const { fieldErrors, formErrors } = toFormErrors(error, 'ENDORSEMENT_FAILED');
-          const { agentName: nameError, ...otherErrors } = fieldErrors;
+          const { fieldErrors, formErrors } = toFormErrors(error, 'ENDORSEMENT_FAILED', [
+            'agentName',
+          ]);
+          const { agentName: nameError } = fieldErrors;
           if (nameError !== undefined) {
             this.agentName.reportProblem(nameError);
           }
-          this.errors.set([...Object.values(otherErrors), ...formErrors]);
+          this.errors.set(formErrors);
           this.busy.set(false);
         },
       });
