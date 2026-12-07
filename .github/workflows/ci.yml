@@ -21,13 +21,13 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: global.json # same SDK, and so the same analyzers, as local builds
+          global-json-file: prueba/global.json # same SDK, and so the same analyzers, as local builds
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: src/frontend/package-lock.json
+          cache-dependency-path: prueba/src/frontend/package-lock.json
 
       - name: Install gitleaks ${{ env.GITLEAKS_VERSION }}
         run: |
@@ -36,9 +36,9 @@ jobs:
           gitleaks version
 
       - name: Install frontend packages
-        working-directory: src/frontend
+        working-directory: prueba/src/frontend
         run: npm ci
 
       - name: Preflight (ci stage)
         shell: pwsh
-        run: ./scripts/preflight.ps1 -Stage ci
+        run: ./prueba/scripts/preflight.ps1 -Stage ci

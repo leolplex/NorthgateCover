@@ -1,198 +1,134 @@
-# Northgate Cover — agents' quoting tool
+# Technical Assessment — Submission
 
-An Angular app on a .NET Web API for Northgate's agents. They can:
+This repository is your submission. Fill in this README, the questionnaire answers, and the technical exercise, then send us the repository URL.
 
-- price a quote for a small business (R01);
-- issue a policy from it (R02);
-- change its insured value (R03) or cancel it (R04);
-- read its history (R05) and search policies (R06);
-- review large quotes before issue (R07).
+## Before you start
 
-Every premium movement records who, when and why (NFR1).
+- **The repository will be public.** Do not include any confidential information, in particular nothing that belongs to your current or previous employers.
+- **Do not include your CV** or personal data (phone, address, national ID). Your CV is sent to us separately.
+- **AI use.** The questionnaire is solved individually and without AI tools. The technical exercise requires AI tools, working from a specification. Declare what you used in the sections below.
+- You are responsible for everything you deliver. In the interview you will be asked to explain it.
 
-The brief is [ENUNCIADO.md](ENUNCIADO.md). The specifications, written before the code, are in
-[especificacion/](especificacion/), one folder per feature (001–009). Each has a spec, a plan,
-tasks and a `quickstart.md` with manual checks.
+## What to deliver and where
 
-## Prerequisites
+| Part | Where | Indicative time |
+|------|-------|-----------------|
+| Questionnaire (16 scenarios) | Answers go in `cuestionario/respuestas.md`; the scenarios are in `cuestionario/PREGUNTAS.md` | 2-3 hours |
+| Technical exercise | Statement in `prueba/ENUNCIADO.md`; your specification in `prueba/especificacion/`, backend code in `prueba/src/backend/`, frontend code in `prueba/src/frontend/`, tests in `prueba/tests/` | about 4 hours |
+| This README | Complete every section below | included above |
+| **Total** | | **about 6-7 hours** |
 
-- .NET SDK 10 (`dotnet --list-sdks`)
-- Node.js 22 and npm
-- PowerShell (Windows PowerShell 5.1 or PowerShell 7)
-- gitleaks, to commit (`winget install gitleaks`)
-- After cloning, run `./scripts/install-hooks.ps1` once. It turns on the checks that run before
-  each commit and push.
+Use your own pace: commit as you work. Your commit history is part of what we read.
 
-No database to install: SQLite is embedded, and the API creates `northgate.db` on first run.
+---
 
-## Project layout
+## AI tools used
 
-```text
-src/backend/
-├── Northgate.Api/                 host: routing, JSON, errors, OpenAPI; no business logic
-├── BuildingBlocks/                business calendar, rating rules, money
-└── Modules/
-    ├── Quoting/                   quotes and their review
-    └── Policy/                    policies, versions, premium movements
-src/frontend/                      Angular app
-tests/backend/                     .NET tests, one project per module plus API and architecture
-tests/scenarios/                   shared test data (rating cases, issue cases, golden responses)
-especificacion/                    specs, plans, tasks, API contracts
-```
+List every AI tool you used (name, model or version if known) and for what: specification, code, tests, questionnaire, review.
 
-The backend is a modular monolith. Each module has its own tables, and other code can reach it
-only through its `*.Contracts` project. Architecture tests enforce this.
+- VsCode Claude Code [Opus 5.5] extension
+- Claude
+    - Design
+    - Skills
+    - Subagents
+- Speckit
+    - SubAgents
+    - Skills
+    - Lifeclycle
 
-## How to run (backend and frontend together)
+## Specification summary
 
-From a clean checkout, with the prerequisites installed:
+Summarize your specification for the technical exercise: scope, the main requirements, and the assumptions you made.
 
-1. Get the code and install the git hooks:
+I used **SpecKit** as the primary tool to define and structure the technical exercise specification. I followed an iterative specification-driven development approach, refining the requirements and scope as the solution evolved.
 
-   ```powershell
-   git clone https://github.com/leolplex/NorthgateCover.git
-   cd NorthgateCover
-   ./scripts/install-hooks.ps1
-   ```
+For each AI-generated recommendation or technical decision, I reviewed the proposal, evaluated the alternatives, and made the final decision whenever ambiguity or trade-offs were involved. This ensured that the specification reflected intentional architectural and technical choices rather than blindly accepting AI-generated assumptions.
 
-2. Start the API in a first terminal. It restores, builds, creates `northgate.db` and serves
-   http://localhost:5080. Leave it running.
+The specification covered the project's scope, functional and non-functional requirements, architectural approach, technical constraints, and implementation expectations. Assumptions were explicitly evaluated and refined during each iteration to maintain alignment between the requirements and the final solution.
 
-   ```powershell
-   cd src/backend/Northgate.Api
-   dotnet run
-   ```
 
-3. Start the frontend in a second terminal. It serves http://localhost:4200 and forwards
-   `/api` calls to the API on port 5080.
 
-   ```powershell
-   cd src/frontend
-   npm ci
-   npm start
-   ```
+## Decisions taken
 
-4. Open http://localhost:4200 and enter your name in the header. From there you can create a
-   quote and issue it, or use Find quote, Endorse policy, Cancel policy, Policy history and
-   Search policies.
+The significant decisions you made, and why.
 
-5. To stop, press Ctrl+C in each terminal. To start again with no data, delete
-   `src/backend/Northgate.Api/northgate.db`.
+I chose a **Modular Monolithic Architecture** because it provides a good balance between simplicity and maintainability. It allows the application to be organized into independent, well-defined modules with clear boundaries, reducing coupling and making the codebase easier to understand, test, and maintain. It also avoids the operational overhead of microservices while keeping the architecture prepared for a potential future transition to microservices if scalability or business requirements justify it.
 
-To pin "today" for the manual checks in the quickstarts, set this before `dotnet run` (it works
-in Development only):
+Additionally, I introduced four engineering practices to improve development quality and consistency:
 
-```powershell
-$env:BusinessCalendar__FixedNow = "2026-12-05T10:00:00+01:00"
-```
+- **Continuous Code Quality Loop:**
+- **Design for Verification:**
+- **Shift Left:**
+- **Small Incremental Changes:**
+
+These practices were implemented as dedicated subagents and skills to make them reusable and consistently applied throughout the development process.
+
+## Options discarded
+
+What you considered and rejected, and the reason.
+
+I discarded microservices as the primary architecture because they would introduce unnecessary complexity, including additional infrastructure, inter-service communication overhead, distributed transaction challenges, and higher maintenance costs for the current project scope. I also discarded a cloud-based deployment and a production-grade database for this iteration, since the project currently uses `Microsoft.EntityFrameworkCore.Sqlite` for simplicity and local development. These options could be reconsidered as the application grows and its scalability and infrastructure requirements increase.
+
+## Corrections made to AI output
+
+Concrete cases where AI-generated output was wrong, incomplete, or contradicted your specification, what you did about it, and how you detected it.
+
+R01: explain step by ste´Reference cases cause RC-01 cause it is not match with my calculous
+
+Question: On which day does a quote stop being valid, for a quote created on 2026-12-05? (FR-009)
+Confirmed
+
+How should the annual premium be rounded to cents when the calculation gives more than 2 decimals? (Rating Rules, rule 4)
+	Round once at the end; halves to the nearest even cent, called "banker's rounding" (240.495 → 240.50, but 240.485 → 240.48
+
+Should this R01 spec include reopening a saved quote by its reference (User Story 3), or should that wait for a later requirement? (FR-012)
+Remove it from R01: the quote reference is only shown when the quote is created, and finding quotes moves to R02
+
+When a policy starts on 29 February, on which date should its 12-month term end? (EC-012)
+
+The anniversary is 28 February, so the term ends 27 February (start 2028-02-29 → end 2029-02-27; 364 days)
+
+
+## How to run the tests
+
+How to run the backend tests, the frontend tests, and any integration tests.
+
+How to run the backend and the frontend **together**, step by step, from a clean checkout.
+
 
 ## Tests
 
-Run these from the repository root. Stop the API first: a running API locks the DLLs the tests
-rebuild.
+Run these from `prueba/` (`cd prueba`). That is where `global.json` opts `dotnet test` into
+Microsoft.Testing.Platform; from the git root, `dotnet test --solution` fails with
+`MSB1001: Unknown switch`.
 
-**Backend** (xUnit), all at once:
-
-```powershell
-dotnet test --solution Northgate.slnx
-```
-
-Or one project at a time:
-
-| Project | What it tests |
-|---------|---------------|
-| `tests/backend/Northgate.BuildingBlocks.Tests` | rating rules, business calendar, money |
-| `tests/backend/Modules/Quoting/Northgate.Quoting.Tests` | quote validation and rules |
-| `tests/backend/Modules/Policy/Northgate.Policy.Tests` | policy rules, store, append-only triggers |
-| `tests/backend/Northgate.ArchitectureTests` | module boundaries, README and diagram checks |
-
-```powershell
-dotnet test --project tests/backend/Modules/Policy/Northgate.Policy.Tests
-```
-
-**Integration** (`tests/backend/Northgate.Api.Tests`): these start the real API in memory, on
-SQLite, and call it over HTTP. They cover each endpoint end to end, the error format, the OpenAPI
-contract, recorded golden responses and concurrent requests. Nothing has to be running first.
-
-```powershell
-dotnet test --project tests/backend/Northgate.Api.Tests
-```
-
-**Frontend** (Vitest; the `*.spec.ts` files sit next to each component in `src/frontend/src/app/`):
-
-```powershell
-cd src/frontend
-npm test -- --watch=false
-```
-
-**Everything**, with format, lint, build, spec coverage, error catalogue and secrets checks.
-This is what the git hooks and CI run:
-
-```powershell
-./scripts/preflight.ps1 -Stage pre-push
-```
+| Command | What it runs |
+|---------|--------------|
+| `dotnet test --solution Northgate.slnx` | All backend tests: rating rules, both modules, the API end to end, and architecture rules |
+| `cd src/frontend; npm test -- --watch=false` | Frontend tests (`*.spec.ts` next to each component) |
+| `./scripts/preflight.ps1 -Stage pre-push` | Everything: format, lint, build, all tests, spec coverage, error catalogue, secrets |
 
 Each test names the spec IDs it proves, for example `[Trait("Spec","003:FR-004")]`. The preflight
-fails if any spec ID has no test. CI (`.github/workflows/ci.yml`) also runs the vulnerable-package
-and `npm audit` checks.
+fails if any spec ID has no test. CI (`.github/workflows/ci.yml`) runs the same preflight, plus
+the vulnerable-package and `npm audit` checks.
 
-## Persistence
 
-SQLite through EF Core.
+## Observations
 
-- **Why:** it's a real relational store, with transactions and triggers, and reviewers install
-  nothing. The tests run on the same engine.
-- **Money:** stored as integer cents and held as `decimal` in code.
-- **Append-only:** database triggers refuse any change to saved quotes, policies, versions and
-  premium movements.
-- **Migrations:** each module has its own `DbContext` and migrations.
-- **Trade-off:** SQLite allows one writer at a time, which is enough for an internal tool. Moving
-  to PostgreSQL changes only the EF provider and the migrations.
+Known limits of your solution, what you would do with more time, and anything else the reader should know.
 
-## Scope and cuts
+Wokking in UX, apply Cross Cutting Concerns, follow the target architecture explained in docs/architecture. Complete NFR2 — Errors
 
-Built, kept minimal from R03 on:
-
-- **R01**: a quote from business name, type, insured value and start date. The premium comes
-  with its breakdown, and the quote is valid for 30 days.
-- **R02**: issue a policy from a valid quote, once only. Expired, issued or unknown quotes are
-  refused with their reason.
-- **R03**: change an active policy's insured value from an effective date. The premium
-  difference is prorated over the days left.
-- **R04**: cancel an active policy, with a reason. The unused premium is refunded.
-- **R05**: a policy's history: every version and premium movement.
-- **R06**: search policies by number or business name, filtered by status.
-- **R07**: quotes of 1,000,000.00 or more need a reviewer to approve them before issue. Set the
-  threshold with `Review:InsuredValueThreshold`.
-
-NFR1 (feature 009): traceability of premium movements.
-
-- Every movement records the agent's name, the moment in UTC with its Madrid business date
-  (`recordedOn`), and a reason. A cancellation without a reason is refused with
-  `CANCELLATION_REASON_REQUIRED`.
-- `BEFORE UPDATE` and `BEFORE DELETE` triggers refuse any change, so a correction is always a
-  new movement.
-- Proof: `TraceabilityTests` takes one policy through its whole life, and
-  `PremiumMovementImmutabilityTests` checks that the code has no update or delete path.
-
-Cut, and why:
-
-- **Login and roles**: the agent types their name and it is trusted.
-- **Searching quotes and a review queue**: you find a quote by its reference.
-- **Rate changes and currencies other than euros**: out of scope.
-- **Known limits**: the frontend bundle is over Angular's 500 kB warning budget. A raw
-  `INSERT OR REPLACE` would get past the triggers, but the app never issues one.
-
-## AI assistance
-
-- **Tool:** Claude Code (VS Code, Claude Opus 5.5) with Spec Kit. Every feature went through
-  specify, clarify, plan, tasks and implement.
-- **Guardrails:** the project skills and reviewer agents in `.claude/`, plus the preflight
-  checks on every commit and push. Tests were written first, from the spec IDs.
-- **Corrections to its output:**
-  - package versions for the wrong .NET version;
-  - analyzer and line-ending failures;
-  - a reference case with the wrong business type;
-  - an expiry test that would also pass on a UTC clock;
-  - a concurrent duplicate issue answered with 500 instead of 409;
-  - a missing test for a spec requirement, caught by the coverage check.
+Cross Cutting Concerns:
+* Authentication and Authorization
+* Caching
+* Configuration Management
+* Monitoring
+* Performance Optimization
+* Data Validation
+* Data Validation
+* Concurrency and Synchronization
+* Security | Encryption
+* Security | Firewalls
+* Security | Regular updates
+* Security | Intrusion detection systems (IDS)
