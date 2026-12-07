@@ -72,7 +72,7 @@ function standing(item: QuoteSearchItem): string {
           <nav class="pages" aria-label="Result pages">
             @if (result.page > 1) {
               <a
-                mat-button
+                mat-stroked-button
                 data-testid="previous"
                 routerLink="/cases"
                 [queryParams]="{ q: text(), page: result.page - 1 }"
@@ -82,7 +82,7 @@ function standing(item: QuoteSearchItem): string {
             <span data-testid="page-of">Page {{ result.page }} of {{ result.totalPages }}</span>
             @if (result.page < result.totalPages) {
               <a
-                mat-button
+                mat-stroked-button
                 data-testid="next"
                 routerLink="/cases"
                 [queryParams]="{ q: text(), page: result.page + 1 }"

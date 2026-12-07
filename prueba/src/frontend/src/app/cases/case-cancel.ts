@@ -83,7 +83,7 @@ import { changeDates } from './case-state';
             Cancel policy
           </button>
           <button
-            mat-button
+            mat-stroked-button
             type="button"
             data-testid="cancel-back"
             [disabled]="busy()"

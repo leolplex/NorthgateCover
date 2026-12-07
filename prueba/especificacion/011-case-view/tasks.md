@@ -74,7 +74,7 @@ its case (quickstart 1 and 4).
 **Independent test**: quickstart 6 on New quote, case and search pages.
 
 - [X] T021 [P] [US4] (behavior) Quote form: the review hint becomes a full-width line inside the form card under the fields (no overflow at any width); Get quote uses the main button; spec quotes/quote-form.spec.ts with `011:US4-AS4 011:FR-011`
-- [ ] T022 [P] [US4] (behavior) Case components use only the T005 controls: a spec in cases/controls.spec.ts renders the case page in each state and asserts every button is one of the three kinds and every date field is a Material date picker with the en-IE adapter (`011:FR-011 011:US4-AS1 011:SC-004`)
+- [X] T022 [P] [US4] (behavior) Case components use only the T005 controls: a spec in cases/controls.spec.ts renders the case page in each state and asserts every button is one of the three kinds and every date field is a Material date picker with the en-IE adapter (`011:FR-011 011:US4-AS1 011:SC-004`)
 - [ ] T023 [US4] (test) Phone width, structure: core/app-header.spec.ts asserts the header holds only brand, search, New quote and the name field, with no link list, and that the header, case page and search wrap rather than fix widths (no element styled wider than 390px); `011:FR-012 011:US4-AS3`. `ng test` runs in jsdom, which does no layout, so the 390px measurement itself (SC-003) is quickstart step 6, recorded in T028
 
 ## Phase 7: Switch on

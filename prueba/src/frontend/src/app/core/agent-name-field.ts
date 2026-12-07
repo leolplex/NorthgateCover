@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
 import { PolicyApi } from '../policies/policy-api';
 import { clientErrorMessage } from './api/error-messages';
 import { AgentName } from './agent-name';
@@ -20,6 +21,7 @@ import { AgentName } from './agent-name';
  */
 @Component({
   selector: 'app-agent-name-field',
+  imports: [MatButtonModule],
   template: `
     @if (unavailable()) {
       <p class="unavailable" role="alert">{{ unavailableMessage }}</p>
@@ -37,9 +39,9 @@ import { AgentName } from './agent-name';
           [attr.aria-invalid]="shownError() ? 'true' : null"
           [attr.aria-describedby]="shownError() ? 'agent-name-error' : null"
         />
-        <button type="submit" [disabled]="maxLength() === null">Save</button>
+        <button mat-stroked-button type="submit" [disabled]="maxLength() === null">Save</button>
         @if (agentName.value() !== null && agentName.problem() === null) {
-          <button type="button" (click)="cancel()">Cancel</button>
+          <button mat-stroked-button type="button" (click)="cancel()">Cancel</button>
         }
         @if (shownError(); as message) {
           <p id="agent-name-error" class="error" role="alert">{{ message }}</p>
@@ -47,15 +49,20 @@ import { AgentName } from './agent-name';
       </form>
     } @else {
       <span data-testid="issuing-as">Issuing as {{ agentName.value() }}</span>
-      <button type="button" (click)="edit()">Change</button>
+      <button mat-stroked-button type="button" (click)="edit()">Change</button>
     }
   `,
   styles: `
+    /* The other-action button of research R-5, light on the dark header. */
     :host {
       display: flex;
       align-items: center;
       gap: 0.75rem;
       font-size: 0.875rem;
+      --mat-button-outlined-label-text-color: #f3f4f6;
+      --mat-button-outlined-outline-color: #9ca3af;
+      --mat-button-outlined-disabled-label-text-color: #9ca3af;
+      --mat-button-outlined-disabled-outline-color: #4b5563;
     }
 
     .edit {
@@ -78,21 +85,6 @@ import { AgentName } from './agent-name';
     input[aria-invalid='true'] {
       border-color: #fca5a5;
       outline: 2px solid #fca5a5;
-    }
-
-    button {
-      padding: 0.25rem 0.75rem;
-      border: 1px solid #9ca3af;
-      border-radius: 4px;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      cursor: pointer;
-    }
-
-    button:disabled {
-      opacity: 0.5;
-      cursor: default;
     }
 
     p {

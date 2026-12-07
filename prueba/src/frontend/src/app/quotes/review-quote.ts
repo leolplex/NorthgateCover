@@ -52,7 +52,12 @@ import { QuoteApi } from './quote-api';
           >
             Decline
           </button>
-          <button mat-button type="button" [disabled]="busy()" (click)="declining.set(false)">
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="busy()"
+            (click)="declining.set(false)"
+          >
             Back
           </button>
         </div>

@@ -81,7 +81,7 @@ import { changeDates } from './case-state';
         <div class="buttons">
           <button mat-flat-button type="submit" [disabled]="busy()">Endorse policy</button>
           <button
-            mat-button
+            mat-stroked-button
             type="button"
             data-testid="endorse-back"
             [disabled]="busy()"
