@@ -34,6 +34,18 @@ public sealed class Quote
     public DateOnly CreatedOn { get; private set; }
     public DateOnly ValidUntil { get; private set; }
 
+    /// <summary>Present when the quote needed review at creation (008:FR-001), else null.</summary>
+    public ReviewRequirement? ReviewRequirement { get; private set; }
+
+    /// <summary>The review, once the quote has one (008:FR-003); loaded with the quote.</summary>
+    public QuoteReview? Review { get; private set; }
+
+    // A property, not a public const: AR-4 forbids consts that callers would copy.
+    private const decimal DefaultThreshold = 1_000_000.00m;
+
+    /// <summary>The default of the setting Review:InsuredValueThreshold (008 "The rule").</summary>
+    public static decimal DefaultReviewThreshold => DefaultThreshold;
+
     public PremiumBreakdown Breakdown => new(BasePremium, LargeValueLoading, MinimumAdjustment, AnnualPremium);
 
     public static string ReferenceFor(int id) => string.Create(CultureInfo.InvariantCulture, $"Q-{id:D6}");
@@ -74,12 +86,13 @@ public sealed class Quote
         BusinessCalendar calendar)
     {
         ArgumentNullException.ThrowIfNull(calendar);
-        return Create(businessName, businessType, insuredValue, startDate, calendar, calendar.Now);
+        return Create(businessName, businessType, insuredValue, startDate, calendar, calendar.Now, DefaultThreshold);
     }
 
     /// <summary>
     /// As above, created at <paramref name="createdAt"/>: the instant the request was validated
     /// against, so the start-date window and the creation date share one business day (EC-008).
+    /// A value at or above <paramref name="reviewThreshold"/> needs review (008:FR-001).
     /// </summary>
     public static Quote Create(
         string businessName,
@@ -87,10 +100,12 @@ public sealed class Quote
         decimal insuredValue,
         DateOnly startDate,
         BusinessCalendar calendar,
-        DateTimeOffset createdAt)
+        DateTimeOffset createdAt,
+        decimal reviewThreshold)
     {
         ArgumentNullException.ThrowIfNull(businessName);
         ArgumentNullException.ThrowIfNull(calendar);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(reviewThreshold);
 
         var breakdown = PremiumCalculator.Calculate(businessType, insuredValue);
         var createdOn = calendar.BusinessDateOf(createdAt);
@@ -109,6 +124,7 @@ public sealed class Quote
             CreatedAt = createdAt,
             CreatedOn = createdOn,
             ValidUntil = BusinessCalendar.ValidUntil(createdOn),
+            ReviewRequirement = insuredValue >= reviewThreshold ? new ReviewRequirement(reviewThreshold) : null,
         };
         quote.AssertInvariants();
         return quote;

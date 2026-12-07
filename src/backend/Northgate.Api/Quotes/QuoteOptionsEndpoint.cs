@@ -31,6 +31,7 @@ public static class QuoteOptionsEndpoint
             new RatingParametersDto(
                 options.Rating.LargeValueThreshold,
                 options.Rating.LargeValueLoadingPercent,
-                options.Rating.MinimumPremium));
+                options.Rating.MinimumPremium),
+            options.ReviewThreshold);
     }
 }

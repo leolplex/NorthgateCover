@@ -82,9 +82,15 @@ public partial class OpenApiContractTests(NorthgateApiFactory factory) : IClassF
         return response.Content!.Values.First().Schema!;
     }
 
-    private static void AssertSameShape(string name, IOpenApiSchema contract, IOpenApiSchema generated)
+    /// <summary>
+    /// The contract's properties, plus <paramref name="added"/>: properties a later feature's
+    /// contract adds to this schema (008 adds Quote.review and QuoteOptions.reviewThreshold).
+    /// </summary>
+    private static void AssertSameShape(string name, IOpenApiSchema contract, IOpenApiSchema generated, IEnumerable<string>? added = null)
     {
-        var contractProperties = (contract.Properties ?? new Dictionary<string, IOpenApiSchema>()).Keys.Order(StringComparer.Ordinal);
+        var contractProperties = (contract.Properties ?? new Dictionary<string, IOpenApiSchema>()).Keys
+            .Union(added ?? [], StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal);
         var generatedProperties = (generated.Properties ?? new Dictionary<string, IOpenApiSchema>()).Keys.Order(StringComparer.Ordinal);
         Assert.True(
             contractProperties.SequenceEqual(generatedProperties),
@@ -140,12 +146,12 @@ public partial class OpenApiContractTests(NorthgateApiFactory factory) : IClassF
 
         var contractOptions = ResponseSchema(contract, "getQuoteOptions", "200");
         var generatedOptions = ResponseSchema(generated, "getQuoteOptions", "200");
-        AssertSameShape("QuoteOptions", contractOptions, generatedOptions);
+        AssertSameShape("QuoteOptions", contractOptions, generatedOptions, await Added008("QuoteOptions"));
         AssertSameShape("RatingParameters", contractOptions.Properties!["rating"], generatedOptions.Properties!["rating"]);
 
         var contractQuote = ResponseSchema(contract, "createQuote", "201");
         var generatedQuote = ResponseSchema(generated, "createQuote", "201");
-        AssertSameShape("Quote", contractQuote, generatedQuote);
+        AssertSameShape("Quote", contractQuote, generatedQuote, await Added008("Quote"));
         AssertSameShape("PremiumBreakdown", contractQuote.Properties!["breakdown"], generatedQuote.Properties!["breakdown"]);
 
         AssertSameShape("Problem (400)", ResponseSchema(contract, "createQuote", "400"), ResponseSchema(generated, "createQuote", "400"));

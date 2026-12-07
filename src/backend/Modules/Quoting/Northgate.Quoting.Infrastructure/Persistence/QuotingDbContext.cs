@@ -7,8 +7,11 @@ public sealed class QuotingDbContext(DbContextOptions<QuotingDbContext> options)
 {
     public DbSet<Quote> Quotes => Set<Quote>();
 
+    public DbSet<QuoteReview> QuoteReviews => Set<QuoteReview>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new QuoteConfiguration());
+        modelBuilder.ApplyConfiguration(new QuoteReviewConfiguration());
     }
 }

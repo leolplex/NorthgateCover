@@ -40,6 +40,16 @@ public sealed class QuoteConfiguration : IEntityTypeConfiguration<Quote>
         builder.Property(q => q.CreatedAt).IsRequired();
         builder.Property(q => q.CreatedOn).IsRequired();
         builder.Property(q => q.ValidUntil).IsRequired();
+
+        // Its own table, so Quotes stays R01's byte for byte (002:FR-006); saved with the quote.
+        builder.OwnsOne(q => q.ReviewRequirement, requirement =>
+        {
+            requirement.ToTable("QuoteReviewRequirements");
+            requirement.WithOwner().HasForeignKey("QuoteId");
+            requirement.HasKey("QuoteId");
+            requirement.Property(r => r.Threshold).HasConversion(money);
+        });
+        builder.Navigation(q => q.ReviewRequirement).IsRequired(false);
     }
 
     private static BusinessType FromCode(string code) =>

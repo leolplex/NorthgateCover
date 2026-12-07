@@ -26,7 +26,8 @@ public sealed record IssueCase(
         StartDate,
         TermEndDate,
         new PremiumBreakdown(420.00m, 0.00m, 0.00m, 420.00m),
-        ValidUntil);
+        ValidUntil,
+        QuoteReviewState.NotNeeded);
 
     /// <summary>10:00 on "today" in Madrid, as an instant.</summary>
     public DateTimeOffset Now => IssueCases.AtTenInMadrid(Today);

@@ -20,6 +20,7 @@ const options: QuoteOptions = {
     { code: 'WORKSHOP', name: 'Workshop', ratePerThousand: 4.5 },
   ],
   rating: { largeValueThreshold: 500000, largeValueLoadingPercent: 10, minimumPremium: 150 },
+  reviewThreshold: 1000000,
 };
 
 /** US1-AS2: Restaurant, 600,000.00 → 2,040.00 + 204.00 = 2,244.00; US1-AS5: from 2027-01-15. */
@@ -38,6 +39,14 @@ const restaurant: Quote = {
   },
   createdOn: '2026-12-05',
   validUntil: '2027-01-04',
+  review: {
+    needed: false,
+    threshold: null,
+    decision: null,
+    reviewerName: null,
+    reviewedOn: null,
+    reason: null,
+  },
 };
 
 /** US1-AS3: Office, 100,000.00 → 120.00 raised by 30.00 to the 150.00 minimum. */
@@ -214,5 +223,63 @@ describe('QuoteResult, the quote document (R-14)', () => {
         expect(text(root, 'annual-premium')).toBe(formatEuro(rc.annualPremium));
       },
     );
+  });
+
+  describe('008:FR-002 review', () => {
+    const large: Quote = {
+      ...restaurant,
+      insuredValue: 1200000,
+      review: {
+        needed: true,
+        threshold: 1000000,
+        decision: null,
+        reviewerName: null,
+        reviewedOn: null,
+        reason: null,
+      },
+    };
+
+    it('008:US1-AS1 a quote that needs review says why', async () => {
+      const root = await render(large);
+
+      expect(text(root, 'review')).toBe(
+        'Needs review: the insured value 1,200,000.00 is 1,000,000.00 or more.',
+      );
+    });
+
+    it('008:US1-AS2 a quote that does not need review says nothing about it', async () => {
+      const root = await render(restaurant);
+
+      expect(root.querySelector('[data-testid="review"]')).toBeNull();
+    });
+
+    it('008:US2-AS2 an approval shows who and when', async () => {
+      const root = await render({
+        ...large,
+        review: {
+          ...large.review,
+          decision: 'APPROVED',
+          reviewerName: 'Ana Garcia',
+          reviewedOn: '2026-12-05',
+        },
+      });
+
+      expect(text(root, 'review')).toBe('Approved by Ana Garcia on 05 Dec 2026');
+    });
+
+    it('008:US2-AS3 a decline shows who and why', async () => {
+      const root = await render({
+        ...large,
+        review: {
+          ...large.review,
+          decision: 'DECLINED',
+          reviewerName: 'Ana Garcia',
+          reviewedOn: '2026-12-05',
+          reason: 'Value not supported',
+        },
+      });
+
+      expect(text(root, 'review')).toBe('Declined by Ana Garcia: Value not supported');
+    });
   });
 });

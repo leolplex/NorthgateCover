@@ -18,7 +18,8 @@ public sealed record CreatedQuote(
     DateOnly TermEndDate,
     PremiumBreakdown Breakdown,
     DateOnly CreatedOn,
-    DateOnly ValidUntil);
+    DateOnly ValidUntil,
+    QuoteReviewStatus Review);
 
 /// <summary>Exactly one of: the created quote, or every violated rule (at most one per field).</summary>
 public sealed record CreateQuoteResult

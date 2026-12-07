@@ -7,7 +7,11 @@ using Northgate.Quoting.Domain;
 namespace Northgate.Quoting.Application;
 
 /// <summary>The Quoting module's use cases behind <see cref="IQuotingModule"/>.</summary>
-internal sealed class QuotingModule(BusinessCalendar calendar, QuoteRequestValidator validator, IQuoteStore store) : IQuotingModule
+internal sealed class QuotingModule(
+    BusinessCalendar calendar,
+    QuoteRequestValidator validator,
+    IQuoteStore store,
+    ReviewOptions review) : IQuotingModule
 {
     public QuoteOptions GetQuoteOptions()
     {
@@ -25,7 +29,8 @@ internal sealed class QuotingModule(BusinessCalendar calendar, QuoteRequestValid
             new RatingParameters(
                 PremiumCalculator.LargeValueThreshold,
                 PremiumCalculator.LargeValueLoadingPercent,
-                PremiumCalculator.MinimumPremium));
+                PremiumCalculator.MinimumPremium),
+            Money.WithCents(review.InsuredValueThreshold));
     }
 
     public async Task<CreateQuoteResult> CreateQuoteAsync(CreateQuote request, CancellationToken cancellationToken)
@@ -42,7 +47,7 @@ internal sealed class QuotingModule(BusinessCalendar calendar, QuoteRequestValid
             return CreateQuoteResult.Rejected(validation.Errors);
         }
 
-        var quote = Quote.Create(valid.BusinessName, valid.BusinessType, valid.InsuredValue, valid.StartDate, calendar, now);
+        var quote = Quote.Create(valid.BusinessName, valid.BusinessType, valid.InsuredValue, valid.StartDate, calendar, now, review.InsuredValueThreshold);
         await store.AddAsync(quote, cancellationToken).ConfigureAwait(false);
         return CreateQuoteResult.Created(ToCreated(quote));
     }
@@ -72,7 +77,64 @@ internal sealed class QuotingModule(BusinessCalendar calendar, QuoteRequestValid
             Money.WithCents(quote.MinimumAdjustment),
             Money.WithCents(quote.AnnualPremium)),
         quote.CreatedOn,
-        quote.ValidUntil);
+        quote.ValidUntil,
+        ToReviewStatus(quote));
+
+    private static QuoteReviewStatus ToReviewStatus(Quote quote) => (quote.ReviewRequirement, quote.Review) switch
+    {
+        (null, _) => QuoteReviewStatus.NotNeeded,
+        ({ } requirement, null) => QuoteReviewStatus.NotNeeded with { Needed = true, Threshold = Money.WithCents(requirement.Threshold) },
+        ({ } requirement, { } review) => new QuoteReviewStatus(
+            true, Money.WithCents(requirement.Threshold), review.Decision, review.ReviewerName, review.ReviewedOn, review.Reason),
+    };
+
+    public async Task<ReviewQuoteResult> ReviewQuoteAsync(ReviewQuote request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var (review, errors) = ReviewRules.Check(request.Decision, request.ReviewerName, request.Reason);
+        if (review is null)
+        {
+            return ReviewQuoteResult.Refused(ReviewFailure.Invalid, errors);
+        }
+
+        var quote = Quote.TryParseReference(request.Reference, out var id)
+            ? await store.FindAsync(id, cancellationToken).ConfigureAwait(false)
+            : null;
+        if (quote is null)
+        {
+            return ReviewQuoteResult.Refused(ReviewFailure.QuoteNotFound, [QuoteNotFound()]);
+        }
+
+        // One reading of the clock: the expiry check and the review date share one business day.
+        var now = calendar.Now;
+        if (ReviewRules.CheckQuote(quote, calendar.BusinessDateOf(now)) is { } rule)
+        {
+            return ReviewQuoteResult.Refused(ReviewFailure.NotReviewable, [rule]);
+        }
+        var reference = quote.Reference!;
+        if (quote.Review is not null)
+        {
+            return ReviewQuoteResult.Refused(ReviewFailure.AlreadyReviewed, [ReviewRules.AlreadyReviewed(reference)]);
+        }
+
+        try
+        {
+            await store.AddReviewAsync(QuoteReview.Create(quote, review, calendar, now), cancellationToken).ConfigureAwait(false);
+        }
+        catch (DuplicateReviewException)
+        {
+            // A concurrent review was saved first; it is kept (008:EC-001).
+            return ReviewQuoteResult.Refused(ReviewFailure.AlreadyReviewed, [ReviewRules.AlreadyReviewed(reference)]);
+        }
+
+        var reviewed = await store.FindAsync(id, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"Quote {reference} disappeared after its review was saved.");
+        return ReviewQuoteResult.Reviewed(ToCreated(reviewed));
+    }
+
+    // 404 body: field null, as for the quote lookup (003 QUOTE_NOT_FOUND).
+    private static QuoteError QuoteNotFound() => new(QuoteErrorCode.QuoteNotFound, null, QuoteErrorCode.Messages.QuoteNotFound);
 
     public QuoteError? CheckInsuredValue(decimal? insuredValue) => QuoteRequestValidator.CheckInsuredValue(insuredValue);
 }

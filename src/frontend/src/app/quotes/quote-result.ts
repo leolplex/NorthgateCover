@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { Policy, Quote, QuoteOptions } from '../core/api/api-models';
 import { daysBetween, displayBusinessDate } from '../core/business-date';
-import { formatEuro, formatRate, formatWorkingNumber } from '../core/money';
+import { formatAmount, formatEuro, formatRate, formatWorkingNumber } from '../core/money';
 import { IssuePolicy } from '../policies/issue-policy';
 
 interface BreakdownLine {
@@ -44,6 +44,30 @@ export class QuoteResult {
   protected readonly typeAndRate = computed(() => {
     const type = this.businessType();
     return type ? `${type.name} · ${formatRate(type.ratePerThousand)}` : this.quote().businessType;
+  });
+
+  /**
+   * Whether the quote needs review and why, or the review's outcome (008:FR-002); null when it
+   * does not need review.
+   */
+  protected readonly review = computed(() => {
+    const { insuredValue, review } = this.quote();
+    if (!review.needed) {
+      return null;
+    }
+    if (review.decision === 'APPROVED') {
+      return {
+        state: 'approved',
+        text: `Approved by ${review.reviewerName} on ${displayBusinessDate(review.reviewedOn ?? '')}`,
+      };
+    }
+    if (review.decision === 'DECLINED') {
+      return { state: 'declined', text: `Declined by ${review.reviewerName}: ${review.reason}` };
+    }
+    return {
+      state: 'needed',
+      text: `Needs review: the insured value ${formatAmount(insuredValue)} is ${formatAmount(review.threshold ?? 0)} or more.`,
+    };
   });
 
   protected readonly validityDays = computed(() =>

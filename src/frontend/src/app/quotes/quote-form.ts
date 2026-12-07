@@ -17,7 +17,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { BusinessTypeCode, CreateQuoteRequest, QuoteOptions } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { formatBusinessDate, parseBusinessDate } from '../core/business-date';
-import { formatAmount } from '../core/money';
+import { formatAmount, formatEuro } from '../core/money';
 
 export type QuoteField = 'businessName' | 'businessType' | 'insuredValue' | 'startDate';
 
@@ -56,6 +56,8 @@ const atMostTwoDecimals: ValidatorFn = (control: AbstractControl<number | null>)
 })
 export class QuoteForm {
   readonly options = input.required<QuoteOptions>();
+
+  protected readonly euro = formatEuro;
   readonly busy = input(false);
   /** Messages from a 400 response, by request field. */
   readonly serverErrors = input<Readonly<Partial<Record<string, string>>>>({});

@@ -50,6 +50,7 @@ app.MapOpenApi();
 app.MapQuoteOptions();
 app.MapCreateQuote();
 app.MapQuoteToIssue();
+app.MapReviewQuote();
 app.MapPolicyOptions();
 app.MapIssuePolicy();
 app.MapEndorsePolicy();
