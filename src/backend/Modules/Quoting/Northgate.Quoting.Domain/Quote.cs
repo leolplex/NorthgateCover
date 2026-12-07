@@ -86,7 +86,7 @@ public sealed class Quote
         BusinessCalendar calendar)
     {
         ArgumentNullException.ThrowIfNull(calendar);
-        return Create(businessName, businessType, insuredValue, startDate, calendar, calendar.Now);
+        return Create(businessName, businessType, insuredValue, startDate, calendar, calendar.Now, DefaultThreshold);
     }
 
     /// <summary>
@@ -101,7 +101,7 @@ public sealed class Quote
         DateOnly startDate,
         BusinessCalendar calendar,
         DateTimeOffset createdAt,
-        decimal reviewThreshold = DefaultThreshold)
+        decimal reviewThreshold)
     {
         ArgumentNullException.ThrowIfNull(businessName);
         ArgumentNullException.ThrowIfNull(calendar);

@@ -15,7 +15,7 @@ public sealed record IssuableQuote(
     DateOnly TermEndDate,
     PremiumBreakdown Breakdown,
     DateOnly ValidUntil,
-    QuoteReviewState Review = QuoteReviewState.NotNeeded);
+    QuoteReviewState Review);
 
 /// <summary>Where a quote stands with review (008): issuing needs NotNeeded or Approved.</summary>
 public enum QuoteReviewState

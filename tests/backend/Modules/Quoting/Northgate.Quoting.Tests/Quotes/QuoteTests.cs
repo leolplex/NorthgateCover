@@ -69,7 +69,7 @@ public class QuoteTests
         var instant = DateTimeOffset.Parse(createdAt, System.Globalization.CultureInfo.InvariantCulture);
         var startDate = DateOnly.Parse(start, System.Globalization.CultureInfo.InvariantCulture);
 
-        Quote Create() => Quote.Create("Corner Books", BusinessType.RetailShop, 200_000.00m, startDate, _calendar, instant);
+        Quote Create() => Quote.Create("Corner Books", BusinessType.RetailShop, 200_000.00m, startDate, _calendar, instant, Quote.DefaultReviewThreshold);
 
         if (accepted)
         {

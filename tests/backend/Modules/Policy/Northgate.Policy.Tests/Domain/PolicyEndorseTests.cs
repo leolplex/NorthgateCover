@@ -18,7 +18,7 @@ public sealed class PolicyEndorseTests
     {
         var quote = new IssuableQuote(
             "Q-000001", "Corner Books", BusinessType.RetailShop, 200_000.00m, _start, new DateOnly(2028, 1, 14),
-            PremiumCalculator.Calculate(BusinessType.RetailShop, 200_000.00m), new DateOnly(2027, 1, 14));
+            PremiumCalculator.Calculate(BusinessType.RetailShop, 200_000.00m), new DateOnly(2027, 1, 14), QuoteReviewState.NotNeeded);
         var decision = PolicyEntity.Issue(quote, "Ana Garcia", IssueCases.AtTenInMadrid(new DateOnly(2027, 1, 10)), IssueCases.Calendar);
         return decision.Policy!;
     }
