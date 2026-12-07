@@ -38,8 +38,8 @@ public sealed class Policy
     public DateTimeOffset IssuedAt { get; private set; }
     public DateOnly IssuedOn { get; private set; }
 
-    public IReadOnlyList<PolicyVersion> Versions => _versions;
-    public IReadOnlyList<PremiumMovement> Movements => _movements;
+    public IReadOnlyList<PolicyVersion> Versions => _versions.AsReadOnly();
+    public IReadOnlyList<PremiumMovement> Movements => _movements.AsReadOnly();
 
     /// <summary>
     /// Derived from the movements: issued and nothing since means Active, even before cover
