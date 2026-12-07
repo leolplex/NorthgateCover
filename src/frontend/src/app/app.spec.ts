@@ -33,7 +33,7 @@ describe('App', () => {
     expect(root.querySelector('header app-agent-name-field')).not.toBeNull();
   });
 
-  it('003:US3 004:FR-007 005:FR-007 006:FR-004 the banner links to every page', async () => {
+  it('003:US3 004:FR-007 005:FR-007 006:FR-004 007:FR-007 the banner links to every page', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const links = Array.from(
@@ -46,6 +46,7 @@ describe('App', () => {
       ['Endorse policy', '/policies/endorse'],
       ['Cancel policy', '/policies/cancel'],
       ['Policy history', '/policies/history'],
+      ['Search policies', '/policies/search'],
     ]);
   });
 });

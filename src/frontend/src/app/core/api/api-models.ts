@@ -117,6 +117,32 @@ export interface Policy {
 }
 
 /** ISSUED when a policy exists, else EXPIRED after the validity date, else VALID (003 FR-015). */
+/** One policy in a search page (007). */
+export interface PolicySummary {
+  policyNumber: string;
+  businessName: string;
+  status: PolicyStatus;
+  startDate: BusinessDate;
+  termEndDate: BusinessDate;
+  premiumInForce: number;
+}
+
+/** A page of search results, newest first (007 FR-003). */
+export interface PolicySearchPage {
+  items: PolicySummary[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+/** A policy search: text (number or business name), status, page (007). */
+export interface PolicySearchQuery {
+  q: string;
+  status: PolicyStatus | '';
+  page: number;
+}
+
 export type QuoteIssueStatus = 'VALID' | 'EXPIRED' | 'ISSUED';
 
 /** A quote with its issue status (003 QuoteToIssue). */
