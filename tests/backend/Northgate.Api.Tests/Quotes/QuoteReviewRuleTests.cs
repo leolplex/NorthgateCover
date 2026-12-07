@@ -33,6 +33,7 @@ public class QuoteReviewRuleTests(NorthgateApiFactory factory) : IClassFixture<N
         $$"""{"needed":true,"threshold":{{threshold}},"decision":null,"reviewerName":null,"reviewedOn":null,"reason":null}""";
 
     [Fact]
+    [Trait("Spec", "008:SC-001")]
     [Trait("Spec", "008:US1-AS1")]
     [Trait("Spec", "008:FR-001")]
     [Trait("Spec", "008:FR-002")]
@@ -44,6 +45,7 @@ public class QuoteReviewRuleTests(NorthgateApiFactory factory) : IClassFixture<N
     }
 
     [Fact]
+    [Trait("Spec", "008:SC-001")]
     [Trait("Spec", "008:US1-AS2")]
     [Trait("Spec", "008:FR-001")]
     public async Task US1AS2_a_quote_for_999999_99_does_not_need_review()
@@ -85,8 +87,10 @@ public class QuoteReviewRuleTests(NorthgateApiFactory factory) : IClassFixture<N
     [InlineData("DELETE FROM QuoteReviewRequirements")]
     public async Task FR001_the_saved_need_never_changes(string sql)
     {
-        await CreateQuote(factory, 1_500_000.00m);
-        using var command = factory.Connection.CreateCommand();
+        // Its own host: the class fixture's database is shared with the other tests here.
+        using var host = new NorthgateApiFactory();
+        await CreateQuote(host, 1_500_000.00m);
+        using var command = host.Connection.CreateCommand();
         command.CommandText = sql;
 
         var error = Assert.Throws<SqliteException>(() => command.ExecuteNonQuery());
@@ -108,6 +112,28 @@ public class QuoteReviewRuleTests(NorthgateApiFactory factory) : IClassFixture<N
         Assert.Equal("500000.00", options.GetProperty("reviewThreshold").GetRawText());
         Assert.Equal(Needed("500000.00"), Review(await CreateQuote(host, 500_000.00m)));
         Assert.Equal(NotNeeded, Review(await CreateQuote(host, 499_999.99m)));
+    }
+
+    [Fact]
+    [Trait("Spec", "008:FR-006")]
+    public async Task FR006_after_a_restart_with_another_threshold_existing_quotes_keep_their_decision()
+    {
+        using var database = new SqliteConnection("DataSource=:memory:");
+        database.Open();
+        using (var before = NorthgateApiFactory.OnExistingDatabase(database))
+        {
+            await CreateQuote(before, 1_200_000.00m);
+            await CreateQuote(before, 600_000.00m);
+        }
+
+        using var restarted = NorthgateApiFactory.OnExistingDatabase(database);
+        using var withHalfMillion = restarted.WithWebHostBuilder(b => b.UseSetting("Review:InsuredValueThreshold", "500000"));
+        using var client = withHalfMillion.CreateClient();
+        async Task<string> Found(string reference) => Review((await client.GetFromJsonAsync<JsonElement>(
+            new Uri($"/api/quotes/{reference}", UriKind.Relative), TestContext.Current.CancellationToken)).GetProperty("quote"));
+
+        Assert.Equal(Needed("1000000.00"), await Found("Q-000001"));
+        Assert.Equal(NotNeeded, await Found("Q-000002"));
     }
 
     [Theory]

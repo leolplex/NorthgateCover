@@ -30,6 +30,7 @@ public sealed class ReviewQuoteTests : IDisposable
     private static readonly object Approve = new { decision = "APPROVE", reviewerName = "  Ana Garcia ", reason = "ignored" };
 
     [Fact]
+    [Trait("Spec", "008:SC-001")]
     [Trait("Spec", "008:US2-AS2")]
     [Trait("Spec", "008:FR-003")]
     public async Task US2AS2_an_approval_records_who_and_when_and_returns_the_quote()
@@ -47,6 +48,7 @@ public sealed class ReviewQuoteTests : IDisposable
     }
 
     [Fact]
+    [Trait("Spec", "008:SC-001")]
     [Trait("Spec", "008:US2-AS3")]
     [Trait("Spec", "008:FR-003")]
     public async Task US2AS3_a_decline_records_the_reason_and_the_lookup_shows_it()
@@ -64,6 +66,7 @@ public sealed class ReviewQuoteTests : IDisposable
     }
 
     [Fact]
+    [Trait("Spec", "008:SC-001")]
     [Trait("Spec", "008:US2-AS4")]
     [Trait("Spec", "008:FR-005")]
     public async Task US2AS4_a_second_review_is_refused_and_the_first_is_kept()
@@ -80,6 +83,7 @@ public sealed class ReviewQuoteTests : IDisposable
     }
 
     [Fact]
+    [Trait("Spec", "008:SC-001")]
     [Trait("Spec", "008:US2-AS4")]
     [Trait("Spec", "008:FR-005")]
     public async Task US2AS4_a_quote_that_does_not_need_review_cannot_be_reviewed()
@@ -171,6 +175,35 @@ public sealed class ReviewQuoteTests : IDisposable
         var response = await _api.Review("Q-000001", new { decision = "DECLINE", reviewerName = "Ana Garcia", reason = new string('r', 500) });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    [Trait("Spec", "008:EC-003")]
+    public async Task EC003_a_name_of_100_characters_and_a_reason_of_1_character_are_accepted()
+    {
+        await CreateLargeQuote();
+        var name = new string('a', 100);
+
+        var response = await _api.Review("Q-000001", new { decision = "DECLINE", reviewerName = name, reason = " r " });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var review = (await Json(response)).GetProperty("review");
+        Assert.Equal(name, review.GetProperty("reviewerName").GetString());
+        Assert.Equal("r", review.GetProperty("reason").GetString());
+    }
+
+    [Theory]
+    [Trait("Spec", "008:FR-005")]
+    [InlineData("{")]
+    [InlineData("""{"decision":1,"reviewerName":"Ana Garcia"}""")]
+    public async Task FR005_an_unreadable_body_is_REQUEST_MALFORMED(string body)
+    {
+        await CreateLargeQuote();
+
+        var response = await _api.ReviewRaw("Q-000001", body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["REQUEST_MALFORMED||The request could not be read. Check the values and try again."], await Errors(response));
     }
 
     [Theory]

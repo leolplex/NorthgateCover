@@ -22,6 +22,7 @@ public sealed class IssueReviewedQuoteTests : IDisposable
     private async Task<JsonElement> Lookup() => await Json(await _api.Get("/api/quotes/Q-000001"));
 
     [Fact]
+    [Trait("Spec", "008:SC-001")]
     [Trait("Spec", "008:US2-AS1")]
     [Trait("Spec", "008:FR-004")]
     [Trait("Spec", "008:FR-005")]
@@ -41,6 +42,7 @@ public sealed class IssueReviewedQuoteTests : IDisposable
     }
 
     [Fact]
+    [Trait("Spec", "008:SC-001")]
     [Trait("Spec", "008:US2-AS2")]
     [Trait("Spec", "008:FR-004")]
     public async Task US2AS2_an_approved_quote_can_be_issued()
@@ -53,6 +55,7 @@ public sealed class IssueReviewedQuoteTests : IDisposable
     }
 
     [Fact]
+    [Trait("Spec", "008:SC-001")]
     [Trait("Spec", "008:US2-AS3")]
     [Trait("Spec", "008:FR-004")]
     public async Task US2AS3_a_declined_quote_cannot_be_issued()
@@ -69,6 +72,7 @@ public sealed class IssueReviewedQuoteTests : IDisposable
     }
 
     [Fact]
+    [Trait("Spec", "008:SC-001")]
     [Trait("Spec", "008:US1-AS2")]
     [Trait("Spec", "008:FR-004")]
     public async Task A_quote_under_the_threshold_is_issued_without_review()
