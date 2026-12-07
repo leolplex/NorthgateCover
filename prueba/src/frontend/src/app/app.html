@@ -1,19 +1,23 @@
-<header class="app-header">
-  <div class="app-header-inner">
-    <span class="brand">Northgate Cover <span class="section">/ Quotes</span></span>
-    <nav class="app-nav" aria-label="Main">
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
-        >New quote</a
-      >
-      <a routerLink="/quotes/find" routerLinkActive="active">Find quote</a>
-      <a routerLink="/policies/endorse" routerLinkActive="active">Endorse policy</a>
-      <a routerLink="/policies/cancel" routerLinkActive="active">Cancel policy</a>
-      <a routerLink="/policies/history" routerLinkActive="active">Policy history</a>
-      <a routerLink="/policies/search" routerLinkActive="active">Search policies</a>
-    </nav>
-    <app-agent-name-field />
-  </div>
-</header>
+@if (caseView) {
+  <app-header />
+} @else {
+  <header class="app-header">
+    <div class="app-header-inner">
+      <span class="brand">Northgate Cover <span class="section">/ Quotes</span></span>
+      <nav class="app-nav" aria-label="Main">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+          >New quote</a
+        >
+        <a routerLink="/quotes/find" routerLinkActive="active">Find quote</a>
+        <a routerLink="/policies/endorse" routerLinkActive="active">Endorse policy</a>
+        <a routerLink="/policies/cancel" routerLinkActive="active">Cancel policy</a>
+        <a routerLink="/policies/history" routerLinkActive="active">Policy history</a>
+        <a routerLink="/policies/search" routerLinkActive="active">Search policies</a>
+      </nav>
+      <app-agent-name-field />
+    </div>
+  </header>
+}
 
 <main class="app-main">
   <router-outlet />
