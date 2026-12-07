@@ -36,7 +36,7 @@ public static class PolicyErrorCode
         public const string QuoteStartDatePassed = "The start date of quote {quoteReference}, {startDate}, has passed. Create a new quote.";
         public const string EffectiveDateRequired = "Enter the effective date.";
         public const string PolicyNotFound = "No policy has this number.";
-        public const string PolicyNotActive = "Policy {policyNumber} is not active and cannot be endorsed.";
+        public const string PolicyNotActive = "Policy {policyNumber} is not active and cannot be changed.";
         public const string EndorsementDateOutOfTerm = "The effective date must be between {earliest} and {termEndDate}.";
         public const string EndorsementDateBeforeCurrentVersion = "The effective date cannot be before {currentEffectiveDate}, when the current version starts.";
         public const string EndorsementNoChange = "The insured value is already {insuredValue}.";

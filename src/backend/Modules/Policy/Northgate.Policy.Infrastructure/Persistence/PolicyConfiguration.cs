@@ -81,6 +81,14 @@ public sealed class PremiumMovementConfiguration : IEntityTypeConfiguration<Prem
         builder.Property(m => m.RecordedBy).IsRequired().HasMaxLength(IssueRules.AgentNameMaxLength);
         builder.Property(m => m.RecordedAt).IsRequired().HasConversion(Converters.Utc);
         builder.Property(m => m.Reason).IsRequired();
+
+        // The plain index for reading a policy's movements, kept beside the filtered one.
+        builder.HasIndex(["PolicyId"], "IX_PremiumMovements_PolicyId");
+
+        // A policy is cancelled at most once, also under concurrency (005 research R-03).
+        builder.HasIndex(["PolicyId"], "IX_PremiumMovements_PolicyId_Cancellation")
+            .IsUnique()
+            .HasFilter("\"Type\" = 'CANCELLATION'");
     }
 }
 
@@ -116,6 +124,7 @@ internal static class Converters
     {
         PremiumMovementType.Issue => "ISSUE",
         PremiumMovementType.Endorsement => "ENDORSEMENT",
+        PremiumMovementType.Cancellation => "CANCELLATION",
         _ => throw new InvalidOperationException($"No code for premium movement type {type}."),
     };
 
@@ -123,6 +132,7 @@ internal static class Converters
     {
         "ISSUE" => PremiumMovementType.Issue,
         "ENDORSEMENT" => PremiumMovementType.Endorsement,
+        "CANCELLATION" => PremiumMovementType.Cancellation,
         _ => throw new InvalidOperationException($"Unknown premium movement type code in the database: {code}"),
     };
 }

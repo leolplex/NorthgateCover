@@ -11,6 +11,10 @@ namespace Northgate.Api.Policies;
 public sealed record IssuePolicyRequestDto(string? QuoteReference, string? AgentName);
 
 /// <summary>The body of POST /api/policies/{policyNumber}/endorsements (004 contracts/openapi.yaml).</summary>
+/// <summary>The body of POST /api/policies/{policyNumber}/cancellation (005 contracts/openapi.yaml).</summary>
+public sealed record CancelPolicyRequestDto(string? EffectiveDate, string? AgentName);
+
+/// <summary>The body of POST /api/policies/{policyNumber}/endorsements (004 contracts/openapi.yaml).</summary>
 public sealed record EndorsePolicyRequestDto(decimal? InsuredValue, string? EffectiveDate, string? AgentName);
 
 /// <summary>The cover from a date (contracts/openapi.yaml PolicyVersion).</summary>

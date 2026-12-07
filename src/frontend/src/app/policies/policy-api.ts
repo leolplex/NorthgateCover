@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  CancelPolicyRequest,
   EndorsePolicyRequest,
   IssuePolicyRequest,
   Policy,
@@ -24,6 +25,13 @@ export class PolicyApi {
 
   issuePolicy(request: IssuePolicyRequest): Observable<Policy> {
     return this.http.post<Policy>('/api/policies', request);
+  }
+
+  cancelPolicy(policyNumber: string, request: CancelPolicyRequest): Observable<Policy> {
+    return this.http.post<Policy>(
+      `/api/policies/${encodeURIComponent(policyNumber)}/cancellation`,
+      request,
+    );
   }
 
   endorsePolicy(policyNumber: string, request: EndorsePolicyRequest): Observable<Policy> {

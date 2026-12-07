@@ -3,10 +3,14 @@ import { Policy, PolicyStatus, PremiumMovementType } from '../core/api/api-model
 import { displayBusinessDate } from '../core/business-date';
 import { formatEuro } from '../core/money';
 
-const STATUS_NAMES: Readonly<Record<PolicyStatus, string>> = { ACTIVE: 'Active' };
+const STATUS_NAMES: Readonly<Record<PolicyStatus, string>> = {
+  ACTIVE: 'Active',
+  CANCELLED: 'Cancelled',
+};
 const MOVEMENT_NAMES: Readonly<Record<PremiumMovementType, string>> = {
   ISSUE: 'Issue',
   ENDORSEMENT: 'Endorsement',
+  CANCELLATION: 'Cancellation',
 };
 
 /**
@@ -129,8 +133,8 @@ const MOVEMENT_NAMES: Readonly<Record<PremiumMovementType, string>> = {
 })
 export class IssuedPolicy {
   readonly policy = input.required<Policy>();
-  /** What just happened to the policy, for the heading: issued (003) or endorsed (004). */
-  readonly action = input<'issued' | 'endorsed'>('issued');
+  /** What just happened to the policy, for the heading: issued (003), endorsed (004) or cancelled (005). */
+  readonly action = input<'issued' | 'endorsed' | 'cancelled'>('issued');
 
   protected readonly display = displayBusinessDate;
   protected readonly euro = formatEuro;

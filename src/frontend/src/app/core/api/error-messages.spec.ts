@@ -20,6 +20,7 @@ describe('client-check error messages', () => {
       'QUOTE_LOOKUP_FAILED',
       'POLICY_ISSUE_FAILED',
       'ENDORSEMENT_FAILED',
+      'CANCELLATION_FAILED',
     ];
 
     expect(Object.keys(CLIENT_ERROR_MESSAGES).sort()).toEqual([...clientCodes].sort());

@@ -130,7 +130,11 @@ namespace Northgate.Policy.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PolicyId");
+                    b.HasIndex(new[] { "PolicyId" }, "IX_PremiumMovements_PolicyId");
+
+                    b.HasIndex(new[] { "PolicyId" }, "IX_PremiumMovements_PolicyId_Cancellation")
+                        .IsUnique()
+                        .HasFilter("\"Type\" = 'CANCELLATION'");
 
                     b.ToTable("PremiumMovements", (string)null);
                 });

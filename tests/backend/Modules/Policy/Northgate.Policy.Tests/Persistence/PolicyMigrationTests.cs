@@ -46,8 +46,8 @@ public sealed class PolicyMigrationTests
     {
         using var database = PolicyDatabase.Migrated();
 
-        Assert.Equal(1L, database.Count("__EFMigrationsHistory_Policy"));
-        Assert.EndsWith("_InitialPolicies", (string?)database.Scalar("SELECT MigrationId FROM __EFMigrationsHistory_Policy"), StringComparison.Ordinal);
+        Assert.Equal(2L, database.Count("__EFMigrationsHistory_Policy"));
+        Assert.EndsWith("_InitialPolicies", (string?)database.Scalar("SELECT MigrationId FROM __EFMigrationsHistory_Policy ORDER BY MigrationId LIMIT 1"), StringComparison.Ordinal);
         Assert.Null(database.Scalar("SELECT name FROM sqlite_master WHERE name = '__EFMigrationsHistory'"));
     }
 }
