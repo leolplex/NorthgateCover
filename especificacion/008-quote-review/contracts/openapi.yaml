@@ -1,5 +1,10 @@
 openapi: 3.1.0
-info: {title: Northgate Cover — review of quotes (008), version: 0.8.0}
+info:
+  title: Northgate Cover — review of quotes (008)
+  version: 0.8.0
+  description: >-
+    Also changes 003's issuePolicy (POST /api/policies): its 422 can now be QUOTE_REVIEW_REQUIRED
+    or QUOTE_REVIEW_DECLINED, and getQuoteToIssue's blockedBy can carry either code (008:FR-004).
 paths:
   /api/quotes/{reference}/review:
     post:
@@ -17,10 +22,10 @@ paths:
               properties:
                 decision: {type: string, enum: [APPROVE, DECLINE]}
                 reviewerName: {type: string, maxLength: 100}
-                reason: {type: [string, 'null'], maxLength: 500, description: Required to decline}
+                reason: {type: [string, 'null'], maxLength: 500, description: Required to decline; ignored when approving}
       responses:
         '200': {description: The 001 Quote schema with its review, content: {application/json: {}}}
-        '400': {description: REVIEW_DECISION_INVALID, AGENT_NAME_REQUIRED, AGENT_NAME_TOO_LONG, REVIEW_REASON_REQUIRED, content: {application/problem+json: {}}}
+        '400': {description: REQUEST_MALFORMED (alone), or REVIEW_DECISION_INVALID, AGENT_NAME_REQUIRED, AGENT_NAME_TOO_LONG, REVIEW_REASON_REQUIRED, content: {application/problem+json: {}}}
         '404': {description: QUOTE_NOT_FOUND, content: {application/problem+json: {}}}
         '409': {description: QUOTE_ALREADY_REVIEWED, content: {application/problem+json: {}}}
         '422': {description: QUOTE_EXPIRED, QUOTE_REVIEW_NOT_NEEDED, content: {application/problem+json: {}}}

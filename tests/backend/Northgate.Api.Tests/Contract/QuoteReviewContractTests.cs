@@ -38,4 +38,21 @@ public partial class OpenApiContractTests
             ResponseSchema(generated, "getQuoteToIssue", "200").Properties!["quote"].Properties!["review"]);
         Assert.Contains("reviewThreshold", ResponseSchema(generated, "getQuoteOptions", "200").Required ?? new HashSet<string>());
     }
+
+    [Fact]
+    [Trait("Spec", "008:FR-003")]
+    public async Task Feature_008_reviewQuote_request_and_response_match_the_contract()
+    {
+        var contract = await Contract008();
+        var generated = await Generated();
+
+        AssertSameShape(
+            "reviewQuote request",
+            Operation(contract, "reviewQuote").RequestBody!.Content!.Values.First().Schema!,
+            Operation(generated, "reviewQuote").RequestBody!.Content!.Values.First().Schema!);
+        AssertSameShape(
+            "reviewQuote 200 (Quote)",
+            ResponseSchema(generated, "createQuote", "201"),
+            ResponseSchema(generated, "reviewQuote", "200"));
+    }
 }
