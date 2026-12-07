@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { CasePage } from './cases/case-page';
+import { CaseSearch } from './cases/case-search';
 import { caseViewOn } from './core/features';
 import { CancelPolicy } from './policies/cancel-policy';
 import { EndorsePolicy } from './policies/endorse-policy';
@@ -18,6 +19,12 @@ export const routes: Routes = [
     path: 'policies/search',
     component: SearchPolicies,
     title: 'Search policies · Northgate Cover',
+  },
+  {
+    path: 'cases',
+    component: CaseSearch,
+    canMatch: [caseViewOn],
+    title: 'Find a case · Northgate Cover',
   },
   {
     path: 'cases/:reference',
