@@ -5,9 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { QuoteSearchItem, QuoteSearchPage } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
-import { APP_FEATURES } from '../core/features';
 import { routes } from '../app.routes';
-import { QuotePage } from '../quotes/quote-page';
 import { QuoteApi } from '../quotes/quote-api';
 import { CaseApi } from './case-api';
 import { CaseSearch } from './case-search';
@@ -181,12 +179,11 @@ describe('011:US3-AS2 CaseSearch, the cases matching a search', () => {
   });
 });
 
-describe('011 research R-7 the case search route is behind the caseView flag', () => {
-  async function landOn(caseView: boolean): Promise<unknown> {
+describe('011:FR-008 the case search route', () => {
+  async function landOn(): Promise<unknown> {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
-        { provide: APP_FEATURES, useValue: { caseView } },
         { provide: CaseApi, useClass: FakeCaseApi },
         { provide: QuoteApi, useValue: { getOptions: () => of() } },
       ],
@@ -195,11 +192,7 @@ describe('011 research R-7 the case search route is behind the caseView flag', (
     return harness.navigateByUrl('/cases?q=harbour');
   }
 
-  it('011:FR-008 off, /cases does not match and falls through to New quote', async () => {
-    expect(await landOn(false)).toBeInstanceOf(QuotePage);
-  });
-
-  it('011:FR-008 on, /cases opens the case search', async () => {
-    expect(await landOn(true)).toBeInstanceOf(CaseSearch);
+  it('011:FR-008 /cases opens the case search', async () => {
+    expect(await landOn()).toBeInstanceOf(CaseSearch);
   });
 });

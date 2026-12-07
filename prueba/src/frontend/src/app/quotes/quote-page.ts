@@ -1,23 +1,21 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { CreateQuoteRequest, Quote, QuoteOptions } from '../core/api/api-models';
+import { CreateQuoteRequest, QuoteOptions } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { toFormErrors } from '../core/api/problem-details';
 import { displayBusinessDate } from '../core/business-date';
-import { APP_FEATURES } from '../core/features';
 import { QuoteApi } from './quote-api';
 import { QuoteForm } from './quote-form';
-import { QuoteResult } from './quote-result';
 
 /**
- * Price a quote: load the options, submit the form, show the result (US1). A rejected
- * request shows each problem on its field and form-level problems above it (US2). With the case
- * view on, a priced quote opens its case instead (011:US2-AS1, 011:FR-006).
+ * Price a quote: load the options and submit the form (US1); a priced quote opens its case
+ * (011:US2-AS1, 011:FR-006). A rejected request shows each problem on its field and form-level
+ * problems above it (US2).
  */
 @Component({
   selector: 'app-quote-page',
-  imports: [QuoteForm, QuoteResult],
+  imports: [QuoteForm],
   template: `
     <div class="page-heading">
       <h1>New quote</h1>
@@ -44,11 +42,6 @@ import { QuoteResult } from './quote-result';
       />
     } @else if (formErrors().length === 0) {
       <p>Loading…</p>
-    }
-    @if (quote(); as created) {
-      @if (options(); as quoteOptions) {
-        <app-quote-result [quote]="created" [options]="quoteOptions" />
-      }
     }
   `,
   styles: `
@@ -88,49 +81,32 @@ export class QuotePage {
   private readonly api = inject(QuoteApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
-  private readonly caseView = inject(APP_FEATURES).caseView;
 
   protected readonly options = signal<QuoteOptions | null>(null);
-  protected readonly quote = signal<Quote | null>(null);
   protected readonly fieldErrors = signal<Record<string, string>>({});
   protected readonly formErrors = signal<string[]>([]);
   protected readonly busy = signal(false);
   protected readonly display = displayBusinessDate;
 
   constructor() {
-    this.loadOptions(() => this.formErrors.set([clientErrorMessage('QUOTE_OPTIONS_UNAVAILABLE')]));
-  }
-
-  /**
-   * Reads today, the date window and the rates from the API. Called on start and after each
-   * quote, so a page left open past midnight in the business time zone moves on (FR-006).
-   */
-  private loadOptions(onError: () => void): void {
     this.api
       .getOptions()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (options) => this.options.set(options), error: onError });
+      .subscribe({
+        next: (options) => this.options.set(options),
+        error: () => this.formErrors.set([clientErrorMessage('QUOTE_OPTIONS_UNAVAILABLE')]),
+      });
   }
 
   protected create(request: CreateQuoteRequest): void {
     this.busy.set(true);
     this.fieldErrors.set({});
     this.formErrors.set([]);
-    this.quote.set(null);
     this.api
       .createQuote(request)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (quote) => {
-          if (this.caseView) {
-            void this.router.navigate(['/cases', quote.reference]);
-            return;
-          }
-          this.quote.set(quote);
-          this.busy.set(false);
-          // A failed refresh keeps the options already shown; the quote just made stays valid.
-          this.loadOptions(() => undefined);
-        },
+        next: (quote) => void this.router.navigate(['/cases', quote.reference]),
         error: (error: unknown) => {
           const { fieldErrors, formErrors } = toFormErrors(error);
           this.fieldErrors.set(fieldErrors);

@@ -80,7 +80,7 @@ its case (quickstart 1 and 4).
 ## Phase 7: Switch on
 
 - [X] T024 (behavior) Turn `caseView` on: app.html shows `AppHeader` instead of the six links; quotes/quote-page.ts opens `/cases/{reference}` after pricing; redirects in app.routes.ts per contracts/routes.md (`quotes/find`, `policies/history`, `policies/endorse`, `policies/cancel`, `policies/search`); specs app.spec.ts and quotes/quote-page.spec.ts with `011:US2-AS1 011:FR-006 011:FR-013 011:EC-004`
-- [ ] T025 (behavior) Retire the pages the case view replaced, and the flag: delete quotes/quote-lookup.ts, policies/policy-history.ts, policies/endorse-policy.ts, policies/cancel-policy.ts, policies/search-policies.ts and their specs, core/features.ts with features.spec.ts, and the `canMatch` guards; keep the components the case reuses (review-quote, issue-policy, policy-timeline, quote-result) and the redirects. A `behavior` increment, not a `refactor`, because it removes tests and their assertions (constitution II); app.spec.ts proves the redirects still land (`011:FR-013 011:EC-004`)
+- [X] T025 (behavior) Retire the pages the case view replaced, and the flag: delete quotes/quote-lookup.ts, policies/policy-history.ts, policies/endorse-policy.ts, policies/cancel-policy.ts, policies/search-policies.ts and their specs, core/features.ts with features.spec.ts, and the `canMatch` guards; keep the components the case reuses (review-quote, issue-policy, policy-timeline, quote-result) and the redirects. A `behavior` increment, not a `refactor`, because it removes tests and their assertions (constitution II); app.spec.ts proves the redirects still land (`011:FR-013 011:EC-004`)
 
 ## Phase 8: Polish
 

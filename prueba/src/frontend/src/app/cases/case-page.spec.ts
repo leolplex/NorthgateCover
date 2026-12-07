@@ -14,11 +14,9 @@ import {
   ReviewQuoteRequest,
 } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
-import { APP_FEATURES } from '../core/features';
 import { routes } from '../app.routes';
 import { PolicyApi } from '../policies/policy-api';
 import { QuoteApi } from '../quotes/quote-api';
-import { QuotePage } from '../quotes/quote-page';
 import { CaseApi, CaseData } from './case-api';
 import { CasePage } from './case-page';
 
@@ -723,13 +721,12 @@ describe('011:FR-001 CasePage, one page per case', () => {
   });
 });
 
-describe('011 research R-7 the case route is behind the caseView flag', () => {
-  async function landOn(caseView: boolean): Promise<unknown> {
+describe('011:FR-001 the case route', () => {
+  async function landOn(): Promise<unknown> {
     TestBed.configureTestingModule({
       providers: [
         // As app.config.ts: route parameters bind to component inputs.
         provideRouter(routes, withComponentInputBinding()),
-        { provide: APP_FEATURES, useValue: { caseView } },
         { provide: CaseApi, useClass: FakeCaseApi },
         { provide: QuoteApi, useClass: FakeQuoteApi },
       ],
@@ -738,11 +735,7 @@ describe('011 research R-7 the case route is behind the caseView flag', () => {
     return harness.navigateByUrl('/cases/Q-000028');
   }
 
-  it('011:FR-001 off, /cases/Q-… does not match and falls through to New quote', async () => {
-    expect(await landOn(false)).toBeInstanceOf(QuotePage);
-  });
-
-  it('011:FR-001 on, /cases/Q-… opens the case page', async () => {
-    expect(await landOn(true)).toBeInstanceOf(CasePage);
+  it('011:FR-001 /cases/Q-… opens the case page', async () => {
+    expect(await landOn()).toBeInstanceOf(CasePage);
   });
 });

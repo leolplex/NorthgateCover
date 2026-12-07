@@ -19,7 +19,6 @@ import { QuoteResult } from '../quotes/quote-result';
 import { ReviewQuote } from '../quotes/review-quote';
 import { AgentNameField } from './agent-name-field';
 import { AppHeader } from './app-header';
-import { APP_FEATURES } from './features';
 
 describe('011:FR-008 AppHeader, the header of the case view', () => {
   async function render(): Promise<HTMLElement> {
@@ -103,35 +102,23 @@ describe('011:FR-012 011:US4-AS3 the kept pages fit a phone 390px wide, by struc
   });
 });
 
-describe('011 research R-9 the app shows the case view header only while the flag is on', () => {
-  async function render(caseView: boolean): Promise<HTMLElement> {
+describe('011:FR-008 the app banner is the case view header', () => {
+  async function render(): Promise<HTMLElement> {
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: APP_FEATURES, useValue: { caseView } },
-      ],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('011:FR-008 on, the banner is the case view header, outside main', async () => {
-    const root = await render(true);
+  it('FR-001 011:FR-008 the banner is the case view header, outside main', async () => {
+    const root = await render();
 
     const header = root.querySelector('app-header header');
     expect(header).not.toBeNull();
     expect(header?.closest('main, article, aside, nav, section')).toBeNull();
     expect(root.querySelector('.app-nav')).toBeNull();
     expect(root.querySelector('main router-outlet')).not.toBeNull();
-  });
-
-  it('011:FR-008 off, the header and its page links stay as they are', async () => {
-    const root = await render(false);
-
-    expect(root.querySelector('app-header')).toBeNull();
-    expect(root.querySelector('.app-nav')).not.toBeNull();
   });
 });
