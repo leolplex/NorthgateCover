@@ -28,11 +28,12 @@ public sealed class PolicyApi : IDisposable
     }
 
     /// <summary>Creates a quote and returns its reference; starts 2027-01-15 unless given.</summary>
-    public async Task<string> CreateQuote(string businessType = "RETAIL_SHOP", decimal insuredValue = 200_000.00m, string startDate = "2027-01-15")
+    public async Task<string> CreateQuote(
+        string businessType = "RETAIL_SHOP", decimal insuredValue = 200_000.00m, string startDate = "2027-01-15", string businessName = "Corner Books")
     {
         var response = await _client.PostAsJsonAsync(
             new Uri("/api/quotes", UriKind.Relative),
-            new { businessName = "Corner Books", businessType, insuredValue, startDate },
+            new { businessName, businessType, insuredValue, startDate },
             TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var quote = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);

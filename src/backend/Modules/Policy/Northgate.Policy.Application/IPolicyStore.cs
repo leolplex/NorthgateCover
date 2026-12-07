@@ -1,3 +1,5 @@
+using Northgate.Policy.Contracts;
+
 namespace Northgate.Policy.Application;
 
 /// <summary>Saves and reads policies. Append-only: there is no update or delete.</summary>
@@ -11,6 +13,15 @@ public interface IPolicyStore
 
     /// <summary>The policy with versions and movements, read-only (006); or null.</summary>
     Task<Domain.Policy?> FindAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// One page of policies (007), newest first, with versions and movements, and the number of
+    /// matches. <paramref name="id"/> matches one policy; otherwise <paramref name="businessName"/>,
+    /// if any, matches names containing it, ignoring ASCII case. <paramref name="status"/>, if any,
+    /// is the status on <paramref name="today"/>. Read-only.
+    /// </summary>
+    Task<(IReadOnlyList<Domain.Policy> Items, int Total)> SearchAsync(
+        int? id, string? businessName, PolicyStatus? status, DateOnly today, int skip, int take, CancellationToken cancellationToken);
 
     /// <summary>The policy with versions and movements, tracked so an endorsement can append to it; or null.</summary>
     Task<Domain.Policy?> FindForChangeAsync(int id, CancellationToken cancellationToken);

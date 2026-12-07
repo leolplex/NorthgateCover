@@ -105,6 +105,77 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
         return policy is null ? null : ToIssued(policy, calendar.BusinessDateOf(calendar.Now));
     }
 
+    public async Task<PolicySearchResult> SearchPoliciesAsync(PolicySearch request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var errors = new List<PolicyError>(3);
+        if (!TryParseCount(request.Page, 1, int.MaxValue, 1, out var page))
+        {
+            errors.Add(new PolicyError(PolicyErrorCode.SearchPageInvalid, "page", PolicyErrorCode.Messages.SearchPageInvalid));
+        }
+        if (!TryParseCount(request.PageSize, 1, MaxPageSize, DefaultPageSize, out var pageSize))
+        {
+            errors.Add(new PolicyError(PolicyErrorCode.SearchPageInvalid, "pageSize", PolicyErrorCode.Messages.SearchPageInvalid));
+        }
+        if (!TryParseStatus(request.Status, out var status))
+        {
+            errors.Add(new PolicyError(PolicyErrorCode.SearchStatusInvalid, "status", PolicyErrorCode.Messages.SearchStatusInvalid));
+        }
+        if (errors.Count > 0)
+        {
+            return PolicySearchResult.Rejected(errors);
+        }
+
+        var today = calendar.BusinessDateOf(calendar.Now);
+        var text = request.Text?.Trim();
+        int? id = Domain.Policy.TryParseNumber(text, out var number) ? number : null;
+        var skip = (long)(page - 1) * pageSize;
+        var (items, total) = await store.SearchAsync(
+            id, id is null ? text : null, status, today, skip > int.MaxValue ? int.MaxValue : (int)skip, pageSize, cancellationToken)
+            .ConfigureAwait(false);
+        return PolicySearchResult.Found(new PolicySearchPage(
+            items.Select(policy => new PolicySummary(
+                Domain.Policy.NumberFor(policy.Id),
+                policy.BusinessName,
+                policy.StatusOn(today),
+                policy.StartDate,
+                policy.TermEndDate,
+                Money.WithCents(policy.PremiumInForceOn(today)))).ToArray(),
+            page,
+            pageSize,
+            total,
+            (total + pageSize - 1) / pageSize));
+    }
+
+    private const int DefaultPageSize = 20;
+    private const int MaxPageSize = 100;
+
+    /// <summary>Empty means any status; otherwise ACTIVE, CANCELLED or EXPIRED, ignoring case.</summary>
+    private static bool TryParseStatus(string? text, out PolicyStatus? status)
+    {
+        status = text?.Trim().ToUpperInvariant() switch
+        {
+            null or "" => null,
+            "ACTIVE" => PolicyStatus.Active,
+            "CANCELLED" => PolicyStatus.Cancelled,
+            "EXPIRED" => PolicyStatus.Expired,
+            _ => null,
+        };
+        return status is not null || string.IsNullOrWhiteSpace(text);
+    }
+
+    /// <summary>Empty means <paramref name="fallback"/>; otherwise a whole number from min to max.</summary>
+    private static bool TryParseCount(string? text, int min, int max, int fallback, out int value)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            value = fallback;
+            return true;
+        }
+        return int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out value)
+            && value >= min && value <= max;
+    }
+
     public Task<EndorsePolicyResult> CancelPolicyAsync(CancelPolicy request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
