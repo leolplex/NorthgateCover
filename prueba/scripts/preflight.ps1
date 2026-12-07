@@ -19,7 +19,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$RepoRoot = Split-Path -Parent $PSScriptRoot/prueba
+$RepoRoot = Split-Path -Parent $PSScriptRoot
 $FrontendRoot = Join-Path $RepoRoot 'src/frontend'
 $Solution = Join-Path $RepoRoot 'Northgate.slnx'
 $PreCommitBudgetSeconds = 10
