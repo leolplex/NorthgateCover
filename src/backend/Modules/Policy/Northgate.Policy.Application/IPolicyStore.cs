@@ -9,7 +9,11 @@ public interface IPolicyStore
     /// </summary>
     Task AddAsync(Domain.Policy policy, CancellationToken cancellationToken);
 
-    /// <summary>The policy issued from the quote, with versions and movements, or null.</summary>
+    /// <summary>
+    /// The policy issued from the quote, with versions and movements, or null. No use case reads
+    /// a whole policy back yet: today only the store tests do, proving the round trip. It is kept
+    /// for R05 (reading a policy back), the first use case that needs it.
+    /// </summary>
     Task<Domain.Policy?> FindByQuoteReferenceAsync(string quoteReference, CancellationToken cancellationToken);
 
     /// <summary>
