@@ -33,7 +33,7 @@ describe('App', () => {
     expect(root.querySelector('header app-agent-name-field')).not.toBeNull();
   });
 
-  it('003:US3 the banner links to New quote and Find quote', async () => {
+  it('003:US3 004:FR-007 the banner links to New quote, Find quote and Endorse policy', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const links = Array.from(
@@ -43,6 +43,7 @@ describe('App', () => {
     expect(links).toEqual([
       ['New quote', '/'],
       ['Find quote', '/quotes/find'],
+      ['Endorse policy', '/policies/endorse'],
     ]);
   });
 });

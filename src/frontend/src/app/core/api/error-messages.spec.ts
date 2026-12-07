@@ -19,6 +19,7 @@ describe('client-check error messages', () => {
       'POLICY_OPTIONS_UNAVAILABLE',
       'QUOTE_LOOKUP_FAILED',
       'POLICY_ISSUE_FAILED',
+      'ENDORSEMENT_FAILED',
     ];
 
     expect(Object.keys(CLIENT_ERROR_MESSAGES).sort()).toEqual([...clientCodes].sort());

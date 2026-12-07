@@ -1,3 +1,4 @@
+using System.Globalization;
 using Northgate.BuildingBlocks.Calendar;
 using Northgate.BuildingBlocks.Money;
 using Northgate.BuildingBlocks.Rating;
@@ -80,6 +81,58 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
             return await LostRaceAsync(policy.QuoteReference, cancellationToken).ConfigureAwait(false);
         }
         return IssuePolicyResult.Issued(ToIssued(policy));
+    }
+
+    public async Task<EndorsePolicyResult> EndorsePolicyAsync(EndorsePolicy request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var now = calendar.Now;
+
+        // Field errors: all of them, at most one per field (data-model.md, step 1).
+        var fieldErrors = new List<PolicyError>(3);
+        if (quoting.CheckInsuredValue(request.InsuredValue) is { } valueError)
+        {
+            fieldErrors.Add(new PolicyError(valueError.Code, valueError.Field, valueError.Message));
+        }
+        var hasDate = DateOnly.TryParseExact(request.EffectiveDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var effectiveDate);
+        if (!hasDate)
+        {
+            fieldErrors.Add(new PolicyError(PolicyErrorCode.EffectiveDateRequired, "effectiveDate", PolicyErrorCode.Messages.EffectiveDateRequired));
+        }
+        var (name, nameError) = IssueRules.CheckAgentName(request.AgentName);
+        if (nameError is not null)
+        {
+            fieldErrors.Add(nameError);
+        }
+        if (fieldErrors.Count > 0 || name is null)
+        {
+            return EndorsePolicyResult.Rejected(EndorseFailure.Invalid, fieldErrors);
+        }
+
+        var policy = Domain.Policy.TryParseNumber(request.PolicyNumber, out var id)
+            ? await store.FindForChangeAsync(id, cancellationToken).ConfigureAwait(false)
+            : null;
+        if (policy is null)
+        {
+            return EndorsePolicyResult.Rejected(EndorseFailure.PolicyNotFound,
+                [new PolicyError(PolicyErrorCode.PolicyNotFound, null, PolicyErrorCode.Messages.PolicyNotFound)]);
+        }
+
+        var ruleError = policy.Endorse(Money.WithCents(request.InsuredValue!.Value), effectiveDate, name, now, calendar);
+        if (ruleError is not null)
+        {
+            return EndorsePolicyResult.Rejected(EndorseFailure.NotEndorsable, [ruleError]);
+        }
+        try
+        {
+            await store.SaveChangesAsync(policy, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ConcurrentChangeException)
+        {
+            return EndorsePolicyResult.Rejected(EndorseFailure.ChangedConcurrently,
+                [new PolicyError(PolicyErrorCode.PolicyChangedConcurrently, null, PolicyErrorCode.Messages.PolicyChangedConcurrently)]);
+        }
+        return EndorsePolicyResult.Endorsed(ToIssued(policy));
     }
 
     private async Task<IssuePolicyResult> LostRaceAsync(string quoteReference, CancellationToken cancellationToken)

@@ -60,6 +60,21 @@ public sealed class Policy
     public static string NumberFor(int id) => string.Create(CultureInfo.InvariantCulture, $"P-{id:D6}");
 
     /// <summary>
+    /// The database identity behind a policy number: trimmed, case ignored, P- and digits
+    /// (004 research R-03). False for anything else.
+    /// </summary>
+    public static bool TryParseNumber(string? number, out int id)
+    {
+        id = 0;
+        var text = number?.Trim();
+        return text is { Length: > 2 }
+            && text.StartsWith("P-", StringComparison.OrdinalIgnoreCase)
+            && text[2..].All(char.IsAsciiDigit)
+            && int.TryParse(text[2..], NumberStyles.None, CultureInfo.InvariantCulture, out id)
+            && id > 0;
+    }
+
+    /// <summary>
     /// Issues a policy from <paramref name="quote"/> at <paramref name="now"/>, the request's one
     /// clock reading. Reports every agent-name error and the first quote error, in that order
     /// (003 EC-012); otherwise returns the policy with version 1 and the issue movement.
@@ -108,6 +123,37 @@ public sealed class Policy
             $"Issued from quote {quote.Reference}"));
         policy.AssertInvariants();
         return new IssueDecision(policy, []);
+    }
+
+    /// <summary>
+    /// Endorses the policy (004): rates <paramref name="insuredValue"/> for the policy's business
+    /// type and appends version N+1 and one ENDORSEMENT movement with the prorated difference.
+    /// The value and the name are already valid; returns the first rule error, or null when
+    /// endorsed. Nothing earlier changes.
+    /// </summary>
+    public PolicyError? Endorse(decimal insuredValue, DateOnly effectiveDate, string agentName, DateTimeOffset now, BusinessCalendar calendar)
+    {
+        ArgumentNullException.ThrowIfNull(calendar);
+        var current = LatestVersion;
+        var error = EndorseRules.Check(this, current, insuredValue, effectiveDate, calendar.BusinessDateOf(now));
+        if (error is not null)
+        {
+            return error;
+        }
+
+        var breakdown = PremiumCalculator.Calculate(BusinessType, insuredValue);
+        var number = current.Number + 1;
+        _versions.Add(new PolicyVersion(number, effectiveDate, insuredValue, breakdown));
+        _movements.Add(new PremiumMovement(
+            PremiumMovementType.Endorsement,
+            number,
+            effectiveDate,
+            EndorseRules.ProratedAmount(current.AnnualPremium, breakdown.AnnualPremium, effectiveDate, StartDate, TermEndDate),
+            agentName,
+            now,
+            EndorseRules.Reason(current.InsuredValue, insuredValue)));
+        AssertInvariants();
+        return null;
     }
 
     private void AssertInvariants()

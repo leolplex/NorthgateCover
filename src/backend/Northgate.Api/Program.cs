@@ -52,6 +52,7 @@ app.MapCreateQuote();
 app.MapQuoteToIssue();
 app.MapPolicyOptions();
 app.MapIssuePolicy();
+app.MapEndorsePolicy();
 
 app.Run();
 

@@ -19,7 +19,8 @@ export type ClientErrorCode =
   | 'AGENT_NAME_TOO_LONG'
   | 'POLICY_OPTIONS_UNAVAILABLE'
   | 'QUOTE_LOOKUP_FAILED'
-  | 'POLICY_ISSUE_FAILED';
+  | 'POLICY_ISSUE_FAILED'
+  | 'ENDORSEMENT_FAILED';
 
 export const CLIENT_ERROR_MESSAGES: Readonly<Record<ClientErrorCode, string>> = {
   BUSINESS_NAME_REQUIRED: 'Enter the business name.',
@@ -39,6 +40,7 @@ export const CLIENT_ERROR_MESSAGES: Readonly<Record<ClientErrorCode, string>> = 
   POLICY_OPTIONS_UNAVAILABLE: 'Issuing is not available right now. Try again later.',
   QUOTE_LOOKUP_FAILED: 'The quote could not be loaded. Check your connection and try again.',
   POLICY_ISSUE_FAILED: 'The policy could not be issued. Check your connection and try again.',
+  ENDORSEMENT_FAILED: 'The policy could not be endorsed. Check your connection and try again.',
 };
 
 /** The message for a client-side check, with {placeholders} filled from params. */

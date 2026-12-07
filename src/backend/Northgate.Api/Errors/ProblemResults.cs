@@ -70,6 +70,44 @@ public static class ProblemResults
         };
     }
 
+    /// <summary>
+    /// A refused endorsement (004 contracts/error-codes.md): field errors 400, unknown policy
+    /// 404, a concurrent change 409, a rule 422. The status comes from the failure kind.
+    /// </summary>
+    public static IResult ForEndorsement(EndorseFailure failure, IReadOnlyList<PolicyError> errors)
+    {
+        ArgumentNullException.ThrowIfNull(errors);
+        var problems = errors.Select(e => new ProblemError(e.Code, e.Field, e.Message)).ToArray();
+        return failure switch
+        {
+            EndorseFailure.Invalid => Problem(new ProblemBody(
+                TypeBase + "validation",
+                "The request has invalid fields.",
+                StatusCodes.Status400BadRequest,
+                InvalidFieldsDetail(problems.Length),
+                problems)),
+            EndorseFailure.PolicyNotFound => Problem(new ProblemBody(
+                TypeBase + "policy-not-found",
+                "Policy not found.",
+                StatusCodes.Status404NotFound,
+                null,
+                problems)),
+            EndorseFailure.ChangedConcurrently => Problem(new ProblemBody(
+                TypeBase + "policy-changed",
+                "The policy was changed by another request.",
+                StatusCodes.Status409Conflict,
+                null,
+                problems)),
+            EndorseFailure.NotEndorsable => Problem(new ProblemBody(
+                TypeBase + "policy-not-endorsable",
+                "The policy cannot be endorsed.",
+                StatusCodes.Status422UnprocessableEntity,
+                null,
+                problems)),
+            _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, "Unknown endorsement failure."),
+        };
+    }
+
     /// <summary>404 for a lookup that finds no quote; field null (003 error-codes.md QUOTE_NOT_FOUND).</summary>
     public static IResult QuoteNotFound() => Problem(new ProblemBody(
         TypeBase + "quote-not-found",

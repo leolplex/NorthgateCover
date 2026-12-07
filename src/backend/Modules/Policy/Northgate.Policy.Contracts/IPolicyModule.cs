@@ -20,4 +20,10 @@ public interface IPolicyModule
     /// plus the first quote error (EC-012).
     /// </summary>
     Task<IssuePolicyResult> IssuePolicyAsync(IssuePolicy request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Changes the insured value of a policy from an effective date (004): version N+1 and one
+    /// prorated ENDORSEMENT movement; or every field error, else the first rule error.
+    /// </summary>
+    Task<EndorsePolicyResult> EndorsePolicyAsync(EndorsePolicy request, CancellationToken cancellationToken);
 }

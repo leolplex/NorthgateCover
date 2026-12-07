@@ -1,0 +1,34 @@
+openapi: 3.1.0
+info: {title: Northgate Cover — endorsement (004), version: 0.4.0}
+paths:
+  /api/policies/{policyNumber}/endorsements:
+    post:
+      operationId: endorsePolicy
+      tags: [Policies]
+      parameters:
+        - {name: policyNumber, in: path, required: true, schema: {type: string, example: P-000001}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EndorsePolicyRequest'}
+      responses:
+        '200': {description: Endorsed, content: {application/json: {schema: {$ref: '#/components/schemas/Policy'}}}}
+        '400': {description: Invalid fields, content: {application/problem+json: {}}}
+        '404': {description: POLICY_NOT_FOUND, content: {application/problem+json: {}}}
+        '409': {description: POLICY_CHANGED_CONCURRENTLY, content: {application/problem+json: {}}}
+        '422': {description: A business rule refused it, content: {application/problem+json: {}}}
+        '500': {description: INTERNAL_ERROR, content: {application/problem+json: {}}}
+components:
+  schemas:
+    EndorsePolicyRequest:
+      type: object
+      required: [insuredValue, effectiveDate, agentName]
+      properties:
+        insuredValue: {type: number, example: 300000.00}
+        effectiveDate: {type: string, format: date}
+        agentName: {type: string}
+    Policy:
+      description: >-
+        The 003 Policy schema unchanged (policyNumber, versions, movements, premiumInForce...).
+        Movement type gains ENDORSEMENT; amount may be negative (a return premium).
