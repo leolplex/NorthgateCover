@@ -9,9 +9,9 @@ namespace Northgate.Api.Tests.Contract;
 /// The running API matches especificacion/001-quote/contracts/openapi.yaml, the source of truth
 /// for the frontend-backend contract (constitution Principles I and V; shift-left contract check).
 /// </summary>
-public class OpenApiContractTests(NorthgateApiFactory factory) : IClassFixture<NorthgateApiFactory>
+public partial class OpenApiContractTests(NorthgateApiFactory factory) : IClassFixture<NorthgateApiFactory>
 {
-    private static string ContractPath()
+    private static string SpecificationRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "especificacion")))
@@ -20,8 +20,19 @@ public class OpenApiContractTests(NorthgateApiFactory factory) : IClassFixture<N
         }
         return Path.Combine(
             dir?.FullName ?? throw new DirectoryNotFoundException("Repository root not found."),
-            "especificacion", "001-quote", "contracts", "openapi.yaml");
+            "especificacion");
     }
+
+    private static string ContractPath() =>
+        Path.Combine(SpecificationRoot(), "001-quote", "contracts", "openapi.yaml");
+
+    /// <summary>Every feature's contract: especificacion/*/contracts/openapi.yaml.</summary>
+    private static string[] FeatureContractPaths() =>
+        Directory.GetDirectories(SpecificationRoot())
+            .Select(feature => Path.Combine(feature, "contracts", "openapi.yaml"))
+            .Where(File.Exists)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
 
     private static async Task<OpenApiDocument> Load(Stream stream, string format)
     {
@@ -32,9 +43,11 @@ public class OpenApiContractTests(NorthgateApiFactory factory) : IClassFixture<N
             "OpenAPI document could not be read: " + string.Join("; ", result.Diagnostic?.Errors.Select(e => e.Message) ?? []));
     }
 
-    private static async Task<OpenApiDocument> Contract()
+    private static async Task<OpenApiDocument> Contract() => await LoadContract(ContractPath());
+
+    private static async Task<OpenApiDocument> LoadContract(string path)
     {
-        await using var stream = File.OpenRead(ContractPath());
+        await using var stream = File.OpenRead(path);
         return await Load(stream, "yaml");
     }
 
@@ -92,7 +105,27 @@ public class OpenApiContractTests(NorthgateApiFactory factory) : IClassFixture<N
         Assert.Equal(
             ["GET /api/quote-options getQuoteOptions 200", "POST /api/quotes createQuote 201,400,500"],
             contract);
-        Assert.Equal(contract, Operations(await Generated()));
+
+        // 001's operations stay exactly as contracted; later features add their own (003 P-11).
+        var generated = Operations(await Generated());
+        Assert.All(contract, operation => Assert.Contains(operation, generated));
+    }
+
+    [Fact]
+    [Trait("Spec", "003:FR-016")]
+    public async Task Every_published_operation_is_in_a_feature_contract()
+    {
+        var contracted = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var path in FeatureContractPaths())
+        {
+            contracted.UnionWith(Operations(await LoadContract(path)));
+        }
+
+        var undocumented = Operations(await Generated()).Where(operation => !contracted.Contains(operation)).ToArray();
+
+        Assert.True(
+            undocumented.Length == 0,
+            $"Published but in no especificacion/*/contracts/openapi.yaml: {string.Join("; ", undocumented)}");
     }
 
     [Fact]

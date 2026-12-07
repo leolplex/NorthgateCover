@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Problem, ProblemError } from './api-models';
-import { clientErrorMessage } from './error-messages';
+import { ClientErrorCode, clientErrorMessage } from './error-messages';
 
 /** Errors to show: one message per field, and form-level messages above the form. */
 export interface FormErrors {
@@ -30,13 +30,17 @@ function isProblem(value: unknown): value is Problem & { errors: ProblemError[] 
 
 /**
  * Maps a failed request to what the form shows (FR-011, single error format): each server
- * error on its field with the server's message; errors with field null above the form.
+ * error on its field with the server's message; errors with field null above the form. A
+ * response that is not a Problem gets the caller's client-only message.
  */
-export function toFormErrors(error: unknown): FormErrors {
+export function toFormErrors(
+  error: unknown,
+  fallback: ClientErrorCode = 'QUOTE_REQUEST_FAILED',
+): FormErrors {
   const body = error instanceof HttpErrorResponse ? error.error : error;
   if (!isProblem(body)) {
     // Not a Problem body (network failure, proxy error page): the client-only catalog message.
-    return { fieldErrors: {}, formErrors: [clientErrorMessage('QUOTE_REQUEST_FAILED')] };
+    return { fieldErrors: {}, formErrors: [clientErrorMessage(fallback)] };
   }
 
   const result: FormErrors = { fieldErrors: {}, formErrors: [] };

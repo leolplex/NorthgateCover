@@ -1,0 +1,19 @@
+{
+  "description": "Issue rules of especificacion/003-issue-policy/spec.md (FR-002, FR-003, FR-010, FR-018, FR-019, EC-001, EC-004, EC-005, EC-011, EC-012). Each case issues one quote on 'today' (a business date). The quote is Corner Books, Retail shop, 200,000.00, premium 420.00, reference Q-000001, unless the case says otherwise. 'errors' lists the expected codes, field errors first; an empty list means the policy is issued, recorded by 'recordedBy'.",
+  "cases": [
+    { "id": "IC-01", "rule": "valid quote, start in the future", "today": "2026-12-10", "validUntil": "2027-01-04", "startDate": "2027-01-15", "termEndDate": "2028-01-14", "agentName": "Ana Garcia", "errors": [], "recordedBy": "Ana Garcia" },
+    { "id": "IC-02", "rule": "last day of validity", "today": "2027-01-04", "validUntil": "2027-01-04", "startDate": "2027-01-15", "termEndDate": "2028-01-14", "agentName": "Ana Garcia", "errors": [], "recordedBy": "Ana Garcia" },
+    { "id": "IC-03", "rule": "day after validity", "today": "2027-01-05", "validUntil": "2027-01-04", "startDate": "2027-01-15", "termEndDate": "2028-01-14", "agentName": "Ana Garcia", "errors": ["QUOTE_EXPIRED"] },
+    { "id": "IC-04", "rule": "start date today", "today": "2026-12-20", "validUntil": "2027-01-04", "startDate": "2026-12-20", "termEndDate": "2027-12-19", "agentName": "Ana Garcia", "errors": [], "recordedBy": "Ana Garcia" },
+    { "id": "IC-05", "rule": "start date yesterday", "today": "2026-12-20", "validUntil": "2027-01-04", "startDate": "2026-12-19", "termEndDate": "2027-12-18", "agentName": "Ana Garcia", "errors": ["QUOTE_START_DATE_PASSED"] },
+    { "id": "IC-06", "rule": "expired and start passed: expiry wins", "today": "2027-01-05", "validUntil": "2027-01-04", "startDate": "2026-12-05", "termEndDate": "2027-12-04", "agentName": "Ana Garcia", "errors": ["QUOTE_EXPIRED"] },
+    { "id": "IC-07", "rule": "name missing", "today": "2026-12-10", "validUntil": "2027-01-04", "startDate": "2027-01-15", "termEndDate": "2028-01-14", "agentName": null, "errors": ["AGENT_NAME_REQUIRED"] },
+    { "id": "IC-08", "rule": "name empty", "today": "2026-12-10", "validUntil": "2027-01-04", "startDate": "2027-01-15", "termEndDate": "2028-01-14", "agentName": "", "errors": ["AGENT_NAME_REQUIRED"] },
+    { "id": "IC-09", "rule": "name only spaces", "today": "2026-12-10", "validUntil": "2027-01-04", "startDate": "2027-01-15", "termEndDate": "2028-01-14", "agentName": "   ", "errors": ["AGENT_NAME_REQUIRED"] },
+    { "id": "IC-10", "rule": "name of 100 characters", "today": "2026-12-10", "validUntil": "2027-01-04", "startDate": "2027-01-15", "termEndDate": "2028-01-14", "agentName": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "errors": [], "recordedBy": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+    { "id": "IC-11", "rule": "name of 101 characters", "today": "2026-12-10", "validUntil": "2027-01-04", "startDate": "2027-01-15", "termEndDate": "2028-01-14", "agentName": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "errors": ["AGENT_NAME_TOO_LONG"] },
+    { "id": "IC-12", "rule": "name trimmed", "today": "2026-12-10", "validUntil": "2027-01-04", "startDate": "2027-01-15", "termEndDate": "2028-01-14", "agentName": "  Ana  ", "errors": [], "recordedBy": "Ana" },
+    { "id": "IC-13", "rule": "bad name and expired: both reported", "today": "2027-01-05", "validUntil": "2027-01-04", "startDate": "2027-01-15", "termEndDate": "2028-01-14", "agentName": "", "errors": ["AGENT_NAME_REQUIRED", "QUOTE_EXPIRED"] },
+    { "id": "IC-14", "rule": "leap-day term kept (364 days)", "today": "2028-02-01", "validUntil": "2028-02-15", "startDate": "2028-02-29", "termEndDate": "2029-02-27", "agentName": "Ana Garcia", "errors": [], "recordedBy": "Ana Garcia" }
+  ]
+}

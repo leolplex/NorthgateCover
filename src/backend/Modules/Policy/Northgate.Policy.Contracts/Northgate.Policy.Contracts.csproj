@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Northgate.BuildingBlocks\Northgate.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\Quoting\Northgate.Quoting.Contracts\Northgate.Quoting.Contracts.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+</Project>

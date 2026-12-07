@@ -87,4 +87,11 @@ describe('toFormErrors', () => {
       formErrors: [clientErrorMessage('QUOTE_REQUEST_FAILED')],
     });
   });
+
+  it('003:US2-AS7 uses the client-only code it is given when the response is not a Problem', () => {
+    expect(toFormErrors(new HttpErrorResponse({ status: 0 }), 'POLICY_ISSUE_FAILED')).toEqual({
+      fieldErrors: {},
+      formErrors: [clientErrorMessage('POLICY_ISSUE_FAILED')],
+    });
+  });
 });

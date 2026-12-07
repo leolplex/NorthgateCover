@@ -1,0 +1,156 @@
+using Northgate.BuildingBlocks.Calendar;
+using Northgate.BuildingBlocks.Money;
+using Northgate.BuildingBlocks.Rating;
+using Northgate.Policy.Contracts;
+using Northgate.Policy.Domain;
+using Northgate.Quoting.Contracts;
+
+namespace Northgate.Policy.Application;
+
+/// <summary>The Policy module's use cases behind <see cref="IPolicyModule"/>.</summary>
+internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quoting, IPolicyStore store) : IPolicyModule
+{
+    public PolicyOptions GetPolicyOptions() => new(IssueRules.AgentNameMaxLength);
+
+    public async Task<QuoteToIssueResult> FindQuoteToIssueAsync(string? reference, CancellationToken cancellationToken)
+    {
+        var today = calendar.BusinessDateOf(calendar.Now);
+        var check = await CheckQuoteAsync(reference, today, cancellationToken).ConfigureAwait(false);
+        if (check.Created is not { } created)
+        {
+            return new QuoteToIssueResult(null);
+        }
+
+        // The status follows the same check as an issue (data-model.md "Quote status"), so
+        // blockedBy is exactly the error an issue would get today.
+        var status = check.PolicyNumber is not null ? QuoteIssueStatus.Issued
+            : check.Error?.Code == PolicyErrorCode.QuoteExpired ? QuoteIssueStatus.Expired
+            : QuoteIssueStatus.Valid;
+        return new QuoteToIssueResult(new QuoteToIssue(created, status, check.PolicyNumber, check.Error));
+    }
+
+    public async Task<IssuePolicyResult> IssuePolicyAsync(IssuePolicy request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // One reading of the clock per request: every rule and the record share one business
+        // day (003 EC-002, research P-07).
+        var now = calendar.Now;
+        var today = calendar.BusinessDateOf(now);
+
+        // Field errors: all of them, at most one per field (EC-012).
+        var fieldErrors = new List<PolicyError>(2);
+        var hasReference = !string.IsNullOrWhiteSpace(request.QuoteReference);
+        if (!hasReference)
+        {
+            fieldErrors.Add(IssueRules.QuoteReferenceRequired());
+        }
+        var (_, nameError) = IssueRules.CheckAgentName(request.AgentName);
+        if (nameError is not null)
+        {
+            fieldErrors.Add(nameError);
+        }
+
+        // Quote errors: checked whenever a reference is present; the first one wins.
+        var check = hasReference
+            ? await CheckQuoteAsync(request.QuoteReference, today, cancellationToken).ConfigureAwait(false)
+            : QuoteCheck.NotChecked;
+        var quoteError = check.Error;
+
+        if (fieldErrors.Count > 0)
+        {
+            return IssuePolicyResult.Rejected(IssueFailure.Invalid, quoteError is null ? fieldErrors : [.. fieldErrors, quoteError]);
+        }
+        if (quoteError is not null)
+        {
+            return IssuePolicyResult.Rejected(check.Failure!.Value, [quoteError]);
+        }
+
+        var decision = Domain.Policy.Issue(check.Quote!, request.AgentName, now, calendar);
+        var policy = decision.Policy
+            ?? throw new InvalidOperationException("The issue rules passed, so the policy must be issued.");
+        try
+        {
+            await store.AddAsync(policy, cancellationToken).ConfigureAwait(false);
+        }
+        catch (DuplicateQuoteException)
+        {
+            // Another request issued the quote between our check and our save; the unique index
+            // stopped this one (FR-004, research P-04). Answer as if the check had seen it.
+            return await LostRaceAsync(policy.QuoteReference, cancellationToken).ConfigureAwait(false);
+        }
+        return IssuePolicyResult.Issued(ToIssued(policy));
+    }
+
+    private async Task<IssuePolicyResult> LostRaceAsync(string quoteReference, CancellationToken cancellationToken)
+    {
+        var number = await store.FindPolicyNumberAsync(quoteReference, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"The unique index refused a second policy for {quoteReference}, so the first must exist.");
+        return IssuePolicyResult.Rejected(IssueFailure.AlreadyIssued, [IssueRules.QuoteAlreadyIssued(quoteReference, number)]);
+    }
+
+    /// <summary>
+    /// The quote errors in their order (error-codes.md): not found, already issued, then the
+    /// quote's own rules. Shared by the issue and the lookup, so they cannot disagree.
+    /// </summary>
+    private sealed record QuoteCheck(CreatedQuote? Created, IssuableQuote? Quote, string? PolicyNumber, PolicyError? Error, IssueFailure? Failure)
+    {
+        public static readonly QuoteCheck NotChecked = new(null, null, null, null, null);
+    }
+
+    private async Task<QuoteCheck> CheckQuoteAsync(string? reference, DateOnly today, CancellationToken cancellationToken)
+    {
+        var created = await quoting.FindQuoteAsync(reference, cancellationToken).ConfigureAwait(false);
+        if (created is null)
+        {
+            return new QuoteCheck(null, null, null, IssueRules.QuoteNotFound(), IssueFailure.QuoteNotFound);
+        }
+
+        var number = await store.FindPolicyNumberAsync(created.Reference, cancellationToken).ConfigureAwait(false);
+        if (number is not null)
+        {
+            return new QuoteCheck(created, null, number, IssueRules.QuoteAlreadyIssued(created.Reference, number), IssueFailure.AlreadyIssued);
+        }
+
+        var quote = new IssuableQuote(
+            created.Reference,
+            created.BusinessName,
+            created.BusinessType,
+            created.InsuredValue,
+            created.StartDate,
+            created.TermEndDate,
+            created.Breakdown,
+            created.ValidUntil);
+        var ruleError = IssueRules.CheckQuote(quote, today);
+        return new QuoteCheck(created, quote, null, ruleError, ruleError is null ? null : IssueFailure.NotIssuable);
+    }
+
+    // Amounts always carry 2 decimals.
+    private static IssuedPolicy ToIssued(Domain.Policy policy) => new(
+        policy.Number ?? throw new InvalidOperationException("Only a saved policy has a number."),
+        policy.QuoteReference,
+        policy.BusinessName,
+        policy.BusinessType,
+        Money.WithCents(policy.InsuredValue),
+        policy.StartDate,
+        policy.TermEndDate,
+        policy.Status,
+        Money.WithCents(policy.PremiumInForce),
+        policy.IssuedOn,
+        [.. policy.Versions.Select(version => new PolicyVersionView(
+            version.Number,
+            version.EffectiveDate,
+            Money.WithCents(version.InsuredValue),
+            new PremiumBreakdown(
+                Money.WithCents(version.BasePremium),
+                Money.WithCents(version.LargeValueLoading),
+                Money.WithCents(version.MinimumAdjustment),
+                Money.WithCents(version.AnnualPremium))))],
+        [.. policy.Movements.Select(movement => new PremiumMovementView(
+            movement.Type,
+            movement.EffectiveDate,
+            Money.WithCents(movement.Amount),
+            movement.RecordedBy,
+            movement.RecordedAt,
+            movement.Reason))]);
+}

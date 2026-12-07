@@ -1,0 +1,53 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Northgate.Policy.Application;
+
+namespace Northgate.Policy.Infrastructure.Persistence;
+
+/// <summary>Saves policies with EF Core; the tables reject updates and deletes (triggers).</summary>
+public sealed class PolicyStore(PolicyDbContext db) : IPolicyStore
+{
+    // SQLITE_CONSTRAINT_UNIQUE (extended result code 2067).
+    private const int UniqueConstraintFailed = 2067;
+
+    public async Task AddAsync(Domain.Policy policy, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        db.Policies.Add(policy);
+        try
+        {
+            // One SaveChanges is one transaction: policy, version and movement, or nothing.
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException error)
+        {
+            // Nothing was saved: forget the rows, so a later save in this scope does not retry them.
+            db.ChangeTracker.Clear();
+            if (error.InnerException is SqliteException { SqliteExtendedErrorCode: UniqueConstraintFailed } sqlite
+                && sqlite.Message.Contains("Policies.QuoteReference", StringComparison.Ordinal))
+            {
+                throw new DuplicateQuoteException($"A policy already exists for quote {policy.QuoteReference}.", error);
+            }
+            throw;
+        }
+    }
+
+    public Task<Domain.Policy?> FindByQuoteReferenceAsync(string quoteReference, CancellationToken cancellationToken) =>
+        db.Policies
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(policy => policy.Versions)
+            .Include(policy => policy.Movements)
+            .SingleOrDefaultAsync(policy => policy.QuoteReference == quoteReference, cancellationToken);
+
+    public async Task<string?> FindPolicyNumberAsync(string quoteReference, CancellationToken cancellationToken)
+    {
+        // The unique index makes this at most one row.
+        var ids = await db.Policies
+            .Where(policy => policy.QuoteReference == quoteReference)
+            .Select(policy => policy.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return ids.Count == 0 ? null : Domain.Policy.NumberFor(ids[0]);
+    }
+}
