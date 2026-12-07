@@ -86,6 +86,8 @@ export interface PolicyOptions {
 export interface CancelPolicyRequest {
   effectiveDate: string | null;
   agentName: string | null;
+  /** Why the policy is cancelled, 1–500 characters (009:FR-002). */
+  reason: string | null;
 }
 
 /** The body of POST /api/policies/{policyNumber}/endorsements (004). */
