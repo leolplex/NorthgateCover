@@ -99,4 +99,16 @@ public sealed class QuoteLookupTests : IDisposable
         Assert.Equal("EXPIRED", found.GetProperty("status").GetString());
         Assert.Equal("QUOTE_EXPIRED", found.GetProperty("blockedBy").GetProperty("code").GetString());
     }
+
+    [Fact]
+    [Trait("Spec", "003:FR-015")]
+    public async Task Get_without_a_reference_keeps_R01s_405()
+    {
+        var response = await _api.Get("/api/quotes");
+
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
+        var error = Assert.Single((await Json(response)).GetProperty("errors").EnumerateArray());
+        Assert.Equal("METHOD_NOT_ALLOWED", error.GetProperty("code").GetString());
+        Assert.Equal("This action is not supported at this address.", error.GetProperty("message").GetString());
+    }
 }
