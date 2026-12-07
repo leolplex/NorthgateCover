@@ -6,7 +6,13 @@ namespace Northgate.Policy.Contracts;
 /// </summary>
 public sealed record EndorsePolicy(string? PolicyNumber, decimal? InsuredValue, string? EffectiveDate, string? AgentName);
 
-/// <summary>Which kind of failure; a host maps it to a status without reading codes.</summary>
+/// <summary>A request to cancel (005 FR-001); the effective date is text in yyyy-MM-dd.</summary>
+public sealed record CancelPolicy(string? PolicyNumber, string? EffectiveDate, string? AgentName);
+
+/// <summary>
+/// Which kind of failure of a change (endorsement or cancellation); a host maps it to a status
+/// without reading codes.
+/// </summary>
 public enum EndorseFailure
 {
     /// <summary>At least one field error (insured value, effective date, agent name).</summary>
@@ -19,7 +25,10 @@ public enum EndorseFailure
     ChangedConcurrently,
 }
 
-/// <summary>Exactly one of: the endorsed policy, or a failure with at least one error.</summary>
+/// <summary>
+/// The result of a change, endorsement or cancellation: exactly one of the changed policy, or
+/// a failure with at least one error.
+/// </summary>
 public sealed record EndorsePolicyResult
 {
     private EndorsePolicyResult(IssuedPolicy? policy, EndorseFailure? failure, IReadOnlyList<PolicyError> errors)

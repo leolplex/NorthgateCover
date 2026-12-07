@@ -26,4 +26,10 @@ public interface IPolicyModule
     /// prorated ENDORSEMENT movement; or every field error, else the first rule error.
     /// </summary>
     Task<EndorsePolicyResult> EndorsePolicyAsync(EndorsePolicy request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Cancels a policy from an effective date (005): one CANCELLATION movement refunding the
+    /// days remaining; or every field error, else the first rule error.
+    /// </summary>
+    Task<EndorsePolicyResult> CancelPolicyAsync(CancelPolicy request, CancellationToken cancellationToken);
 }

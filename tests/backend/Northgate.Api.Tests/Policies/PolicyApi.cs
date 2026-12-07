@@ -55,6 +55,9 @@ public sealed class PolicyApi : IDisposable
     public Task<HttpResponseMessage> Endorse(string policyNumber, object body) =>
         _client.PostAsJsonAsync(new Uri($"/api/policies/{policyNumber}/endorsements", UriKind.Relative), body, TestContext.Current.CancellationToken);
 
+    public Task<HttpResponseMessage> Cancel(string policyNumber, object body) =>
+        _client.PostAsJsonAsync(new Uri($"/api/policies/{policyNumber}/cancellation", UriKind.Relative), body, TestContext.Current.CancellationToken);
+
     /// <summary>Q-000001 issued as P-000001 on 2027-01-04, then the clock on 2027-07-15 (004).</summary>
     public async Task IssueP000001()
     {

@@ -45,8 +45,9 @@ public sealed class Policy
     /// Derived from the movements: issued and nothing since means Active, even before cover
     /// starts (003 EC-010). R04 and R06 add the other statuses.
     /// </summary>
-    public PolicyStatus Status => _movements.Exists(movement => movement.Type == PremiumMovementType.Issue)
-        ? PolicyStatus.Active
+    public PolicyStatus Status =>
+        _movements.Exists(movement => movement.Type == PremiumMovementType.Cancellation) ? PolicyStatus.Cancelled
+        : _movements.Exists(movement => movement.Type == PremiumMovementType.Issue) ? PolicyStatus.Active
         : throw new InvalidOperationException("A policy has a status only once it is issued.");
 
     public PolicyVersion LatestVersion => _versions.MaxBy(version => version.Number)
@@ -54,8 +55,8 @@ public sealed class Policy
 
     public decimal InsuredValue => LatestVersion.InsuredValue;
 
-    /// <summary>The annual premium of the latest version.</summary>
-    public decimal PremiumInForce => LatestVersion.AnnualPremium;
+    /// <summary>The annual premium of the latest version; 0.00 once cancelled (005 FR-004).</summary>
+    public decimal PremiumInForce => Status == PolicyStatus.Cancelled ? 0.00m : LatestVersion.AnnualPremium;
 
     public static string NumberFor(int id) => string.Create(CultureInfo.InvariantCulture, $"P-{id:D6}");
 
@@ -153,6 +154,31 @@ public sealed class Policy
             now,
             EndorseRules.Reason(current.InsuredValue, insuredValue)));
         AssertInvariants();
+        return null;
+    }
+
+    /// <summary>
+    /// Cancels the policy (005): the R03 date rules, then one CANCELLATION movement refunding
+    /// the premium in force for the days remaining. Returns the first rule error, or null.
+    /// </summary>
+    public PolicyError? Cancel(DateOnly effectiveDate, string agentName, DateTimeOffset now, BusinessCalendar calendar)
+    {
+        ArgumentNullException.ThrowIfNull(calendar);
+        var current = LatestVersion;
+        var error = EndorseRules.CheckChange(this, current, effectiveDate, calendar.BusinessDateOf(now));
+        if (error is not null)
+        {
+            return error;
+        }
+
+        _movements.Add(new PremiumMovement(
+            PremiumMovementType.Cancellation,
+            current.Number,
+            effectiveDate,
+            EndorseRules.ProratedAmount(current.AnnualPremium, 0.00m, effectiveDate, StartDate, TermEndDate),
+            agentName,
+            now,
+            "Policy cancelled"));
         return null;
     }
 

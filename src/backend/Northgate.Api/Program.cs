@@ -53,6 +53,7 @@ app.MapQuoteToIssue();
 app.MapPolicyOptions();
 app.MapIssuePolicy();
 app.MapEndorsePolicy();
+app.MapCancelPolicy();
 
 app.Run();
 

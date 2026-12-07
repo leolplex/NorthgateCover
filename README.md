@@ -1,8 +1,8 @@
 # Northgate Cover — agents' quoting tool
 
 An Angular single-page application on a .NET Web API that lets Northgate's agents price a quote
-for a small business (requirement R01), issue a policy from it (R02) and change its insured
-value (R03). The statement is
+for a small business (requirement R01), issue a policy from it (R02), change its insured
+value (R03) and cancel it (R04). The statement is
 [ENUNCIADO.md](ENUNCIADO.md); the specifications, written before the code, are in
 [especificacion/](especificacion/): [001-quote](especificacion/001-quote/),
 [002-modular-monolith](especificacion/002-modular-monolith/) and
@@ -72,7 +72,7 @@ Open http://localhost:4200. Enter your name in the header once ("Issuing as …"
 remembers it and records it on each policy you issue. Create a quote, then **Issue policy** on
 the result, or open **Find quote** to look a quote up by its reference, see whether it is Valid,
 Expired or Issued, and issue it from there. **Endorse policy** changes a policy's insured value
-from an effective date. The validation guides, with the manual scenarios and
+from an effective date; **Cancel policy** cancels it. The validation guides, with the manual scenarios and
 API spot checks, are 001's [quickstart.md](especificacion/001-quote/quickstart.md) and 003's
 [quickstart.md](especificacion/003-issue-policy/quickstart.md).
 
@@ -152,11 +152,16 @@ version N+1 and an Endorsement movement record the difference prorated over the 
 (negative is a return premium), with who, when and why. Refusals: unknown policy, date out of
 term or before the current version, no change, invalid fields.
 
+R04 (feature 005, kept minimal): cancel an active policy by its number from an effective date
+within the term. A Cancellation movement refunds the premium in force for the days left; the
+policy becomes Cancelled, with premium in force 0.00, and can be neither endorsed nor cancelled
+again (once only, also under concurrency).
+
 Cut, and why:
 
 - **Listing quotes or policies, and reading a policy back** are R05. A policy is shown once,
   when it is issued.
-- **R04–R07 and NFR1** are not started. Each requirement is taken through specification, tests
+- **R05–R07 and NFR1** are not started. Each requirement is taken through specification, tests
   and quality gates completely rather than spreading the time over every requirement.
 - **Agent identity**: the agent's name is typed once and trusted, not verified.
 - **Authentication**, rate changes and currencies other than euros are out of scope.
@@ -174,7 +179,7 @@ Known limits:
 - **Tool**: Claude Code (VS Code extension, model Claude Opus 5.5) with Spec Kit. Spec Kit
   commands drove the specification (`specify`, `clarify`, `plan`, `tasks`, `analyze`) and the
   implementation (`implement`) of each feature: R01 (001), the modular monolith (002), R02
-  (003) and R03 (004).
+  (003), R03 (004) and R04 (005).
 - **Project skills and agents** in `.claude/`: small incremental changes, shift left, design for
   verification, and the code quality loop, with the `increment-reviewer`, `preflight`,
   `verification-reviewer` and `quality-reviewer` agents.
