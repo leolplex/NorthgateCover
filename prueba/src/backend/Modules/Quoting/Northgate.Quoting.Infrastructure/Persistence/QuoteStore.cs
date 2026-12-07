@@ -20,6 +20,32 @@ public sealed class QuoteStore(QuotingDbContext db) : IQuoteStore
     public Task<Quote?> FindAsync(int id, CancellationToken cancellationToken) =>
         db.Quotes.AsNoTracking().Include(quote => quote.Review).SingleOrDefaultAsync(quote => quote.Id == id, cancellationToken);
 
+    public async Task<(IReadOnlyList<Quote> Items, int Total)> SearchAsync(
+        int? id, string? businessName, int skip, int take, CancellationToken cancellationToken)
+    {
+        var query = db.Quotes.AsNoTracking();
+        if (id is { } quoteId)
+        {
+            query = query.Where(quote => quote.Id == quoteId);
+        }
+        else if (!string.IsNullOrEmpty(businessName))
+        {
+            var pattern = "%" + businessName.Replace(@"\", @"\\", StringComparison.Ordinal)
+                .Replace("%", @"\%", StringComparison.Ordinal)
+                .Replace("_", @"\_", StringComparison.Ordinal) + "%";
+            query = query.Where(quote => EF.Functions.Like(quote.BusinessName, pattern, @"\"));
+        }
+        var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
+        var items = await query
+            .OrderByDescending(quote => quote.Id)
+            .Skip(skip)
+            .Take(take)
+            .Include(quote => quote.Review)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return (items, total);
+    }
+
     public async Task AddReviewAsync(QuoteReview review, CancellationToken cancellationToken)
     {
         db.QuoteReviews.Add(review);

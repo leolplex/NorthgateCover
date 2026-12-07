@@ -31,4 +31,12 @@ public interface IQuotingModule
     /// (also when a concurrent review wins, EC-001). Returns the quote with its review.
     /// </summary>
     Task<ReviewQuoteResult> ReviewQuoteAsync(ReviewQuote request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// One page of quotes, newest first (011:FR-009). Text in the form of a quote reference
+    /// (Q- and digits, trimmed, any case) matches that reference only, and finds nothing when no
+    /// quote has it (011:EC-002); other text matches part of the business name ignoring case;
+    /// empty text lists every quote. Page and page size are checked as 007's. Read-only.
+    /// </summary>
+    Task<QuoteSearchResult> SearchQuotesAsync(QuoteSearch request, CancellationToken cancellationToken);
 }
