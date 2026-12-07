@@ -7,6 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Quote, ReviewQuoteRequest } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
@@ -117,6 +118,11 @@ export class ReviewQuote {
   readonly quoteReference = input.required<string>();
   /** The quote with its new review. */
   readonly reviewed = output<Quote>();
+  /**
+   * The server refused the review because of the quote (409 already reviewed, 422 expired or
+   * not needed): its messages, so the page can look the quote up again and still show them.
+   */
+  readonly refused = output<string[]>();
 
   private readonly api = inject(QuoteApi);
   private readonly agentName = inject(AgentName);
@@ -157,8 +163,16 @@ export class ReviewQuote {
           if (nameError !== undefined) {
             this.agentName.reportProblem(nameError);
           }
-          this.errors.set([...Object.values(otherErrors), ...formErrors]);
+          const messages = [...Object.values(otherErrors), ...formErrors];
           this.busy.set(false);
+          if (
+            error instanceof HttpErrorResponse &&
+            (error.status === 409 || error.status === 422)
+          ) {
+            this.refused.emit(messages);
+            return;
+          }
+          this.errors.set(messages);
         },
       });
   }

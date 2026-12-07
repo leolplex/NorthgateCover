@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Policy, QuoteOptions, QuoteToIssue } from '../core/api/api-models';
+import { Policy, Quote, QuoteOptions, QuoteToIssue } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { toFormErrors } from '../core/api/problem-details';
 import { PolicyApi } from '../policies/policy-api';
@@ -57,7 +57,8 @@ import { ReviewQuote } from './review-quote';
       @if (reviewable()) {
         <app-review-quote
           [quoteReference]="lookup.quote.reference"
-          (reviewed)="refresh(lookup.quote.reference)"
+          (reviewed)="applyReview($event)"
+          (refused)="refresh(lookup.quote.reference, $event)"
         />
       }
       @if (options(); as quoteOptions) {
@@ -200,8 +201,23 @@ export class QuoteLookup {
     this.refresh(reference);
   }
 
-  /** Looks the quote up again, after a review, so its status and blockedBy are the server's. */
-  protected refresh(reference: string): void {
+  /**
+   * The review was saved: show the returned quote at once, so the actions go even if the
+   * lookup that follows fails, then look it up again for the server's status and blockedBy.
+   */
+  protected applyReview(quote: Quote): void {
+    const lookup = this.found();
+    if (lookup !== null) {
+      this.found.set({ ...lookup, quote });
+    }
+    this.refresh(quote.reference);
+  }
+
+  /**
+   * Looks the quote up again, after a review or a refused one, so its status, review and
+   * blockedBy are the server's; `notice` is the refusal to keep showing (008 T007).
+   */
+  protected refresh(reference: string, notice: string[] = []): void {
     this.errors.set([]);
     this.busy.set(true);
     this.policies
@@ -210,11 +226,12 @@ export class QuoteLookup {
       .subscribe({
         next: (lookup) => {
           this.found.set(lookup);
+          this.errors.set(notice);
           this.busy.set(false);
         },
         error: (error: unknown) => {
           const { fieldErrors, formErrors } = toFormErrors(error, 'QUOTE_LOOKUP_FAILED');
-          this.errors.set([...Object.values(fieldErrors), ...formErrors]);
+          this.errors.set([...notice, ...Object.values(fieldErrors), ...formErrors]);
           this.busy.set(false);
         },
       });

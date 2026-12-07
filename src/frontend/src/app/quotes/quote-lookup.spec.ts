@@ -293,6 +293,20 @@ describe('003:US3 QuoteLookup, the Find quote page', () => {
       },
     };
 
+    const approved: QuoteToIssue = {
+      ...needsReview,
+      quote: {
+        ...needsReview.quote,
+        review: {
+          ...needsReview.quote.review,
+          decision: 'APPROVED',
+          reviewerName: 'Ana Garcia',
+          reviewedOn: '2026-12-05',
+        },
+      },
+      blockedBy: null,
+    };
+
     function button(testId: string): HTMLButtonElement | null {
       return root().querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
     }
@@ -383,10 +397,35 @@ describe('003:US3 QuoteLookup, the Find quote page', () => {
           }),
       );
       await find('Q-000001');
+      policies.lookupResult = of(approved);
 
       await click('approve');
 
-      expect(text('review-errors')).toBe('Quote Q-000001 has already been reviewed.');
+      expect(policies.lookedUp).toEqual(['Q-000001', 'Q-000001']);
+      expect(root().querySelector('.errors')?.textContent?.trim()).toBe(
+        'Quote Q-000001 has already been reviewed.',
+      );
+      expect(button('approve')).toBeNull();
+      expect(text('review')).toBe('Approved by Ana Garcia on 05 Dec 2026');
+    });
+
+    it('008:FR-003 a saved review is shown even when the lookup after it fails', async () => {
+      quotes.reviewResult = of(approved.quote);
+      await find('Q-000001');
+      policies.lookupResult = throwError(() => new HttpErrorResponse({ status: 0 }));
+
+      await click('approve');
+
+      expect(button('approve')).toBeNull();
+      expect(text('review')).toBe('Approved by Ana Garcia on 05 Dec 2026');
+    });
+
+    it('008:EC-002 an expired quote has no review actions', async () => {
+      policies.lookupResult = of({ ...needsReview, status: 'EXPIRED', blockedBy: null });
+
+      await find('Q-000001');
+
+      expect(button('approve')).toBeNull();
     });
 
     it('008:FR-005 a review that gets no readable answer shows QUOTE_REVIEW_FAILED', async () => {
@@ -399,19 +438,7 @@ describe('003:US3 QuoteLookup, the Find quote page', () => {
     });
 
     it('008:US2-AS4 a reviewed quote or one that does not need review has no review actions', async () => {
-      policies.lookupResult = of({
-        ...needsReview,
-        quote: {
-          ...needsReview.quote,
-          review: {
-            ...needsReview.quote.review,
-            decision: 'APPROVED',
-            reviewerName: 'Ana Garcia',
-            reviewedOn: '2026-12-05',
-          },
-        },
-        blockedBy: null,
-      });
+      policies.lookupResult = of(approved);
       await find('Q-000001');
       expect(button('approve')).toBeNull();
       expect(text('review')).toBe('Approved by Ana Garcia on 05 Dec 2026');
