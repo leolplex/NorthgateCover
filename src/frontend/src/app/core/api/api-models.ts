@@ -61,6 +61,12 @@ export interface PolicyOptions {
   agentNameMaxLength: number;
 }
 
+/** The body of POST /api/policies/{policyNumber}/cancellation (005). */
+export interface CancelPolicyRequest {
+  effectiveDate: string | null;
+  agentName: string | null;
+}
+
 /** The body of POST /api/policies/{policyNumber}/endorsements (004). */
 export interface EndorsePolicyRequest {
   insuredValue: number | null;
@@ -74,10 +80,9 @@ export interface IssuePolicyRequest {
 }
 
 /** R04 adds CANCELLED, R06 EXPIRED. */
-export type PolicyStatus = 'ACTIVE';
+export type PolicyStatus = 'ACTIVE' | 'CANCELLED';
 
-/** R04 adds CANCELLATION. */
-export type PremiumMovementType = 'ISSUE' | 'ENDORSEMENT';
+export type PremiumMovementType = 'ISSUE' | 'ENDORSEMENT' | 'CANCELLATION';
 
 export interface PolicyVersion {
   number: number;
