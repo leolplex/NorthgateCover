@@ -5,7 +5,7 @@ description: "Run deterministic checks (format, types, lint, tests, dependency p
 
 # Shift Left
 
-Source pattern: [especificacion/Patterns/Shift Left.md](../../../especificacion/Patterns/Shift%20Left.md).
+Source pattern: [especificacion/Patterns/Shift Left.md](../../../prueba/especificacion/Patterns/Shift%20Left.md).
 
 Every objective concern is caught by a **deterministic check** at the earliest **stage** that can run it, while the author still has context. Review is reserved for **judgment**: architectural trade-offs, ambiguous requirements, operational risk, business intent. A change reaches review only after it has cleared the objective bar.
 

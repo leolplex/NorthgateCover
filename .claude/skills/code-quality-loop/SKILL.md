@@ -5,7 +5,7 @@ description: "Run a review agent alongside authoring in a find → fix → re-ch
 
 # Continuous Code Quality Loop
 
-Source pattern: [especificacion/Patterns/Continuous Code Quality Loop.md](../../../especificacion/Patterns/Continuous%20Code%20Quality%20Loop.md).
+Source pattern: [especificacion/Patterns/Continuous Code Quality Loop.md](../../../prueba/especificacion/Patterns/Continuous%20Code%20Quality%20Loop.md).
 
 Review is a cycle built into authoring, not a gate at the end. You are the **author**; the `quality-reviewer` agent is the **reviewer**. The reviewer reasons about intent, context and behavior. Mechanical concerns (formatting, types, lint, known vulnerabilities) belong to the `shift-left` checks, which run alongside the loop, never inside it. The loop **converges**, hands off, and stops; it does not go looking for new problems once the old ones are resolved.
 

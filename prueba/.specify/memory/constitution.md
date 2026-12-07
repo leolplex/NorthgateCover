@@ -38,7 +38,7 @@ need one source of truth for what "done" means.
 ### II. Small Incremental Changes (NON-NEGOTIABLE)
 
 Every change MUST ship as a sequence of **increments**, as defined by the
-`small-incremental-changes` skill (`.claude/skills/small-incremental-changes/SKILL.md`, the
+`small-incremental-changes` skill (`../.claude/skills/small-incremental-changes/SKILL.md`, the
 single source of truth for kinds, thresholds and decomposition conventions):
 
 - Each increment has exactly one **kind**: `refactor`, `behavior`, `deps`, `generated`,
@@ -106,7 +106,7 @@ Rationale: NFR2 requires a single error format the frontend can rely on.
 Every objective concern that a deterministic tool can detect (formatting, type errors, lint and
 naming rules, dependency policy, API schema mismatches, committed secrets, test regressions)
 MUST be enforced by a check at the earliest stage that can run it, as defined by the
-`shift-left` skill (`.claude/skills/shift-left/SKILL.md`, the single source of truth for
+`shift-left` skill (`../.claude/skills/shift-left/SKILL.md`, the single source of truth for
 stages, checks and block/warn policy):
 
 - Checks run while authoring and at `pre-commit`, `pre-push` and `ci`; CI runs the same
@@ -132,7 +132,7 @@ Principle II produces.
 ### VII. Design for Verification
 
 Expected behavior MUST be explicit and executable before it is implemented, as defined by the
-`design-for-verification` skill (`.claude/skills/design-for-verification/SKILL.md`, the
+`design-for-verification` skill (`../.claude/skills/design-for-verification/SKILL.md`, the
 single source of truth for traceability IDs, verification artifacts and determinism rules):
 
 - Every acceptance criterion carries an ID (`FR-*`, `US*-AS*`, `EC-*`) and a measurable
@@ -161,7 +161,7 @@ first; this principle defines how all expected behavior is made verifiable.
 ### VIII. Continuous Code Quality Loop
 
 Code MUST be reviewed by a review agent while it is being written, in a find → fix → re-check
-loop, as defined by the `code-quality-loop` skill (`.claude/skills/code-quality-loop/SKILL.md`,
+loop, as defined by the `code-quality-loop` skill (`../.claude/skills/code-quality-loop/SKILL.md`,
 the single source of truth for loop points, finding format, quality dimensions, convergence
 criteria and risk tiers):
 
@@ -256,18 +256,18 @@ web app and the AI Assistant get the same rules and the same errors.
   `design-for-verification` skill. Defects are captured with `/replay-regression` before they
   are fixed.
 - Before human review of any behavior change, the `verification-reviewer` agent
-  (`.claude/agents/verification-reviewer.md`) maps spec IDs to tests. Unverified IDs are closed
+  (`../.claude/agents/verification-reviewer.md`) maps spec IDs to tests. Unverified IDs are closed
   before review, and human review starts from the agent's questions on assumptions and failure
   modes.
 - When work exists as one large uncommitted diff, it MUST be split with `/split-change` before
   committing.
 - Before opening a PR or delivering a milestone, the branch MUST be audited by the
-  `increment-reviewer` agent (`.claude/agents/increment-reviewer.md`); any commit it flags
+  `increment-reviewer` agent (`../.claude/agents/increment-reviewer.md`); any commit it flags
   (mixed, over threshold, unsafe refactor, unflagged partial feature) is split or justified
   before review. Human review starts from the agent's shape report.
 - After any unsupervised agent loop, the resulting commits MUST be audited by the
   `increment-reviewer` agent before they are pushed for review.
-- Before pushing or opening a PR, the `preflight` agent (`.claude/agents/preflight.md`) MUST
+- Before pushing or opening a PR, the `preflight` agent (`../.claude/agents/preflight.md`) MUST
   report the branch clear for review; blocked branches are fixed before review is requested.
 - Reviewers comment on judgment only. A mechanical comment that recurs is handed to
   `/encode-check` instead of being repeated.
