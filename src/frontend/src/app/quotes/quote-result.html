@@ -103,5 +103,9 @@
         }}</time>
       </p>
     </div>
+
+    @if (issuable()) {
+      <app-issue-policy [quoteReference]="quote().reference" (issued)="issued.emit($event)" />
+    }
   </div>
 </article>

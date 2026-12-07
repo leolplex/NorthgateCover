@@ -23,11 +23,9 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $FrontendRoot = Join-Path $RepoRoot 'src/frontend'
 $Solution = Join-Path $RepoRoot 'Northgate.slnx'
 $PreCommitBudgetSeconds = 10
-# npx.cmd avoids the npx.ps1 shim, whose stderr Windows PowerShell reports as errors.
-$Npx = 'npx'
+# npm.cmd avoids the npm.ps1 shim, whose stderr Windows PowerShell reports as errors.
 $Npm = 'npm'
 if ($env:OS -eq 'Windows_NT') {
-    $Npx = 'npx.cmd'
     $Npm = 'npm.cmd'
 }
 
@@ -61,15 +59,50 @@ function Invoke-Check {
     if (-not $passed) {
         if ($WarnOnly) { $status = 'WARN' } else { $status = 'FAIL' }
     }
+    Add-Result $Name $status $watch.Elapsed.TotalSeconds $message
+}
+
+function Add-Result {
+    param([string]$Name, [string]$Status, [double]$Seconds, [string]$Message)
     $script:Results.Add([pscustomobject]@{
             Check   = $Name
-            Status  = $status
-            Seconds = [math]::Round($watch.Elapsed.TotalSeconds, 1)
+            Status  = $Status
+            Seconds = [math]::Round($Seconds, 1)
         })
-    Write-Host ("[{0}] {1} ({2:N1}s)" -f $status, $Name, $watch.Elapsed.TotalSeconds)
-    if (-not $passed -and $message.Trim()) {
-        Write-Host ($message.TrimEnd())
+    Write-Host ("[{0}] {1} ({2:N1}s)" -f $Status, $Name, $Seconds)
+    if ($Status -ne 'PASS' -and $Message -and $Message.Trim()) {
+        Write-Host ($Message.TrimEnd())
     }
+}
+
+# Starts a check as its own process, so it runs while the next checks do; Complete-Check waits
+# for it and records it as Invoke-Check would. For checks that share no files with the others.
+function Start-Check {
+    param(
+        [Parameter(Mandatory)] [string]$Name,
+        [Parameter(Mandatory)] [string]$FilePath,
+        [Parameter(Mandatory)] [string[]]$Arguments
+    )
+    $out = [System.IO.Path]::GetTempFileName()
+    $err = [System.IO.Path]::GetTempFileName()
+    # Start-Process joins the arguments with spaces, so each one is quoted.
+    $quoted = @($Arguments | ForEach-Object { '"' + $_ + '"' })
+    $process = Start-Process -FilePath $FilePath -ArgumentList $quoted -NoNewWindow -PassThru `
+        -RedirectStandardOutput $out -RedirectStandardError $err
+    # Reading the handle now keeps ExitCode available after the process ends (Windows PowerShell).
+    $null = $process.Handle
+    return [pscustomobject]@{ Name = $Name; Process = $process; Out = $out; Err = $err }
+}
+
+function Complete-Check {
+    param([Parameter(Mandatory)] $Check)
+    $Check.Process.WaitForExit()
+    $seconds = ($Check.Process.ExitTime - $Check.Process.StartTime).TotalSeconds
+    $output = ((Get-Content $Check.Out -Raw) + (Get-Content $Check.Err -Raw))
+    Remove-Item $Check.Out, $Check.Err -ErrorAction SilentlyContinue
+    $status = 'PASS'
+    if ($Check.Process.ExitCode -ne 0) { $status = 'FAIL' }
+    Add-Result $Check.Name $status $seconds $output
 }
 
 function Skip-Check {
@@ -87,6 +120,18 @@ function Get-StagedFiles {
 function Get-FrontendRelative {
     param([string[]]$Paths)
     return @($Paths | ForEach-Object { $_ -replace '^src/frontend/', '' })
+}
+
+# Runs a frontend tool from node_modules/.bin. Going through npx starts npm first, which costs
+# about half a second per call: two of the pre-commit budget's ten.
+function Invoke-FrontendTool {
+    param(
+        [Parameter(Mandatory)] [string]$Tool,
+        [string[]]$Arguments = @()
+    )
+    $launcher = Join-Path $FrontendRoot "node_modules/.bin/$Tool"
+    if ($env:OS -eq 'Windows_NT') { $launcher += '.cmd' }
+    & $launcher @Arguments
 }
 
 function Assert-NodeModules {
@@ -124,19 +169,20 @@ function Invoke-PreCommit {
     $ts = @($frontend | Where-Object { $_ -match '\.ts$' })
     $tests = @($staged | Where-Object { $_ -match '^tests/.*\.cs$' -or $_ -match '\.spec\.ts$' })
 
+    # The .NET checks run in the background while the frontend and file checks run: they
+    # share no files, and one after the other they took the stage past its 10 s budget.
+    $format = $null
     if ($cs.Count -gt 0) {
         # Whitespace check without a build keeps pre-commit fast; style rules are enforced by the
         # build below (EnforceCodeStyleInBuild).
-        Invoke-Check 'dotnet format (staged)' {
-            dotnet format whitespace $RepoRoot --folder --verify-no-changes --include $cs
-        }
+        $format = Start-Check 'dotnet format (staged)' 'dotnet' (
+            @('format', 'whitespace', $RepoRoot, '--folder', '--verify-no-changes', '--include') + $cs)
     }
     else { Skip-Check 'dotnet format (staged)' 'no staged .cs files' }
 
+    $build = $null
     if ($dotnetProject.Count -gt 0) {
-        Invoke-Check 'dotnet build -warnaserror' {
-            dotnet build $Solution -warnaserror -v q -nologo
-        }
+        $build = Start-Check 'dotnet build -warnaserror' 'dotnet' @('build', $Solution, '-warnaserror', '-v', 'q', '-nologo')
     }
     else { Skip-Check 'dotnet build -warnaserror' 'no staged .NET files' }
 
@@ -144,7 +190,7 @@ function Invoke-PreCommit {
         Invoke-Check 'prettier --check (staged)' {
             Assert-NodeModules
             Push-Location $FrontendRoot
-            try { & $Npx prettier --check (Get-FrontendRelative $prettierable) }
+            try { Invoke-FrontendTool prettier (@('--check') + (Get-FrontendRelative $prettierable)) }
             finally { Pop-Location }
         }
     }
@@ -154,7 +200,7 @@ function Invoke-PreCommit {
         Invoke-Check 'eslint (staged)' {
             Assert-NodeModules
             Push-Location $FrontendRoot
-            try { & $Npx eslint (Get-FrontendRelative $lintable) }
+            try { Invoke-FrontendTool eslint (Get-FrontendRelative $lintable) }
             finally { Pop-Location }
         }
     }
@@ -165,8 +211,8 @@ function Invoke-PreCommit {
             Assert-NodeModules
             Push-Location $FrontendRoot
             try {
-                & $Npx tsc --noEmit -p tsconfig.app.json
-                if ($LASTEXITCODE -eq 0) { & $Npx tsc --noEmit -p tsconfig.spec.json }
+                Invoke-FrontendTool tsc @('--noEmit', '-p', 'tsconfig.app.json')
+                if ($LASTEXITCODE -eq 0) { Invoke-FrontendTool tsc @('--noEmit', '-p', 'tsconfig.spec.json') }
             }
             finally { Pop-Location }
         }
@@ -189,6 +235,9 @@ function Invoke-PreCommit {
         $gitleaks = Resolve-Gitleaks
         & $gitleaks git $RepoRoot --pre-commit --staged --redact --no-banner -l warn
     }
+
+    if ($format) { Complete-Check $format }
+    if ($build) { Complete-Check $build }
 }
 
 function Get-AllTestFiles {
@@ -215,21 +264,21 @@ function Invoke-AllFileChecks {
     Invoke-Check 'prettier --check (all)' {
         Assert-NodeModules
         Push-Location $FrontendRoot
-        try { & $Npx prettier --check . }
+        try { Invoke-FrontendTool prettier @('--check', '.') }
         finally { Pop-Location }
     }
     Invoke-Check 'ng lint (all)' {
         Assert-NodeModules
         Push-Location $FrontendRoot
-        try { & $Npx ng lint }
+        try { Invoke-FrontendTool ng @('lint') }
         finally { Pop-Location }
     }
     Invoke-Check 'tsc --noEmit' {
         Assert-NodeModules
         Push-Location $FrontendRoot
         try {
-            & $Npx tsc --noEmit -p tsconfig.app.json
-            if ($LASTEXITCODE -eq 0) { & $Npx tsc --noEmit -p tsconfig.spec.json }
+            Invoke-FrontendTool tsc @('--noEmit', '-p', 'tsconfig.app.json')
+            if ($LASTEXITCODE -eq 0) { Invoke-FrontendTool tsc @('--noEmit', '-p', 'tsconfig.spec.json') }
         }
         finally { Pop-Location }
     }
@@ -254,7 +303,7 @@ function Invoke-BackendTests {
 function Invoke-FrontendTests {
     Assert-NodeModules
     Push-Location $FrontendRoot
-    try { & $Npx ng test --watch=false }
+    try { Invoke-FrontendTool ng @('test', '--watch=false') }
     finally { Pop-Location }
 }
 

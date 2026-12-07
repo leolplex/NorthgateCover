@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Northgate.BuildingBlocks.Calendar;
 using Northgate.Quoting.Application;
@@ -22,7 +23,8 @@ public static class QuotingModuleRegistration
     public static IServiceCollection AddQuotingModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<BusinessCalendarOptions>(configuration.GetSection("BusinessCalendar"));
-        services.AddSingleton(sp => new BusinessCalendar(
+        // TryAdd: the host shares one calendar with the Policy module (003 research P-12).
+        services.TryAddSingleton(sp => new BusinessCalendar(
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<IOptions<BusinessCalendarOptions>>().Value));
         services.AddSingleton<QuoteRequestValidator>();

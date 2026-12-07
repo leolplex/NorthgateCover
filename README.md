@@ -1,8 +1,11 @@
 # Northgate Cover — agents' quoting tool
 
 An Angular single-page application on a .NET Web API that lets Northgate's agents price a quote
-for a small business (requirement R01). The statement is [ENUNCIADO.md](ENUNCIADO.md); the
-specification, written before the code, is in [especificacion/001-quote/](especificacion/001-quote/).
+for a small business (requirement R01) and issue a policy from it (R02). The statement is
+[ENUNCIADO.md](ENUNCIADO.md); the specifications, written before the code, are in
+[especificacion/](especificacion/): [001-quote](especificacion/001-quote/),
+[002-modular-monolith](especificacion/002-modular-monolith/) and
+[003-issue-policy](especificacion/003-issue-policy/).
 
 ## Prerequisites
 
@@ -27,15 +30,21 @@ src/backend/
 ├── Northgate.Api/                    host: routing, JSON, Problem Details, OpenAPI; no logic
 ├── BuildingBlocks/
 │   └── Northgate.BuildingBlocks/     pure: business calendar, rating rules, money
-└── Modules/Quoting/
-    ├── Northgate.Quoting.Contracts/       IQuotingModule, its inputs and results, error codes
-    ├── Northgate.Quoting.Application/     use cases: clock read once, validate, price, save
-    ├── Northgate.Quoting.Domain/          pure: Quote, QuoteRequestValidator
-    └── Northgate.Quoting.Infrastructure/  QuotingDbContext, migrations, QuotingModuleRegistration
+└── Modules/
+    ├── Quoting/
+    │   ├── Northgate.Quoting.Contracts/       IQuotingModule, its inputs and results, error codes
+    │   ├── Northgate.Quoting.Application/     use cases: clock read once, validate, price, save
+    │   ├── Northgate.Quoting.Domain/          pure: Quote, QuoteRequestValidator
+    │   └── Northgate.Quoting.Infrastructure/  QuotingDbContext, migrations, QuotingModuleRegistration
+    └── Policy/
+        ├── Northgate.Policy.Contracts/        IPolicyModule: issue, look up a quote, options
+        ├── Northgate.Policy.Application/      use cases; reads quotes through IQuotingModule
+        ├── Northgate.Policy.Domain/           pure: Policy, PolicyVersion, PremiumMovement, IssueRules
+        └── Northgate.Policy.Infrastructure/   PolicyDbContext, PolicyStore, migrations, registration
 ```
 
-The host and any future module use only `Northgate.Quoting.Contracts`, plus
-`AddQuotingModule` to register the module. `Northgate.ArchitectureTests` fails the build when a
+The host and other modules use only a module's `*.Contracts`, plus `Add<Module>Module` to
+register it; Policy reads quotes only through `IQuotingModule`. `Northgate.ArchitectureTests` fails the build when a
 module's tables, contract-only access, the host without logic, pure domains or module
 independence are broken (rules AR-1..AR-5).
 
@@ -58,8 +67,12 @@ npm ci
 npx ng serve
 ```
 
-Open http://localhost:4200. The full validation guide, with the manual scenarios and API spot
-checks, is [quickstart.md](especificacion/001-quote/quickstart.md).
+Open http://localhost:4200. Enter your name in the header once ("Issuing as …"); the browser
+remembers it and records it on each policy you issue. Create a quote, then **Issue policy** on
+the result, or open **Find quote** to look a quote up by its reference, see whether it is Valid,
+Expired or Issued, and issue it from there. The validation guides, with the manual scenarios and
+API spot checks, are 001's [quickstart.md](especificacion/001-quote/quickstart.md) and 003's
+[quickstart.md](especificacion/003-issue-policy/quickstart.md).
 
 ## Tests
 
@@ -67,13 +80,15 @@ checks, is [quickstart.md](especificacion/001-quote/quickstart.md).
 |------|-------|-----|
 | Building blocks: rating rules, business calendar, money | `tests/backend/Northgate.BuildingBlocks.Tests/` | `dotnet test --solution Northgate.slnx` |
 | Quoting module: validation, quote invariants, clock read once per request | `tests/backend/Modules/Quoting/Northgate.Quoting.Tests/` | (same command) |
-| API: acceptance, validation matrix, error format, persistence, immutability, OpenAPI contract, R01 golden responses, schema and upgrade | `tests/backend/Northgate.Api.Tests/` | (same command) |
+| Policy module: issue rules, the policy aggregate, the issue and lookup use cases, store, append-only triggers, migrations | `tests/backend/Modules/Policy/Northgate.Policy.Tests/` | (same command) |
+| API: acceptance, validation matrix, error format, persistence, immutability, OpenAPI contract, R01 golden responses, schema and upgrade, issuing and refusals, ten concurrent issues, quote lookup | `tests/backend/Northgate.Api.Tests/` | (same command) |
 | Architecture: rules AR-1..AR-5 with self-tests, layout, error catalogue | `tests/backend/Northgate.ArchitectureTests/` | (same command) |
 | Rating reference cases RC-01..RC-11, shared by building-block and API tests | `tests/scenarios/rating-reference-cases.json` | (same command) |
+| Issue cases IC-01..IC-14 (expiry, start date, agent name) | `tests/scenarios/r02-issue-cases.json` | (same command) |
 | Frontend components and services | `*.spec.ts` next to the code in `src/frontend/src/app/` | `cd src/frontend; npx ng test --watch=false` |
 
 Every test carries the spec IDs it proves (`[Trait("Spec","FR-005")]` in .NET, the IDs in the
-`describe`/`it` title in Angular). Everything at once, plus format, lint, build, the acceptance
+`describe`/`it` title in Angular; from 002 on qualified, `003:FR-004`). Everything at once, plus format, lint, build, the acceptance
 coverage check and the error catalog check:
 
 ```powershell
@@ -97,18 +112,25 @@ Decision R-05 in [research.md](especificacion/001-quote/research.md):
 - Trade-off: one writer at a time, enough for an internal agents' tool. Moving to PostgreSQL
   changes only the EF provider and the migrations.
 
-The Quoting module owns its context and migrations. To add a migration:
+Policy (003 research P-04, P-05) owns three tables in the same file: `Policies`,
+`PolicyVersions` and `PremiumMovements`, with amounts in cents and instants in UTC.
+`BEFORE UPDATE` and `BEFORE DELETE` triggers make all three append-only, and a unique index on
+`Policies.QuoteReference` makes one quote at most one policy, even under concurrent requests.
+Its migrations are recorded in their own history table, `__EFMigrationsHistory_Policy`.
+
+Each module owns its context and migrations. To add a migration:
 
 ```powershell
 dotnet ef migrations add <Name> `
-  --project src/backend/Modules/Quoting/Northgate.Quoting.Infrastructure `
-  --startup-project src/backend/Northgate.Api
+  --project src/backend/Modules/<Quoting|Policy>/Northgate.<Quoting|Policy>.Infrastructure `
+  --startup-project src/backend/Northgate.Api `
+  --context <QuotingDbContext|PolicyDbContext>
 ```
 
 Rejected: the EF InMemory provider (not relational, cannot test the trigger), SQL Server or
 PostgreSQL (installation or Docker for reviewers), JSON files (no transactions or constraints).
 
-## R01 scope and cuts
+## Scope and cuts
 
 Built: create a quote from business name, business type, insured value and start date; the
 premium by the rating rules with its breakdown (base, large-value loading, minimum adjustment);
@@ -116,26 +138,35 @@ the 30-day validity; the 12-month term; field-level and form-level errors in one
 format (NFR2 for R01). The result is laid out as a quote document whose breakdown shows each
 line's working (research R-14).
 
+R02 (feature 003): issue a policy from a valid quote, from the quote result or after finding
+the quote by its reference. The policy takes the quote's cover, term and premium; version 1 and
+an Issue premium movement record who issued it, when and why. Expired, already issued, unknown
+and past-start quotes, and a missing agent name, are refused with their reason; one quote
+becomes at most one policy, also under concurrency.
+
 Cut, and why:
 
-- **Reopening, listing or finding a saved quote** moved to R02, where issuing a policy needs it.
-  The reference is shown only at creation.
-- **R02–R07 and NFR1** are not started. R01 was taken through specification, tests and
-  quality gates completely rather than spreading the time over every requirement.
+- **Listing quotes or policies, and reading a policy back** are R05. A policy is shown once,
+  when it is issued.
+- **R03–R07 and NFR1** are not started. Each requirement is taken through specification, tests
+  and quality gates completely rather than spreading the time over every requirement.
+- **Agent identity**: the agent's name is typed once and trusted, not verified.
 - **Authentication**, rate changes and currencies other than euros are out of scope.
 
 Known limits:
 
-- The production frontend bundle is about 717 kB, over Angular's 500 kB warning budget. Not
-  addressed in R01. The IBM Plex fonts are self-hosted files outside that figure; the browser
+- The production frontend bundle is about 730 kB, over Angular's 500 kB warning budget. Not
+  addressed yet. The IBM Plex fonts are self-hosted files outside that figure; the browser
   downloads only the weights and character sets a page uses.
-- The pre-commit hook's worst case is about 10 seconds, at its budget.
+- A raw `INSERT OR REPLACE` on Policy's tables gets past the append-only triggers; the
+  application never issues one.
 
 ## AI assistance
 
 - **Tool**: Claude Code (VS Code extension, model Claude Opus 5.5) with Spec Kit. Spec Kit
-  commands drove the specification (`specify`, `clarify`, `plan`, `tasks`, `analyze`, three
-  passes) and the implementation (`implement`).
+  commands drove the specification (`specify`, `clarify`, `plan`, `tasks`, `analyze`) and the
+  implementation (`implement`) of each feature: R01 (001), the modular monolith (002) and R02
+  (003).
 - **Project skills and agents** in `.claude/`: small incremental changes, shift left, design for
   verification, and the code quality loop, with the `increment-reviewer`, `preflight`,
   `verification-reviewer` and `quality-reviewer` agents.
@@ -147,3 +178,7 @@ Known limits:
   - analyzer violations (CA1859, CA1869) and generated migrations failing the style rules;
   - files written with CRLF line endings, rejected by the format check;
   - test projects scaffolded for net8.0 instead of net10.0.
+- **R02 corrections**, caught by tests or the reviewer agents: a reference case copied with the
+  wrong business type and value; an expiry test that would also pass on a UTC clock (moved to
+  00:30 Madrid); a refusal row count that left out the versions table; a concurrent duplicate
+  answered with 500 instead of 409 (proved with ten parallel requests on a SQLite file).

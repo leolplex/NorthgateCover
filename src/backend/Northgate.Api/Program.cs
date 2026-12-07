@@ -2,7 +2,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Northgate.Api.Errors;
 using Northgate.Api.Infrastructure;
+using Northgate.Api.Policies;
 using Northgate.Api.Quotes;
+using Northgate.Policy.Infrastructure;
 using Northgate.Quoting.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,6 +24,9 @@ else
 // The Quoting module: business calendar, validation, use cases and its SQLite tables.
 builder.Services.AddQuotingModule(builder.Configuration);
 
+// The Policy module, after Quoting: it reads quotes through IQuotingModule (003 research P-12).
+builder.Services.AddPolicyModule(builder.Configuration);
+
 builder.Services.AddNorthgateErrorHandling();
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -35,13 +40,18 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 var app = builder.Build();
 
-// Apply migrations (including the Quotes_NoUpdate trigger) before serving requests.
+// Apply migrations (including the Quotes_NoUpdate trigger) before serving requests, Quoting's
+// first, then Policy's tables, unique index and append-only triggers.
 app.Services.MigrateQuotingDatabase();
+app.Services.MigratePolicyDatabase();
 
 app.UseNorthgateErrorHandling();
 app.MapOpenApi();
 app.MapQuoteOptions();
 app.MapCreateQuote();
+app.MapQuoteToIssue();
+app.MapPolicyOptions();
+app.MapIssuePolicy();
 
 app.Run();
 

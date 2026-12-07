@@ -13,6 +13,12 @@ describe('client-check error messages', () => {
       'START_DATE_OUT_OF_WINDOW',
       'QUOTE_OPTIONS_UNAVAILABLE',
       'QUOTE_REQUEST_FAILED',
+      'QUOTE_REFERENCE_REQUIRED',
+      'AGENT_NAME_REQUIRED',
+      'AGENT_NAME_TOO_LONG',
+      'POLICY_OPTIONS_UNAVAILABLE',
+      'QUOTE_LOOKUP_FAILED',
+      'POLICY_ISSUE_FAILED',
     ];
 
     expect(Object.keys(CLIENT_ERROR_MESSAGES).sort()).toEqual([...clientCodes].sort());
@@ -52,5 +58,24 @@ describe('client-check error messages', () => {
         startDateMax: '2027-02-03',
       }),
     ).toBe('The start date must be between 2026-12-05 and 2027-02-03.');
+  });
+
+  it('003:FR-010 003:EC-011 fills the agent name limit into the catalog wording', () => {
+    expect(clientErrorMessage('AGENT_NAME_REQUIRED')).toBe('Enter your name.');
+    expect(clientErrorMessage('AGENT_NAME_TOO_LONG', { agentNameMaxLength: '100' })).toBe(
+      'Your name must be 100 characters or fewer.',
+    );
+  });
+
+  it('003:FR-010 003:FR-015 003:FR-016 uses the catalog wording for the client-only policy codes', () => {
+    expect(clientErrorMessage('POLICY_OPTIONS_UNAVAILABLE')).toBe(
+      'Issuing is not available right now. Try again later.',
+    );
+    expect(clientErrorMessage('QUOTE_LOOKUP_FAILED')).toBe(
+      'The quote could not be loaded. Check your connection and try again.',
+    );
+    expect(clientErrorMessage('POLICY_ISSUE_FAILED')).toBe(
+      'The policy could not be issued. Check your connection and try again.',
+    );
   });
 });

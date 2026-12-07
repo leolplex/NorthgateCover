@@ -1,0 +1,273 @@
+openapi: 3.1.0
+info:
+  title: Northgate Cover Agents API — Issue a Policy (R02)
+  version: 0.2.0
+  description: >
+    Frontend–backend contract for R02. It adds to 001-quote/contracts/openapi.yaml, whose
+    operations are unchanged. Shared schemas (Quote, PremiumBreakdown, Problem, ...) are repeated
+    here, identical to 001's, because the contract tests read one file at a time (research
+    P-11). Error codes are in error-codes.md. Amounts are euros with 2 decimals; dates are ISO
+    yyyy-MM-dd business dates in the configured business time zone (Europe/Madrid by default).
+servers:
+  - url: /api
+paths:
+  /policy-options:
+    get:
+      operationId: getPolicyOptions
+      summary: Limits the issue form needs.
+      description: The agent-name length limit, so the browser never hard-codes it. Spec FR-010, EC-011.
+      responses:
+        "200":
+          description: Current policy options.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PolicyOptions"
+              example:
+                agentNameMaxLength: 100
+  /quotes/{reference}:
+    get:
+      operationId: getQuoteToIssue
+      summary: Find a quote by its reference, with its issue status.
+      description: >
+        The reference is trimmed and matched ignoring case. Status is ISSUED when a policy
+        exists, else EXPIRED after the validity date, else VALID. blockedBy is the error an
+        issue attempt would get now, or null. Spec FR-015, US3, EC-006, research P-03.
+      parameters:
+        - name: reference
+          in: path
+          required: true
+          schema: { type: string }
+          example: Q-000001
+      responses:
+        "200":
+          description: The quote and its issue status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteToIssue"
+              example:
+                quote:
+                  reference: Q-000001
+                  businessName: Corner Books
+                  businessType: RETAIL_SHOP
+                  insuredValue: 200000.00
+                  startDate: "2027-01-15"
+                  termEndDate: "2028-01-14"
+                  breakdown: { basePremium: 420.00, largeValueLoading: 0.00, minimumAdjustment: 0.00, annualPremium: 420.00 }
+                  createdOn: "2026-12-05"
+                  validUntil: "2027-01-04"
+                status: VALID
+                policyNumber: null
+                blockedBy: null
+        "404":
+          description: No quote has this reference (QUOTE_NOT_FOUND, field null).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: Unexpected failure (INTERNAL_ERROR).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /policies:
+    post:
+      operationId: issuePolicy
+      summary: Issue a policy from a quote.
+      description: >
+        Issues a policy from a valid quote: the policy takes the quote's cover, term and
+        premium, and the issue is recorded as its first premium movement with who, when and
+        why. One quote becomes at most one policy. Spec FR-001 to FR-019, US1, US2, research
+        P-07, P-09. No Location header: reading a policy back is R05.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssuePolicyRequest"
+            example:
+              quoteReference: Q-000001
+              agentName: Ana Garcia
+      responses:
+        "201":
+          description: The issued policy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Policy"
+              example:
+                policyNumber: P-000001
+                quoteReference: Q-000001
+                businessName: Corner Books
+                businessType: RETAIL_SHOP
+                insuredValue: 200000.00
+                startDate: "2027-01-15"
+                termEndDate: "2028-01-14"
+                status: ACTIVE
+                premiumInForce: 420.00
+                issuedOn: "2026-12-10"
+                versions:
+                  - number: 1
+                    effectiveDate: "2027-01-15"
+                    insuredValue: 200000.00
+                    breakdown: { basePremium: 420.00, largeValueLoading: 0.00, minimumAdjustment: 0.00, annualPremium: 420.00 }
+                movements:
+                  - type: ISSUE
+                    effectiveDate: "2027-01-15"
+                    amount: 420.00
+                    recordedBy: Ana Garcia
+                    recordedAt: "2026-12-10T09:00:00+00:00"
+                    reason: Issued from quote Q-000001
+        "400":
+          description: >
+            Field errors (QUOTE_REFERENCE_REQUIRED, AGENT_NAME_*), together with the quote error
+            if one applies; or REQUEST_MALFORMED alone.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: QUOTE_ALREADY_ISSUED, naming the existing policy number.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: QUOTE_NOT_FOUND, QUOTE_EXPIRED or QUOTE_START_DATE_PASSED.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: Unexpected failure (INTERNAL_ERROR).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+components:
+  schemas:
+    BusinessTypeCode:
+      type: string
+      enum: [OFFICE, RETAIL_SHOP, RESTAURANT, WORKSHOP]
+    Money:
+      type: number
+      description: Euros with exactly 2 decimals.
+      multipleOf: 0.01
+    BusinessDate:
+      type: string
+      format: date
+      description: ISO yyyy-MM-dd business date in the configured business time zone.
+    PolicyOptions:
+      type: object
+      required: [agentNameMaxLength]
+      properties:
+        agentNameMaxLength:
+          type: integer
+          description: Most characters an agent name may have after trimming (EC-011).
+          example: 100
+    IssuePolicyRequest:
+      type: object
+      description: >
+        Both fields are nullable at the schema level, so a missing field is reported as a coded
+        validation error rather than a parse failure.
+      properties:
+        quoteReference: { type: [string, "null"] }
+        agentName: { type: [string, "null"], description: "The agent's name, remembered by their browser (FR-010)." }
+    PremiumBreakdown:
+      type: object
+      required: [basePremium, largeValueLoading, minimumAdjustment, annualPremium]
+      properties:
+        basePremium: { $ref: "#/components/schemas/Money" }
+        largeValueLoading: { $ref: "#/components/schemas/Money" }
+        minimumAdjustment: { $ref: "#/components/schemas/Money" }
+        annualPremium: { $ref: "#/components/schemas/Money" }
+    Quote:
+      type: object
+      description: Identical to 001's Quote.
+      required:
+        [reference, businessName, businessType, insuredValue, startDate, termEndDate, breakdown, createdOn, validUntil]
+      properties:
+        reference: { type: string, pattern: "^Q-[0-9]{6,}$" }
+        businessName: { type: string, minLength: 1, maxLength: 200 }
+        businessType: { $ref: "#/components/schemas/BusinessTypeCode" }
+        insuredValue: { $ref: "#/components/schemas/Money" }
+        startDate: { $ref: "#/components/schemas/BusinessDate" }
+        termEndDate: { $ref: "#/components/schemas/BusinessDate" }
+        breakdown: { $ref: "#/components/schemas/PremiumBreakdown" }
+        createdOn: { $ref: "#/components/schemas/BusinessDate" }
+        validUntil: { $ref: "#/components/schemas/BusinessDate" }
+    QuoteToIssue:
+      type: object
+      required: [quote, status, policyNumber, blockedBy]
+      properties:
+        quote: { $ref: "#/components/schemas/Quote" }
+        status: { type: string, enum: [VALID, EXPIRED, ISSUED] }
+        policyNumber:
+          type: [string, "null"]
+          pattern: "^P-[0-9]{6,}$"
+          description: Set when status is ISSUED.
+        blockedBy:
+          oneOf:
+            - $ref: "#/components/schemas/ProblemError"
+            - type: "null"
+          description: The error an issue attempt would get now (e.g. QUOTE_START_DATE_PASSED), or null.
+    PolicyVersion:
+      type: object
+      required: [number, effectiveDate, insuredValue, breakdown]
+      properties:
+        number: { type: integer, minimum: 1 }
+        effectiveDate: { $ref: "#/components/schemas/BusinessDate" }
+        insuredValue: { $ref: "#/components/schemas/Money" }
+        breakdown: { $ref: "#/components/schemas/PremiumBreakdown" }
+    PremiumMovement:
+      type: object
+      required: [type, effectiveDate, amount, recordedBy, recordedAt, reason]
+      properties:
+        type: { type: string, enum: [ISSUE], description: "R03 adds ENDORSEMENT, R04 CANCELLATION." }
+        effectiveDate: { $ref: "#/components/schemas/BusinessDate" }
+        amount: { $ref: "#/components/schemas/Money" }
+        recordedBy: { type: string, minLength: 1, maxLength: 100 }
+        recordedAt: { type: string, format: date-time, description: "Instant the movement was recorded, UTC." }
+        reason: { type: string }
+    Policy:
+      type: object
+      required:
+        [policyNumber, quoteReference, businessName, businessType, insuredValue, startDate, termEndDate, status, premiumInForce, issuedOn, versions, movements]
+      properties:
+        policyNumber: { type: string, pattern: "^P-[0-9]{6,}$" }
+        quoteReference: { type: string, pattern: "^Q-[0-9]{6,}$" }
+        businessName: { type: string, minLength: 1, maxLength: 200 }
+        businessType: { $ref: "#/components/schemas/BusinessTypeCode" }
+        insuredValue: { $ref: "#/components/schemas/Money" }
+        startDate: { $ref: "#/components/schemas/BusinessDate" }
+        termEndDate: { $ref: "#/components/schemas/BusinessDate" }
+        status: { type: string, enum: [ACTIVE], description: "R04 adds CANCELLED, R06 EXPIRED." }
+        premiumInForce: { $ref: "#/components/schemas/Money" }
+        issuedOn: { $ref: "#/components/schemas/BusinessDate" }
+        versions:
+          type: array
+          items: { $ref: "#/components/schemas/PolicyVersion" }
+        movements:
+          type: array
+          items: { $ref: "#/components/schemas/PremiumMovement" }
+    ProblemError:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, description: "Stable code from error-codes.md." }
+        field: { type: [string, "null"] }
+        message: { type: string }
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details with an errors extension (constitution Principle V).
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: array
+          items: { $ref: "#/components/schemas/ProblemError" }

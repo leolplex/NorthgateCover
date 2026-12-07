@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Northgate.Quoting.Application;
 using Northgate.Quoting.Domain;
 
@@ -11,4 +12,7 @@ public sealed class QuoteStore(QuotingDbContext db) : IQuoteStore
         db.Quotes.Add(quote);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    public Task<Quote?> FindAsync(int id, CancellationToken cancellationToken) =>
+        db.Quotes.AsNoTracking().SingleOrDefaultAsync(quote => quote.Id == id, cancellationToken);
 }

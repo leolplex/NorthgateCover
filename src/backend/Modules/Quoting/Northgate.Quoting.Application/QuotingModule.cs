@@ -47,6 +47,17 @@ internal sealed class QuotingModule(BusinessCalendar calendar, QuoteRequestValid
         return CreateQuoteResult.Created(ToCreated(quote));
     }
 
+    public async Task<CreatedQuote?> FindQuoteAsync(string? reference, CancellationToken cancellationToken)
+    {
+        if (!Quote.TryParseReference(reference, out var id))
+        {
+            return null;
+        }
+
+        var quote = await store.FindAsync(id, cancellationToken).ConfigureAwait(false);
+        return quote is null ? null : ToCreated(quote);
+    }
+
     // Amounts always carry 2 decimals: 200000 becomes 200000.00.
     private static CreatedQuote ToCreated(Quote quote) => new(
         quote.Reference ?? throw new InvalidOperationException("Only a saved quote has a reference."),
