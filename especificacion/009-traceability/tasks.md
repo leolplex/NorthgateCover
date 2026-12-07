@@ -7,7 +7,7 @@ each commit, run `code-quality-loop` pre-commit (find → fix → re-check) and
 
 ## US2: the agent says why a policy is cancelled
 
-- [ ] T001 [US2] (behavior) Backend cancellation reason:
+- [X] T001 [US2] (behavior) Backend cancellation reason:
   - **Contracts**: `CancelPolicy` gains `Reason` in
     src/backend/Modules/Policy/Northgate.Policy.Contracts/EndorsePolicy.cs.
     `CANCELLATION_REASON_REQUIRED` and its message go in
@@ -33,7 +33,7 @@ each commit, run `code-quality-loop` pre-commit (find → fix → re-check) and
       no reason are listed together (009:EC-003).
   - Re-record the golden responses. Spec Status becomes "In progress", so the catalogue check
     enforces the new code.
-- [ ] T002 [US2] (behavior) Frontend:
+- [X] T002 [US2] (behavior) Frontend:
   - `reason` in `CancelPolicyRequest` in src/frontend/src/app/core/api/api-models.ts.
   - src/frontend/src/app/policies/cancel-policy.ts gains a required "Reason" textarea
     (`name="reason"`), sent with the request. The server's `reason` error shows on the field.
@@ -42,17 +42,17 @@ each commit, run `code-quality-loop` pre-commit (find → fix → re-check) and
 
 ## US1 and US3: every movement says who, when and why, and never changes
 
-- [ ] T003 [US1] (test) API test tests/backend/Northgate.Api.Tests/Policies/TraceabilityTests.cs:
+- [X] T003 [US1] (test) API test tests/backend/Northgate.Api.Tests/Policies/TraceabilityTests.cs:
   - P-000001 is issued by Ana Garcia, endorsed by Ben Ruiz to 300,000.00, and cancelled by Ana
     Garcia with "Business closed".
   - The history has three movements, each with a non-empty `recordedBy`, `recordedAt` and
     `reason`, with the expected values and in the recorded order (009:US1-AS1, US1-AS2, FR-001,
     FR-004, SC-001).
   - Movements recorded at 23:59 and at 00:01 Madrid keep their exact instants (009:EC-001).
-- [ ] T004 [US3] (test) In the same TraceabilityTests.cs, for each movement type, UPDATE and
+- [X] T004 [US3] (test) In the same TraceabilityTests.cs, for each movement type, UPDATE and
   DELETE on `PremiumMovements` are refused and the row reads back unchanged (009:US3-AS1, FR-003,
   SC-002).
-- [ ] T005 [US3] (test) Architecture test in
+- [X] T005 [US3] (test) Architecture test in
   tests/backend/Northgate.ArchitectureTests/PremiumMovementImmutabilityTests.cs:
   - `PremiumMovement` has only get-only public properties.
   - No public member of `IPolicyStore` or `PolicyStore` is named Update*, Remove* or Delete*.
@@ -60,7 +60,7 @@ each commit, run `code-quality-loop` pre-commit (find → fix → re-check) and
 
 ## Finish
 
-- [ ] T006 (docs) README:
+- [X] T006 (docs) README:
   - An NFR1 section: what is recorded, the append-only triggers, the cancellation reason, and the
     tests that prove it (FR-005, SC-003).
   - Remove "NFR1 is not started".
