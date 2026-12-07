@@ -36,15 +36,15 @@ public sealed class PolicyStore(PolicyDbContext db) : IPolicyStore
         db.Policies
             .AsNoTracking()
             .AsSplitQuery()
-            .Include(policy => policy.Versions)
-            .Include(policy => policy.Movements)
+            .Include(policy => policy.Versions.OrderBy(version => version.Number))
+            .Include(policy => policy.Movements.OrderBy(movement => movement.Id))
             .SingleOrDefaultAsync(policy => policy.Id == id, cancellationToken);
 
     public Task<Domain.Policy?> FindForChangeAsync(int id, CancellationToken cancellationToken) =>
         db.Policies
             .AsSplitQuery()
-            .Include(policy => policy.Versions)
-            .Include(policy => policy.Movements)
+            .Include(policy => policy.Versions.OrderBy(version => version.Number))
+            .Include(policy => policy.Movements.OrderBy(movement => movement.Id))
             .SingleOrDefaultAsync(policy => policy.Id == id, cancellationToken);
 
     public async Task SaveChangesAsync(Domain.Policy policy, CancellationToken cancellationToken)
@@ -72,8 +72,8 @@ public sealed class PolicyStore(PolicyDbContext db) : IPolicyStore
         db.Policies
             .AsNoTracking()
             .AsSplitQuery()
-            .Include(policy => policy.Versions)
-            .Include(policy => policy.Movements)
+            .Include(policy => policy.Versions.OrderBy(version => version.Number))
+            .Include(policy => policy.Movements.OrderBy(movement => movement.Id))
             .SingleOrDefaultAsync(policy => policy.QuoteReference == quoteReference, cancellationToken);
 
     public async Task<string?> FindPolicyNumberAsync(string quoteReference, CancellationToken cancellationToken)
