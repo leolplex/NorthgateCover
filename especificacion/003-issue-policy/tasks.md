@@ -448,15 +448,15 @@ reference, and check status, `blockedBy` and the issue action (quickstart steps 
   feature adds no ID of its own here.
 - [X] T023 (docs) Record in `especificacion/003-issue-policy/quickstart.md` any command that
   differed when run. Mark T001–T023 `[X]` in this file.
-- [ ] T024 Run `quickstart.md` end to end, including the `sqlite3` append-only probe and the
+- [X] T024 Run `quickstart.md` end to end, including the `sqlite3` append-only probe and the
   manual UI steps 1–7. Report each step's result. No commit unless T023 needs a fix.
-- [ ] T025 Run the reviewers on the branch and fix or justify each finding in its own
+- [X] T025 Run the reviewers on the branch and fix or justify each finding in its own
   increment:
   - `increment-reviewer` (shape);
   - `verification-reviewer` (every 003 ID has a test);
   - `code-quality-loop` pre-push;
   - `preflight` pre-push.
-- [ ] T026 (docs) Set `especificacion/003-issue-policy/spec.md` `**Status**: Implemented`,
+- [X] T026 (docs) Set `especificacion/003-issue-policy/spec.md` `**Status**: Implemented`,
   which turns on acceptance-coverage enforcement for 003. Mark T024–T026 `[X]`. Pre-push must
   stay 12/12.
 
