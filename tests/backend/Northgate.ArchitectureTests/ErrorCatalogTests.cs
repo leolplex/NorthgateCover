@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Northgate.Api.Errors;
+using Northgate.Policy.Contracts;
 using Northgate.Quoting.Contracts;
 
 namespace Northgate.ArchitectureTests;
@@ -33,6 +34,22 @@ public sealed partial class ErrorCatalogTests
         Assert.All(
             backend.Where(code => !catalogue.ContainsKey(code.Key)),
             code => Assert.Contains(code.Value, later[code.Key]));
+    }
+
+    /// <summary>
+    /// The other way for 008, so the loosened check above cannot hide a catalogued code with no
+    /// constant: every server code in 008's catalogue is a Quoting or Policy constant (008 T007).
+    /// </summary>
+    [Fact]
+    [Trait("Spec", "002:EC-004")]
+    [Trait("Spec", "008:FR-005")]
+    public void Every_server_code_in_the_008_catalogue_is_a_module_constant()
+    {
+        var catalogue = ServerCodesInCatalogue(RepoFiles.Path("especificacion/008-quote-review/contracts/error-codes.md"));
+        var constants = Constants(typeof(QuoteErrorCode)).Values.Concat(Constants(typeof(PolicyErrorCode)).Values).ToHashSet();
+
+        Assert.NotEmpty(catalogue);
+        Assert.All(catalogue.Keys, code => Assert.Contains(code, constants));
     }
 
     /// <summary>Rows "| `CODE` | field | http | when | message | spec |"; an em-dash HTTP cell is client-only.</summary>
