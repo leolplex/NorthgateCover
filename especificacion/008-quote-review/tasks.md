@@ -1,7 +1,9 @@
 # Tasks: Review of quotes (R07)
 
-Tests first from the `008:` IDs; each task is one green commit (a migration is its own
-`generated` commit inside its task).
+Tests first from the `008:` IDs (design-for-verification); each task is one green commit (a
+migration is its own `generated` commit inside its task), within the size thresholds or with an
+accurate `Size:` line (small-incremental-changes). Before each commit: `code-quality-loop`
+pre-commit (find → fix → re-check) and `scripts/preflight.ps1 -Stage pre-commit` (shift-left).
 
 ## US1 — a quote needs review, and says why
 
@@ -16,7 +18,17 @@ Tests first from the `008:` IDs; each task is one green commit (a migration is i
 
 ## Finish
 
-- [ ] T006 (docs) README R07 (the rule, why, how to change it); as-built diagrams; Status Implemented; tasks [X]; pre-push passes
+- [ ] T006 (docs) README R07 (the rule, why, how to change it). As-built diagrams with the c4-architecture skill:
+  - docs/architecture/c4-components-api.md gains `ReviewQuoteEndpoint`, `QuoteReview` and the `ReviewOptions` setting in the Quoting subgraph, and the review check in `IssueRules`;
+  - docs/architecture/c4-containers.md gains the `QuoteReviews` table, the review route and the Find quote review actions;
+  - docs/architecture/c4-dynamic-issue-policy.md shows the review check before the policy is saved;
+  - the architecture guidance tests (tests/backend/Northgate.ArchitectureTests) still pass.
+  Status Implemented; tasks [X].
+- [ ] T007 Run the reviewers on the branch and fix or justify each finding in its own increment:
+  - `increment-reviewer` (kinds and sizes of every 008 commit);
+  - `verification-reviewer` (every 008 ID has a test; contract and error catalogue match);
+  - `quality-reviewer` via `code-quality-loop` pre-push (conventions, module boundaries AR-1..AR-5, append-only, security);
+  - `preflight` pre-push (12 checks) last; record fixed and justified findings under this task.
 
-Order: T001 → T003 → T004 (backend), T002 after T001, T005 after T003–T004, then T006.
+Order: T001 → T003 → T004 (backend), T002 after T001, T005 after T003–T004, then T006 and T007.
 MVP: T001–T004 (rule, review and issue block over the API).
