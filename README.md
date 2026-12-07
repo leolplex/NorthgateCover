@@ -98,6 +98,10 @@ How to run the backend and the frontend **together**, step by step, from a clean
 
 ## Tests
 
+Run these from `prueba/` (`cd prueba`). That is where `global.json` opts `dotnet test` into
+Microsoft.Testing.Platform; from the git root, `dotnet test --solution` fails with
+`MSB1001: Unknown switch`.
+
 | Command | What it runs |
 |---------|--------------|
 | `dotnet test --solution Northgate.slnx` | All backend tests: rating rules, both modules, the API end to end, and architecture rules |
@@ -112,6 +116,8 @@ the vulnerable-package and `npm audit` checks.
 ## Observations
 
 Known limits of your solution, what you would do with more time, and anything else the reader should know.
+
+Wokking in UX, apply Cross Cutting Concerns, follow the target architecture explained in docs/architecture.
 
 Cross Cutting Concerns:
 * Authentication and Authorization
