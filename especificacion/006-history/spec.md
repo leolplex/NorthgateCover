@@ -1,6 +1,6 @@
 # Feature Specification: Policy history (R05)
 
-**Feature Branch**: `feat/006-history` | **Created**: 2026-12-07 | **Status**: Draft
+**Feature Branch**: `feat/006-history` | **Created**: 2026-12-07 | **Status**: Implemented
 
 **Input**: "R05 — History from ENUNCIADO.md, keep it simple". Tests qualify IDs as `006:FR-001`.
 
