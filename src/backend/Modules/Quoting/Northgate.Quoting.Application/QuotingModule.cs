@@ -7,7 +7,11 @@ using Northgate.Quoting.Domain;
 namespace Northgate.Quoting.Application;
 
 /// <summary>The Quoting module's use cases behind <see cref="IQuotingModule"/>.</summary>
-internal sealed class QuotingModule(BusinessCalendar calendar, QuoteRequestValidator validator, IQuoteStore store) : IQuotingModule
+internal sealed class QuotingModule(
+    BusinessCalendar calendar,
+    QuoteRequestValidator validator,
+    IQuoteStore store,
+    ReviewOptions review) : IQuotingModule
 {
     public QuoteOptions GetQuoteOptions()
     {
@@ -25,7 +29,8 @@ internal sealed class QuotingModule(BusinessCalendar calendar, QuoteRequestValid
             new RatingParameters(
                 PremiumCalculator.LargeValueThreshold,
                 PremiumCalculator.LargeValueLoadingPercent,
-                PremiumCalculator.MinimumPremium));
+                PremiumCalculator.MinimumPremium),
+            Money.WithCents(review.InsuredValueThreshold));
     }
 
     public async Task<CreateQuoteResult> CreateQuoteAsync(CreateQuote request, CancellationToken cancellationToken)
@@ -42,7 +47,7 @@ internal sealed class QuotingModule(BusinessCalendar calendar, QuoteRequestValid
             return CreateQuoteResult.Rejected(validation.Errors);
         }
 
-        var quote = Quote.Create(valid.BusinessName, valid.BusinessType, valid.InsuredValue, valid.StartDate, calendar, now);
+        var quote = Quote.Create(valid.BusinessName, valid.BusinessType, valid.InsuredValue, valid.StartDate, calendar, now, review.InsuredValueThreshold);
         await store.AddAsync(quote, cancellationToken).ConfigureAwait(false);
         return CreateQuoteResult.Created(ToCreated(quote));
     }
@@ -72,7 +77,10 @@ internal sealed class QuotingModule(BusinessCalendar calendar, QuoteRequestValid
             Money.WithCents(quote.MinimumAdjustment),
             Money.WithCents(quote.AnnualPremium)),
         quote.CreatedOn,
-        quote.ValidUntil);
+        quote.ValidUntil,
+        quote.ReviewRequirement is { } requirement
+            ? QuoteReviewStatus.NotNeeded with { Needed = true, Threshold = Money.WithCents(requirement.Threshold) }
+            : QuoteReviewStatus.NotNeeded);
 
     public QuoteError? CheckInsuredValue(decimal? insuredValue) => QuoteRequestValidator.CheckInsuredValue(insuredValue);
 }

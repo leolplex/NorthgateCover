@@ -27,11 +27,22 @@ namespace Northgate.Quoting.Infrastructure.Persistence.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
+
+            // A review requirement is saved with its quote and never changes (008:FR-001, FR-003).
+            migrationBuilder.Sql(
+                "CREATE TRIGGER QuoteReviewRequirements_NoUpdate BEFORE UPDATE ON QuoteReviewRequirements " +
+                "BEGIN SELECT RAISE(ABORT, 'Quote review requirements are immutable'); END;");
+            migrationBuilder.Sql(
+                "CREATE TRIGGER QuoteReviewRequirements_NoDelete BEFORE DELETE ON QuoteReviewRequirements " +
+                "BEGIN SELECT RAISE(ABORT, 'Quote review requirements are immutable'); END;");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("DROP TRIGGER IF EXISTS QuoteReviewRequirements_NoDelete;");
+            migrationBuilder.Sql("DROP TRIGGER IF EXISTS QuoteReviewRequirements_NoUpdate;");
+
             migrationBuilder.DropTable(
                 name: "QuoteReviewRequirements");
         }

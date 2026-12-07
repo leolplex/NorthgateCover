@@ -102,6 +102,34 @@ public class QuoteTests
     }
 
     [Theory]
+    [Trait("Spec", "008:FR-001")]
+    [Trait("Spec", "008:US1-AS1")]
+    [Trait("Spec", "008:US1-AS2")]
+    [InlineData("1200000.00", true)]
+    [InlineData("1000000.00", true)]
+    [InlineData("999999.99", false)]
+    public void Review008_FR001_a_quote_at_or_above_the_threshold_needs_review(string value, bool needed)
+    {
+        var insuredValue = decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+
+        var quote = Quote.Create("Corner Books", BusinessType.Office, insuredValue, new DateOnly(2026, 12, 5), _calendar);
+
+        Assert.Equal(needed ? 1_000_000.00m : null, quote.ReviewRequirement?.Threshold);
+    }
+
+    [Fact]
+    [Trait("Spec", "008:FR-006")]
+    [Trait("Spec", "008:SC-002")]
+    public void Review008_FR006_the_threshold_is_the_one_given_at_creation()
+    {
+        var instant = new DateTimeOffset(2026, 12, 5, 10, 0, 0, TimeSpan.FromHours(1));
+
+        var quote = Quote.Create("Corner Books", BusinessType.Office, 500_000.00m, new DateOnly(2026, 12, 5), _calendar, instant, 500_000.00m);
+
+        Assert.Equal(500_000.00m, quote.ReviewRequirement?.Threshold);
+    }
+
+    [Theory]
     [Trait("Spec", "FR-008")]
     [InlineData(1, "Q-000001")]
     [InlineData(42, "Q-000042")]

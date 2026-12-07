@@ -23,7 +23,8 @@ public sealed record QuoteOptionsDto(
     decimal InsuredValueMax,
     int BusinessNameMaxLength,
     IReadOnlyList<BusinessTypeOptionDto> BusinessTypes,
-    RatingParametersDto Rating);
+    RatingParametersDto Rating,
+    decimal ReviewThreshold);
 
 /// <summary>
 /// Request body for POST /api/quotes. Every field is nullable so a missing value becomes a
@@ -34,7 +35,16 @@ public sealed record CreateQuoteRequestDto(string? BusinessName, string? Busines
 /// <summary>How the premium was built (contracts/openapi.yaml PremiumBreakdown).</summary>
 public sealed record PremiumBreakdownDto(decimal BasePremium, decimal LargeValueLoading, decimal MinimumAdjustment, decimal AnnualPremium);
 
-/// <summary>A saved, priced quote (contracts/openapi.yaml Quote).</summary>
+/// <summary>Whether a quote needs review, and its review (008 contracts/openapi.yaml QuoteReview).</summary>
+public sealed record QuoteReviewDto(
+    bool Needed,
+    decimal? Threshold,
+    ReviewDecision? Decision,
+    string? ReviewerName,
+    DateOnly? ReviewedOn,
+    string? Reason);
+
+/// <summary>A saved, priced quote (contracts/openapi.yaml Quote, with 008's review).</summary>
 public sealed record QuoteDto(
     string Reference,
     string BusinessName,
@@ -44,7 +54,8 @@ public sealed record QuoteDto(
     DateOnly TermEndDate,
     PremiumBreakdownDto Breakdown,
     DateOnly CreatedOn,
-    DateOnly ValidUntil)
+    DateOnly ValidUntil,
+    QuoteReviewDto Review)
 {
     // The module's amounts already carry 2 decimals (Money in openapi.yaml).
     public static QuoteDto From(CreatedQuote quote)
@@ -63,7 +74,14 @@ public sealed record QuoteDto(
                 quote.Breakdown.MinimumAdjustment,
                 quote.Breakdown.AnnualPremium),
             quote.CreatedOn,
-            quote.ValidUntil);
+            quote.ValidUntil,
+            new QuoteReviewDto(
+                quote.Review.Needed,
+                quote.Review.Threshold,
+                quote.Review.Decision,
+                quote.Review.ReviewerName,
+                quote.Review.ReviewedOn,
+                quote.Review.Reason));
     }
 }
 

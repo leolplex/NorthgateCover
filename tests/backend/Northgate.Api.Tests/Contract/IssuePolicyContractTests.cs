@@ -40,7 +40,7 @@ public partial class OpenApiContractTests
         var contractLookup = ResponseSchema(contract, "getQuoteToIssue", "200");
         var generatedLookup = ResponseSchema(generated, "getQuoteToIssue", "200");
         AssertSameShape("QuoteToIssue", contractLookup, generatedLookup);
-        AssertSameShape("Quote", contractLookup.Properties!["quote"], generatedLookup.Properties!["quote"]);
+        AssertSameShape("Quote", contractLookup.Properties!["quote"], generatedLookup.Properties!["quote"], await Added008("Quote"));
         foreach (var status in new[] { "404", "500" })
         {
             AssertSameShape($"Problem ({status})", ResponseSchema(contract, "getQuoteToIssue", status), ResponseSchema(generated, "getQuoteToIssue", status));
