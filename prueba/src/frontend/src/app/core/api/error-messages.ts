@@ -24,7 +24,9 @@ export type ClientErrorCode =
   | 'CANCELLATION_FAILED'
   | 'POLICY_LOAD_FAILED'
   | 'POLICY_SEARCH_FAILED'
-  | 'QUOTE_REVIEW_FAILED';
+  | 'QUOTE_REVIEW_FAILED'
+  | 'CASE_SEARCH_FAILED'
+  | 'CASE_LOAD_FAILED';
 
 export const CLIENT_ERROR_MESSAGES: Readonly<Record<ClientErrorCode, string>> = {
   BUSINESS_NAME_REQUIRED: 'Enter the business name.',
@@ -49,6 +51,8 @@ export const CLIENT_ERROR_MESSAGES: Readonly<Record<ClientErrorCode, string>> = 
   POLICY_LOAD_FAILED: 'The policy could not be loaded. Check your connection and try again.',
   POLICY_SEARCH_FAILED: 'The search could not be run. Check your connection and try again.',
   QUOTE_REVIEW_FAILED: 'The review could not be saved. Check your connection and try again.',
+  CASE_SEARCH_FAILED: 'The search could not be run. Check your connection and try again.',
+  CASE_LOAD_FAILED: 'The case could not be loaded. Check your connection and try again.',
 };
 
 /** The message for a client-side check, with {placeholders} filled from params. */

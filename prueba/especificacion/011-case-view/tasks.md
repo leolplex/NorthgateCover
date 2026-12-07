@@ -11,7 +11,7 @@ paths are under `src/frontend/src/app/`; backend under `src/backend/`; tests und
 ## Phase 1: Setup
 
 - [X] T001 (docs) Commit the 011 spec, plan, research, data model, contracts and quickstart in especificacion/011-case-view/
-- [ ] T002 (behavior) Client codes `CASE_SEARCH_FAILED` and `CASE_LOAD_FAILED` with their catalogue messages in core/api/error-messages.ts; scripts/check-error-catalog.ps1 passes against contracts/error-codes.md
+- [X] T002 (behavior) Client codes `CASE_SEARCH_FAILED` and `CASE_LOAD_FAILED` with their catalogue messages in core/api/error-messages.ts; scripts/check-error-catalog.ps1 passes against contracts/error-codes.md
 
 ## Phase 2: Foundational (blocks all stories)
 

@@ -24,6 +24,8 @@ describe('client-check error messages', () => {
       'POLICY_LOAD_FAILED',
       'POLICY_SEARCH_FAILED',
       'QUOTE_REVIEW_FAILED',
+      'CASE_SEARCH_FAILED',
+      'CASE_LOAD_FAILED',
     ];
 
     expect(Object.keys(CLIENT_ERROR_MESSAGES).sort()).toEqual([...clientCodes].sort());
@@ -38,6 +40,15 @@ describe('client-check error messages', () => {
     );
     expect(clientErrorMessage('QUOTE_REQUEST_FAILED')).toBe(
       'The quote could not be created. Check your connection and try again.',
+    );
+  });
+
+  it('011:FR-008 011:FR-001 the case search and case load failures use the 011 catalog wording', () => {
+    expect(clientErrorMessage('CASE_SEARCH_FAILED')).toBe(
+      'The search could not be run. Check your connection and try again.',
+    );
+    expect(clientErrorMessage('CASE_LOAD_FAILED')).toBe(
+      'The case could not be loaded. Check your connection and try again.',
     );
   });
 
