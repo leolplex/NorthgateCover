@@ -9,6 +9,16 @@ public interface IPolicyStore
     /// </summary>
     Task AddAsync(Domain.Policy policy, CancellationToken cancellationToken);
 
+    /// <summary>The policy with versions and movements, tracked so an endorsement can append to it; or null.</summary>
+    Task<Domain.Policy?> FindForChangeAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Saves what was appended to a policy found by <see cref="FindForChangeAsync"/>, all or
+    /// nothing. Throws <see cref="ConcurrentChangeException"/> when another change took the
+    /// same version number first.
+    /// </summary>
+    Task SaveChangesAsync(Domain.Policy policy, CancellationToken cancellationToken);
+
     /// <summary>
     /// The policy issued from the quote, with versions and movements, or null. No use case reads
     /// a whole policy back yet: today only the store tests do, proving the round trip. It is kept
@@ -39,6 +49,24 @@ public sealed class DuplicateQuoteException : Exception
     }
 
     public DuplicateQuoteException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+/// <summary>Another change of the policy was saved first (004 research R-02).</summary>
+public sealed class ConcurrentChangeException : Exception
+{
+    public ConcurrentChangeException()
+    {
+    }
+
+    public ConcurrentChangeException(string message)
+        : base(message)
+    {
+    }
+
+    public ConcurrentChangeException(string message, Exception innerException)
         : base(message, innerException)
     {
     }

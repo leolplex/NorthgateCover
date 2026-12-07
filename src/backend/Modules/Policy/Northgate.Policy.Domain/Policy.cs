@@ -60,6 +60,21 @@ public sealed class Policy
     public static string NumberFor(int id) => string.Create(CultureInfo.InvariantCulture, $"P-{id:D6}");
 
     /// <summary>
+    /// The database identity behind a policy number: trimmed, case ignored, P- and digits
+    /// (004 research R-03). False for anything else.
+    /// </summary>
+    public static bool TryParseNumber(string? number, out int id)
+    {
+        id = 0;
+        var text = number?.Trim();
+        return text is { Length: > 2 }
+            && text.StartsWith("P-", StringComparison.OrdinalIgnoreCase)
+            && text[2..].All(char.IsAsciiDigit)
+            && int.TryParse(text[2..], NumberStyles.None, CultureInfo.InvariantCulture, out id)
+            && id > 0;
+    }
+
+    /// <summary>
     /// Issues a policy from <paramref name="quote"/> at <paramref name="now"/>, the request's one
     /// clock reading. Reports every agent-name error and the first quote error, in that order
     /// (003 EC-012); otherwise returns the policy with version 1 and the issue movement.

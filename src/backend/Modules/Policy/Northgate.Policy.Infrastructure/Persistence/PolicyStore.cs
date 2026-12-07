@@ -32,6 +32,33 @@ public sealed class PolicyStore(PolicyDbContext db) : IPolicyStore
         }
     }
 
+    public Task<Domain.Policy?> FindForChangeAsync(int id, CancellationToken cancellationToken) =>
+        db.Policies
+            .AsSplitQuery()
+            .Include(policy => policy.Versions)
+            .Include(policy => policy.Movements)
+            .SingleOrDefaultAsync(policy => policy.Id == id, cancellationToken);
+
+    public async Task SaveChangesAsync(Domain.Policy policy, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        try
+        {
+            // Only inserts: the new version and movement. One SaveChanges is one transaction.
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException error)
+        {
+            db.ChangeTracker.Clear();
+            if (error.InnerException is SqliteException { SqliteExtendedErrorCode: UniqueConstraintFailed } sqlite
+                && sqlite.Message.Contains("PolicyVersions.", StringComparison.Ordinal))
+            {
+                throw new ConcurrentChangeException($"Policy {policy.Number} was changed by another request.", error);
+            }
+            throw;
+        }
+    }
+
     public Task<Domain.Policy?> FindByQuoteReferenceAsync(string quoteReference, CancellationToken cancellationToken) =>
         db.Policies
             .AsNoTracking()
