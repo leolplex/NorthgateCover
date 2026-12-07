@@ -98,7 +98,7 @@ public sealed partial class GuidanceTests
     private static IEnumerable<string> GuidanceFiles() =>
         new[] { RepoFiles.Path("CLAUDE.md"), RepoFiles.Path("README.md") }
             .Concat(Directory.EnumerateFiles(RepoFiles.Path("scripts"), "*.ps1"))
-            .Concat(Directory.EnumerateFiles(RepoFiles.Path(".github/workflows"), "*.yml"))
+            .Concat(Directory.EnumerateFiles(RepoFiles.Path("../.github/workflows"), "*.yml"))
             .Concat(Directory.EnumerateFiles(RepoFiles.Path("docs/architecture"), "c4-*.md"));
 
     [GeneratedRegex(@"^\s*subgraph\s+(?<id>\w+)\[")]
