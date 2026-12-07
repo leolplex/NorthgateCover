@@ -43,26 +43,41 @@ especificacion/                    specs, plans, tasks, API contracts
 The backend is a modular monolith. Each module has its own tables, and other code can reach it
 only through its `*.Contracts` project. Architecture tests enforce this.
 
-## How to run
+## How to run (backend and frontend together)
 
-Run the API (http://localhost:5080):
+From a clean checkout, with the prerequisites installed:
 
-```powershell
-cd src/backend/Northgate.Api
-dotnet run
-```
+1. Get the code and install the git hooks:
 
-Then the frontend (http://localhost:4200), in a second terminal:
+   ```powershell
+   git clone https://github.com/leolplex/NorthgateCover.git
+   cd NorthgateCover
+   ./scripts/install-hooks.ps1
+   ```
 
-```powershell
-cd src/frontend
-npm ci
-npm start
-```
+2. Start the API in a first terminal. It restores, builds, creates `northgate.db` and serves
+   http://localhost:5080. Leave it running.
 
-Open http://localhost:4200 and enter your name in the header. From there you can create a quote
-and issue it, or use Find quote, Endorse policy, Cancel policy, Policy history and Search
-policies.
+   ```powershell
+   cd src/backend/Northgate.Api
+   dotnet run
+   ```
+
+3. Start the frontend in a second terminal. It serves http://localhost:4200 and forwards
+   `/api` calls to the API on port 5080.
+
+   ```powershell
+   cd src/frontend
+   npm ci
+   npm start
+   ```
+
+4. Open http://localhost:4200 and enter your name in the header. From there you can create a
+   quote and issue it, or use Find quote, Endorse policy, Cancel policy, Policy history and
+   Search policies.
+
+5. To stop, press Ctrl+C in each terminal. To start again with no data, delete
+   `src/backend/Northgate.Api/northgate.db`.
 
 To pin "today" for the manual checks in the quickstarts, set this before `dotnet run` (it works
 in Development only):
@@ -73,15 +88,53 @@ $env:BusinessCalendar__FixedNow = "2026-12-05T10:00:00+01:00"
 
 ## Tests
 
-| Command | What it runs |
-|---------|--------------|
-| `dotnet test --solution Northgate.slnx` | All backend tests: rating rules, both modules, the API end to end, and architecture rules |
-| `cd src/frontend; npm test -- --watch=false` | Frontend tests (`*.spec.ts` next to each component) |
-| `./scripts/preflight.ps1 -Stage pre-push` | Everything: format, lint, build, all tests, spec coverage, error catalogue, secrets |
+Run these from the repository root. Stop the API first: a running API locks the DLLs the tests
+rebuild.
+
+**Backend** (xUnit), all at once:
+
+```powershell
+dotnet test --solution Northgate.slnx
+```
+
+Or one project at a time:
+
+| Project | What it tests |
+|---------|---------------|
+| `tests/backend/Northgate.BuildingBlocks.Tests` | rating rules, business calendar, money |
+| `tests/backend/Modules/Quoting/Northgate.Quoting.Tests` | quote validation and rules |
+| `tests/backend/Modules/Policy/Northgate.Policy.Tests` | policy rules, store, append-only triggers |
+| `tests/backend/Northgate.ArchitectureTests` | module boundaries, README and diagram checks |
+
+```powershell
+dotnet test --project tests/backend/Modules/Policy/Northgate.Policy.Tests
+```
+
+**Integration** (`tests/backend/Northgate.Api.Tests`): these start the real API in memory, on
+SQLite, and call it over HTTP. They cover each endpoint end to end, the error format, the OpenAPI
+contract, recorded golden responses and concurrent requests. Nothing has to be running first.
+
+```powershell
+dotnet test --project tests/backend/Northgate.Api.Tests
+```
+
+**Frontend** (Vitest; the `*.spec.ts` files sit next to each component in `src/frontend/src/app/`):
+
+```powershell
+cd src/frontend
+npm test -- --watch=false
+```
+
+**Everything**, with format, lint, build, spec coverage, error catalogue and secrets checks.
+This is what the git hooks and CI run:
+
+```powershell
+./scripts/preflight.ps1 -Stage pre-push
+```
 
 Each test names the spec IDs it proves, for example `[Trait("Spec","003:FR-004")]`. The preflight
-fails if any spec ID has no test. CI (`.github/workflows/ci.yml`) runs the same preflight, plus
-the vulnerable-package and `npm audit` checks.
+fails if any spec ID has no test. CI (`.github/workflows/ci.yml`) also runs the vulnerable-package
+and `npm audit` checks.
 
 ## Persistence
 
