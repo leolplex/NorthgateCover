@@ -1,4 +1,4 @@
-import { BusinessDate, PremiumMovement } from '../core/api/api-models';
+import { BusinessDate, Policy, PremiumMovement } from '../core/api/api-models';
 import { displayBusinessDate } from '../core/business-date';
 import { CaseData } from './case-api';
 
@@ -138,4 +138,24 @@ function movementText(movement: PremiumMovement, policyNumber: string): string {
     case 'CANCELLATION':
       return `Cancelled from ${from}: ${movement.reason}`;
   }
+}
+
+/** The dates an endorsement or cancellation may take effect on, as yyyy-MM-dd (research R-8). */
+export interface ChangeDates {
+  readonly earliest: BusinessDate;
+  readonly latest: BusinessDate;
+}
+
+/**
+ * From the latest of today, the start date and the current version's effective date, to the
+ * term end. Shown to guide the agent; the server still checks and its message wins.
+ */
+export function changeDates(policy: Policy, today: BusinessDate): ChangeDates {
+  // yyyy-MM-dd text sorts as dates do.
+  const current = policy.versions.reduce<BusinessDate>(
+    (latest, version) => (version.effectiveDate > latest ? version.effectiveDate : latest),
+    policy.startDate,
+  );
+  const earliest = [today, policy.startDate, current].reduce((a, b) => (b > a ? b : a));
+  return { earliest, latest: policy.termEndDate };
 }

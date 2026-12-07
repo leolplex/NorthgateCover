@@ -1,6 +1,6 @@
 import { Policy, PremiumMovement, Quote, QuoteToIssue } from '../core/api/api-models';
 import { CaseData } from './case-api';
-import { caseActivity, caseSteps, nextAction } from './case-state';
+import { caseActivity, caseSteps, changeDates, nextAction } from './case-state';
 
 function quote(overrides: Partial<Quote> = {}): Quote {
   return {
@@ -263,5 +263,44 @@ describe('011:FR-007 caseActivity, what happened to a case, oldest first', () =>
       'Approved',
       'Policy P-000010 issued',
     ]);
+  });
+});
+
+describe('011:FR-005 changeDates, the dates an endorsement or cancellation may take effect', () => {
+  const breakdown = {
+    basePremium: 4080,
+    largeValueLoading: 408,
+    minimumAdjustment: 0,
+    annualPremium: 4488,
+  };
+
+  it('011:FR-005 before the term starts, from the start date to the term end', () => {
+    const issued = policy({
+      versions: [{ number: 1, effectiveDate: '2027-01-20', insuredValue: 1200000, breakdown }],
+    });
+
+    expect(changeDates(issued, '2026-12-07')).toEqual({
+      earliest: '2027-01-20',
+      latest: '2028-01-19',
+    });
+  });
+
+  it('011:FR-005 during the term, from today', () => {
+    const issued = policy({
+      versions: [{ number: 1, effectiveDate: '2027-01-20', insuredValue: 1200000, breakdown }],
+    });
+
+    expect(changeDates(issued, '2027-02-01').earliest).toBe('2027-02-01');
+  });
+
+  it('011:FR-005 never before the current version starts', () => {
+    const endorsed = policy({
+      versions: [
+        { number: 1, effectiveDate: '2027-01-20', insuredValue: 1200000, breakdown },
+        { number: 2, effectiveDate: '2027-03-01', insuredValue: 1500000, breakdown },
+      ],
+    });
+
+    expect(changeDates(endorsed, '2027-02-01').earliest).toBe('2027-03-01');
   });
 });
