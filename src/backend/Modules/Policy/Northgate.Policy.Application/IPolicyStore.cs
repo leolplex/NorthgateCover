@@ -9,6 +9,9 @@ public interface IPolicyStore
     /// </summary>
     Task AddAsync(Domain.Policy policy, CancellationToken cancellationToken);
 
+    /// <summary>The policy with versions and movements, read-only (006); or null.</summary>
+    Task<Domain.Policy?> FindAsync(int id, CancellationToken cancellationToken);
+
     /// <summary>The policy with versions and movements, tracked so an endorsement can append to it; or null.</summary>
     Task<Domain.Policy?> FindForChangeAsync(int id, CancellationToken cancellationToken);
 

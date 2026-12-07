@@ -109,6 +109,14 @@ public static class ProblemResults
         };
     }
 
+    /// <summary>404 for a policy lookup that finds nothing (006, POLICY_NOT_FOUND).</summary>
+    public static IResult PolicyNotFound() => Problem(new ProblemBody(
+        TypeBase + "policy-not-found",
+        "Policy not found.",
+        StatusCodes.Status404NotFound,
+        null,
+        [new ProblemError(PolicyErrorCode.PolicyNotFound, null, PolicyErrorCode.Messages.PolicyNotFound)]));
+
     /// <summary>404 for a lookup that finds no quote; field null (003 error-codes.md QUOTE_NOT_FOUND).</summary>
     public static IResult QuoteNotFound() => Problem(new ProblemBody(
         TypeBase + "quote-not-found",

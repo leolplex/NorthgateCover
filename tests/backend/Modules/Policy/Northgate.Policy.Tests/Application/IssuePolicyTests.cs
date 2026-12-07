@@ -245,6 +245,9 @@ public sealed partial class IssuePolicyTests : IAsyncDisposable
         public Task<PolicyEntity?> FindByQuoteReferenceAsync(string quoteReference, CancellationToken cancellationToken) =>
             inner.FindByQuoteReferenceAsync(quoteReference, cancellationToken);
 
+        public Task<PolicyEntity?> FindAsync(int id, CancellationToken cancellationToken) =>
+            inner.FindAsync(id, cancellationToken);
+
         public Task<PolicyEntity?> FindForChangeAsync(int id, CancellationToken cancellationToken) =>
             inner.FindForChangeAsync(id, cancellationToken);
 

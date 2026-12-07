@@ -32,6 +32,14 @@ public sealed class PolicyStore(PolicyDbContext db) : IPolicyStore
         }
     }
 
+    public Task<Domain.Policy?> FindAsync(int id, CancellationToken cancellationToken) =>
+        db.Policies
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(policy => policy.Versions)
+            .Include(policy => policy.Movements)
+            .SingleOrDefaultAsync(policy => policy.Id == id, cancellationToken);
+
     public Task<Domain.Policy?> FindForChangeAsync(int id, CancellationToken cancellationToken) =>
         db.Policies
             .AsSplitQuery()

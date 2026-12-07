@@ -54,6 +54,7 @@ app.MapPolicyOptions();
 app.MapIssuePolicy();
 app.MapEndorsePolicy();
 app.MapCancelPolicy();
+app.MapGetPolicy();
 
 app.Run();
 

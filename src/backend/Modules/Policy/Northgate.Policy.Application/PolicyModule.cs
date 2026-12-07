@@ -97,6 +97,14 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
             cancellationToken);
     }
 
+    public async Task<IssuedPolicy?> GetPolicyAsync(string? policyNumber, CancellationToken cancellationToken)
+    {
+        var policy = Domain.Policy.TryParseNumber(policyNumber, out var id)
+            ? await store.FindAsync(id, cancellationToken).ConfigureAwait(false)
+            : null;
+        return policy is null ? null : ToIssued(policy);
+    }
+
     public Task<EndorsePolicyResult> CancelPolicyAsync(CancelPolicy request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);

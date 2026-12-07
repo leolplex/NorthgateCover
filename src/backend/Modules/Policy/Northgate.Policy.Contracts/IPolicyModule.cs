@@ -32,4 +32,10 @@ public interface IPolicyModule
     /// days remaining; or every field error, else the first rule error.
     /// </summary>
     Task<EndorsePolicyResult> CancelPolicyAsync(CancelPolicy request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The policy with its versions, movements and premium in force (006), or null when no
+    /// policy has the number. Read-only.
+    /// </summary>
+    Task<IssuedPolicy?> GetPolicyAsync(string? policyNumber, CancellationToken cancellationToken);
 }
