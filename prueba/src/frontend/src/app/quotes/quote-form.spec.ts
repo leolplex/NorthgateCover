@@ -7,7 +7,7 @@ import { MatFormFieldHarness } from '@angular/material/form-field/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { CreateQuoteRequest, QuoteOptions } from '../core/api/api-models';
-import { QuoteForm } from './quote-form';
+import { QUOTE_FIELDS, QuoteForm } from './quote-form';
 
 const options: QuoteOptions = {
   today: '2026-12-05',
@@ -39,6 +39,17 @@ describe('QuoteForm', () => {
     fixture.componentInstance.submitted.subscribe((request) => emitted.push(request));
     loader = TestbedHarnessEnvironment.loader(fixture);
     await fixture.whenStable();
+  });
+
+  it('010:FR-005 QUOTE_FIELDS lists exactly the fields the form shows a message on', () => {
+    const rendered = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('[formControlName]'),
+    ).map((el) => el.getAttribute('formControlName'));
+
+    expect([...QUOTE_FIELDS].sort()).toEqual(
+      Object.keys(fixture.componentInstance.form.controls).sort(),
+    );
+    expect([...QUOTE_FIELDS].sort()).toEqual(rendered.sort());
   });
 
   describe('form bar layout (R-14)', () => {
