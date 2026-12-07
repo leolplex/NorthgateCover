@@ -1,4 +1,4 @@
-# Containers — Northgate Cover (R01–R06)
+# Containers — Northgate Cover (R01–R07)
 
 The three parts that run: the Angular app in the agent's browser, the API, and its SQLite
 database. Inside the API, the host, the Quoting and Policy modules and the building blocks are
@@ -10,13 +10,13 @@ flowchart LR
 
   subgraph northgate["Northgate Cover [Software system]"]
     direction LR
-    webApp["<b>Quote web app</b><br/><i>[Container: Angular 20, TypeScript]</i><br/>Quote form and document, Find quote,<br/>Issue, Endorse, Cancel policy,<br/>Policy history, Search policies; remembers the agent's name;<br/>runs in the agent's browser"]
-    api["<b>Quote API</b><br/><i>[Container: ASP.NET Core minimal API]</i><br/>Modular monolith: a host without logic,<br/>the Quoting module (prices and saves quotes)<br/>and the Policy module (issues, endorses,<br/>cancels and reads policies)"]
-    db[("<b>Quote store</b><br/><i>[Container: SQLite, northgate.db]</i><br/>Append-only tables: Quotes (Quoting);<br/>Policies, PolicyVersions, PremiumMovements<br/>(Policy); money as integer cents")]
+    webApp["<b>Quote web app</b><br/><i>[Container: Angular 20, TypeScript]</i><br/>Quote form and document, Find quote,<br/>Review (approve, decline), Issue,<br/>Endorse, Cancel policy,<br/>Policy history, Search policies; remembers the agent's name;<br/>runs in the agent's browser"]
+    api["<b>Quote API</b><br/><i>[Container: ASP.NET Core minimal API]</i><br/>Modular monolith: a host without logic,<br/>the Quoting module (prices, saves<br/>and reviews quotes)<br/>and the Policy module (issues, endorses,<br/>cancels and reads policies)"]
+    db[("<b>Quote store</b><br/><i>[Container: SQLite, northgate.db]</i><br/>Append-only tables: Quotes,<br/>QuoteReviewRequirements, QuoteReviews (Quoting);<br/>Policies, PolicyVersions, PremiumMovements<br/>(Policy); money as integer cents")]
   end
 
   agent -- "Fills in the quote form<br/><i>[web browser]</i>" --> webApp
-  webApp -- "GET /api/quote-options: today, window, rates<br/>POST /api/quotes: create a quote<br/>GET /api/quotes/{reference}: find a quote<br/>GET /api/policy-options, POST /api/policies: issue<br/>POST .../{policyNumber}/endorsements, /cancellation<br/>GET /api/policies/{policyNumber}: history<br/>GET /api/policies?q=&status=&page=: search<br/><i>[JSON/HTTP]</i>" --> api
+  webApp -- "GET /api/quote-options: today, window, rates<br/>POST /api/quotes: create a quote<br/>GET /api/quotes/{reference}: find a quote<br/>POST /api/quotes/{reference}/review: approve or decline<br/>GET /api/policy-options, POST /api/policies: issue<br/>POST .../{policyNumber}/endorsements, /cancellation<br/>GET /api/policies/{policyNumber}: history<br/>GET /api/policies?q=&status=&page=: search<br/><i>[JSON/HTTP]</i>" --> api
   api -- "Inserts and reads quotes and policies;<br/>migrates at startup<br/><i>[EF Core]</i>" --> db
 
   classDef person fill:#08427b,stroke:#052e56,color:#fff
@@ -42,6 +42,11 @@ flowchart LR
   triggers, and a unique index on the quote reference keeps one quote to one policy, also when
   requests race (003 FR-004, FR-012). Policy records its migrations in
   `__EFMigrationsHistory_Policy`.
+- **Review of quotes (R07).** A quote at or above `Review:InsuredValueThreshold` (default
+  1,000,000.00, a setting read at startup) needs review; the form shows the threshold from
+  `GET /api/quote-options`. Find quote offers Approve and Decline for a valid quote that needs
+  review, with the header's name as the reviewer; a policy is issued only once it is approved.
+  The need and the review live in their own append-only tables, so `Quotes` keeps R01's schema.
 - **The agent's name** is typed once in the header, kept in the browser's `localStorage` and
   sent with each issue; its length limit comes from `GET /api/policy-options` (003 FR-010).
 - **One deployable, modules inside.** Feature 002 restructured the API into a host, the Quoting

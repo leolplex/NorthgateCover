@@ -2,7 +2,8 @@
 
 An Angular single-page application on a .NET Web API that lets Northgate's agents price a quote
 for a small business (requirement R01), issue a policy from it (R02), change its insured
-value (R03), cancel it (R04), read its history back (R05) and search policies (R06). The statement is
+value (R03), cancel it (R04), read its history back (R05), search policies (R06) and review
+large quotes before issue (R07). The statement is
 [ENUNCIADO.md](ENUNCIADO.md); the specifications, written before the code, are in
 [especificacion/](especificacion/): [001-quote](especificacion/001-quote/),
 [002-modular-monolith](especificacion/002-modular-monolith/) and
@@ -164,17 +165,35 @@ R06 (feature 007, kept minimal): search policies by number (exact) or part of th
 filter by status (Active, Cancelled, or Expired once the term end date has passed), 20 a page,
 newest first; each result opens its history.
 
+R07 (feature 008, kept minimal): review of quotes.
+
+- **The rule.** A quote needs review when its insured value is 1,000,000.00 or more. The quote
+  says so and why, and the New quote form shows the threshold before submitting.
+- **Why.** The premium is a flat rate per thousand, so the largest values carry the largest
+  single loss the book can take, while the rate table was set for small businesses. One person
+  checking those few quotes caps that exposure without slowing the common case.
+- **The review.** On Find quote, a reviewer (the name in the header) approves the quote, or
+  declines it with a reason. That happens once, and is recorded with who, when and why. A policy
+  is issued only after an approval; a declined quote cannot be issued.
+- **How to change the rule.** Set `Review:InsuredValueThreshold` in `appsettings.json`, or the
+  environment variable `Review__InsuredValueThreshold`, then restart the API. No code change is
+  needed. The value must be positive with at most 2 decimals, or the API refuses to start. The
+  rule is evaluated when a quote is created and saved with it, so a new threshold applies to new
+  quotes; existing quotes keep their decision.
+
 Cut, and why:
 
 - **Searching quotes**: only policies are searched (R06).
-- **R07 and NFR1** are not started. Each requirement is taken through specification, tests
+- **Review queue**: a reviewer finds a quote by its reference; there is no list of quotes
+  waiting for review, and no reviewer role (R07).
+- **NFR1** is not started. Each requirement is taken through specification, tests
   and quality gates completely rather than spreading the time over every requirement.
 - **Agent identity**: the agent's name is typed once and trusted, not verified.
 - **Authentication**, rate changes and currencies other than euros are out of scope.
 
 Known limits:
 
-- The production frontend bundle is about 730 kB, over Angular's 500 kB warning budget. Not
+- The production frontend bundle is about 775 kB, over Angular's 500 kB warning budget. Not
   addressed yet. The IBM Plex fonts are self-hosted files outside that figure; the browser
   downloads only the weights and character sets a page uses.
 - A raw `INSERT OR REPLACE` on Policy's tables gets past the append-only triggers; the
@@ -185,7 +204,7 @@ Known limits:
 - **Tool**: Claude Code (VS Code extension, model Claude Opus 5.5) with Spec Kit. Spec Kit
   commands drove the specification (`specify`, `clarify`, `plan`, `tasks`, `analyze`) and the
   implementation (`implement`) of each feature: R01 (001), the modular monolith (002), R02
-  (003), R03 (004), R04 (005), R05 (006) and R06 (007).
+  (003), R03 (004), R04 (005), R05 (006), R06 (007) and R07 (008).
 - **Project skills and agents** in `.claude/`: small incremental changes, shift left, design for
   verification, and the code quality loop, with the `increment-reviewer`, `preflight`,
   `verification-reviewer` and `quality-reviewer` agents.

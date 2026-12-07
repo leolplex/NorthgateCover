@@ -1,6 +1,6 @@
 # Feature Specification: Review of quotes (R07)
 
-**Feature Branch**: `feat/008-quote-review` | **Created**: 2026-12-07 | **Status**: Draft
+**Feature Branch**: `feat/008-quote-review` | **Created**: 2026-12-07 | **Status**: Implemented
 
 **Input**: "R07 — Review of quotes, keep it simple". Tests qualify IDs as `008:FR-001`.
 
