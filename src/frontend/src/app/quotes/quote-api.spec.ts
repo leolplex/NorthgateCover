@@ -29,6 +29,7 @@ describe('QuoteApi', () => {
       businessNameMaxLength: 200,
       businessTypes: [{ code: 'OFFICE', name: 'Office', ratePerThousand: 1.2 }],
       rating: { largeValueThreshold: 500000, largeValueLoadingPercent: 10, minimumPremium: 150 },
+      reviewThreshold: 1000000,
     };
 
     const result = firstValueFrom(api.getOptions());
@@ -61,6 +62,14 @@ describe('QuoteApi', () => {
       },
       createdOn: '2026-12-05',
       validUntil: '2027-01-04',
+      review: {
+        needed: false,
+        threshold: null,
+        decision: null,
+        reviewerName: null,
+        reviewedOn: null,
+        reason: null,
+      },
     };
 
     const result = firstValueFrom(api.createQuote(request));

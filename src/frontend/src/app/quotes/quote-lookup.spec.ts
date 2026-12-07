@@ -17,6 +17,7 @@ const options: QuoteOptions = {
   businessNameMaxLength: 200,
   businessTypes: [{ code: 'RETAIL_SHOP', name: 'Retail shop', ratePerThousand: 2.1 }],
   rating: { largeValueThreshold: 500000, largeValueLoadingPercent: 10, minimumPremium: 150 },
+  reviewThreshold: 1000000,
 };
 
 const quote: Quote = {
@@ -29,6 +30,14 @@ const quote: Quote = {
   breakdown: { basePremium: 420, largeValueLoading: 0, minimumAdjustment: 0, annualPremium: 420 },
   createdOn: '2026-12-05',
   validUntil: '2027-01-04',
+  review: {
+    needed: false,
+    threshold: null,
+    decision: null,
+    reviewerName: null,
+    reviewedOn: null,
+    reason: null,
+  },
 };
 
 const valid: QuoteToIssue = { quote, status: 'VALID', policyNumber: null, blockedBy: null };
