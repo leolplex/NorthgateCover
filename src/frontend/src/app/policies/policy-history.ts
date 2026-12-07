@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Policy } from '../core/api/api-models';
 import { toFormErrors } from '../core/api/problem-details';
@@ -88,7 +96,10 @@ import { PolicyApi } from './policy-api';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PolicyHistory {
+export class PolicyHistory implements OnInit {
+  /** `?number=` from a search result (007 FR-004): opened on load. */
+  readonly number = input<string>();
+
   private readonly api = inject(PolicyApi);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -97,8 +108,20 @@ export class PolicyHistory {
   protected readonly errors = signal<string[]>([]);
   protected readonly busy = signal(false);
 
+  ngOnInit(): void {
+    const number = this.number();
+    if (number !== undefined && number.trim().length > 0) {
+      this.policyNumber.set(number);
+      this.load();
+    }
+  }
+
   protected open(event: Event): void {
     event.preventDefault();
+    this.load();
+  }
+
+  private load(): void {
     const policyNumber = this.policyNumber().trim();
     if (policyNumber.length === 0 || this.busy()) {
       return;

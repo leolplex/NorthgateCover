@@ -70,4 +70,18 @@ public sealed class GetPolicyTests : IDisposable
         Assert.Equal("POLICY_NOT_FOUND", error.GetProperty("code").GetString());
         Assert.Equal("No policy has this number.", error.GetProperty("message").GetString());
     }
+
+    [Fact]
+    [Trait("Spec", "007:FR-005")]
+    [Trait("Spec", "007:EC-003")]
+    public async Task After_its_term_end_date_an_uncancelled_policy_is_expired()
+    {
+        await _api.IssueP000001();
+        _api.SetToday(2028, 1, 15);
+
+        var policy = await (await _api.Get("/api/policies/P-000001")).Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+
+        Assert.Equal("EXPIRED", policy.GetProperty("status").GetString());
+        Assert.Equal("0.00", policy.GetProperty("premiumInForce").GetRawText());
+    }
 }

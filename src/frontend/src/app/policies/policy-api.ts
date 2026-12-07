@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
@@ -7,6 +7,8 @@ import {
   IssuePolicyRequest,
   Policy,
   PolicyOptions,
+  PolicySearchPage,
+  PolicySearchQuery,
   QuoteToIssue,
 } from '../core/api/api-models';
 
@@ -25,6 +27,17 @@ export class PolicyApi {
 
   issuePolicy(request: IssuePolicyRequest): Observable<Policy> {
     return this.http.post<Policy>('/api/policies', request);
+  }
+
+  searchPolicies(query: PolicySearchQuery): Observable<PolicySearchPage> {
+    let params = new HttpParams().set('page', query.page);
+    if (query.q.trim().length > 0) {
+      params = params.set('q', query.q.trim());
+    }
+    if (query.status !== '') {
+      params = params.set('status', query.status);
+    }
+    return this.http.get<PolicySearchPage>('/api/policies', { params });
   }
 
   getPolicy(policyNumber: string): Observable<Policy> {

@@ -109,6 +109,18 @@ public static class ProblemResults
         };
     }
 
+    /// <summary>400 for invalid search parameters (007), every one listed.</summary>
+    public static IResult SearchInvalid(IReadOnlyList<PolicyError> errors)
+    {
+        ArgumentNullException.ThrowIfNull(errors);
+        return Problem(new ProblemBody(
+            TypeBase + "validation",
+            "The request has invalid fields.",
+            StatusCodes.Status400BadRequest,
+            InvalidFieldsDetail(errors.Count),
+            errors.Select(e => new ProblemError(e.Code, e.Field, e.Message)).ToArray()));
+    }
+
     /// <summary>404 for a policy lookup that finds nothing (006, POLICY_NOT_FOUND).</summary>
     public static IResult PolicyNotFound() => Problem(new ProblemBody(
         TypeBase + "policy-not-found",

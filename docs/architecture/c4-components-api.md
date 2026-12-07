@@ -1,4 +1,4 @@
-# Components — Quote API (as built, features 003–006)
+# Components — Quote API (as built, features 003–007)
 
 What is inside the Quote API container. It is one deployable built as a modular monolith
 (constitution Principle IX): a **host** with no business logic, the **Quoting** and **Policy**
@@ -23,6 +23,7 @@ flowchart LR
       endorseEndpoint["<b>EndorsePolicyEndpoint</b><br/><i>[Minimal API]</i><br/>POST /api/policies/{policyNumber}/endorsements"]
       cancelEndpoint["<b>CancelPolicyEndpoint</b><br/><i>[Minimal API]</i><br/>POST /api/policies/{policyNumber}/cancellation"]
       getPolicyEndpoint["<b>GetPolicyEndpoint</b><br/><i>[Minimal API]</i><br/>GET /api/policies/{policyNumber}"]
+      searchEndpoint["<b>SearchPoliciesEndpoint</b><br/><i>[Minimal API]</i><br/>GET /api/policies?q=&status=&page="]
       errors["<b>ProblemResults</b><br/><i>[Middleware + helpers]</i><br/>Every error as Problem Details"]
     end
 
@@ -76,6 +77,8 @@ flowchart LR
   endorseEndpoint -- "EndorsePolicyAsync" --> policyContracts
   cancelEndpoint -- "CancelPolicyAsync" --> policyContracts
   getPolicyEndpoint -- "GetPolicyAsync" --> policyContracts
+  webApp -- "Searches policies" --> searchEndpoint
+  searchEndpoint -- "SearchPoliciesAsync" --> policyContracts
 
   contracts -- "implemented by" --> module
   module -- "validates" --> validator
@@ -101,7 +104,7 @@ flowchart LR
   classDef container fill:#438dd5,stroke:#2e6295,color:#fff
   classDef component fill:#85bbf0,stroke:#5d82a8,color:#000
   class webApp,db container
-  class optionsEndpoint,createEndpoint,lookupEndpoint,policyOptionsEndpoint,issueEndpoint,endorseEndpoint,cancelEndpoint,getPolicyEndpoint,errors,contracts,module,validator,quote,store,dbContext,calendar,calculator,rateTable component
+  class optionsEndpoint,createEndpoint,lookupEndpoint,policyOptionsEndpoint,issueEndpoint,endorseEndpoint,cancelEndpoint,getPolicyEndpoint,searchEndpoint,errors,contracts,module,validator,quote,store,dbContext,calendar,calculator,rateTable component
   class policyContracts,policyModule,issueRules,endorseRules,policyAggregate,policyStore,policyDbContext component
   style api fill:none,stroke:#666,stroke-dasharray:5 5
   style host fill:none,stroke:#888,stroke-dasharray:3 3
@@ -149,5 +152,10 @@ flowchart LR
   movement.
 - **Reading a policy (006).** `GetPolicyAsync` loads the policy with its versions and movements
   without tracking and changes nothing; an unknown number is `POLICY_NOT_FOUND` (404).
+- **Searching (007).** `SearchPoliciesAsync` checks page, page size and status, reads today
+  once and asks `PolicyStore.SearchAsync` for one page: a policy number matches its id, other text
+  `LIKE '%text%'` on the business name, and the status filter works on stored data (a
+  Cancellation movement; else the term end date against today). Status everywhere is
+  `Policy.StatusOn(today)`: Cancelled, else Expired after the term end, else Active.
 - **Pure parts.** `Quoting.Domain`, `Policy.Domain` and the building blocks reference no ASP.NET Core, EF Core or
   NuGet package (AR-2).
