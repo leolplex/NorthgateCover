@@ -20,8 +20,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$FrontendRoot = Join-Path $RepoRoot 'src/frontend'
-$Solution = Join-Path $RepoRoot 'Northgate.slnx'
+$FrontendRoot = Join-Path $RepoRoot 'prueba/src/frontend'
+$Solution = Join-Path $RepoRoot 'prueba/Northgate.slnx'
 $PreCommitBudgetSeconds = 10
 # npm.cmd avoids the npm.ps1 shim, whose stderr Windows PowerShell reports as errors.
 $Npm = 'npm'
