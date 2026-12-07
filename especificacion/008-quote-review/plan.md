@@ -7,12 +7,16 @@
 
 - **Setting**: `ReviewOptions` bound to `Review:InsuredValueThreshold` (default 1000000.00) in
   `QuotingModuleRegistration`, read at startup (FR-006).
-- **Quote**: gains `ReviewThreshold` (decimal?, INTEGER cents, nullable): the threshold when the
-  quote needed review at creation, else null (FR-001). It is set once, like every quote column.
+- **Quote**: gains `ReviewRequirement` (`Threshold`, INTEGER cents): present when the quote needed
+  review at creation, else null (FR-001). It is mapped to its own table `QuoteReviewRequirements`
+  (key `QuoteId`), saved with the quote, because the `Quotes` table stays R01's byte for byte
+  (002:FR-006, `r01-quotes-schema.sql`). Migration `QuoteReviewRequirements`.
 - **QuoteReview** (new, append-only): `QuoteId` (unique), `Decision` (`APPROVED`/`DECLINED`),
   `ReviewerName`, `Reason` (null for an approval), `ReviewedAt`, `ReviewedOn` (business date).
-  One migration adds the column, the table, its unique index (EC-001: the second insert fails →
-  `QUOTE_ALREADY_REVIEWED`) and `BEFORE UPDATE`/`BEFORE DELETE` triggers.
+  Migration `QuoteReviews`: the table, its unique index (EC-001: the second insert fails →
+  `QUOTE_ALREADY_REVIEWED`).
+- Both tables reject UPDATE and DELETE (triggers). A database written by R01 gets these two
+  migrations and keeps every R01 object and row unchanged (002:FR-005).
 - **IQuotingModule**: `CreatedQuote` gains `Review` (`Needed`, `Threshold`, `Decision`,
   `ReviewerName`, `ReviewedOn`, `Reason`); `QuoteOptions` gains `ReviewThreshold`; new
   `ReviewQuoteAsync(ReviewQuote)` checks fields (decision, reviewer name 1–100, reason 1–500 for a
