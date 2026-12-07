@@ -56,6 +56,26 @@ sqlite3 src/backend/Northgate.Api/northgate.db "DELETE FROM Policies;"
 Expected: both fail with "… are append-only". Policy's migrations are listed in
 `__EFMigrationsHistory_Policy`; Quoting's history table is unchanged.
 
+## As run (T024, 2026-12-06)
+
+Every step gave the expected result. What differed from the commands above:
+
+- **A throwaway database.** Policy's tables are append-only, so issuing in the developer
+  `northgate.db` leaves rows that cannot be removed. The run pointed the API at a scratch file
+  instead: `$env:ConnectionStrings__Northgate = "Data Source=<scratch>/qs.db"`. Moving the clock
+  for steps 6 and 7 meant stopping and restarting the API with a new
+  `BusinessCalendar__FixedNow` on that same file; the quotes for steps 6 and 7 were created on
+  step 1's day, before the restarts.
+- **No `sqlite3` CLI** on the machine. The append-only probe ran through Python's built-in
+  `sqlite3` module (the same engine): `UPDATE PremiumMovements`, `UPDATE PolicyVersions`,
+  `DELETE FROM Policies` and `DELETE FROM PremiumMovements` were all refused with
+  "… are append-only", and one row stayed in each table after steps 2–4.
+- **Steps 1–7 were driven through the API** (`curl`, the same calls the UI makes); their UI
+  side is covered by the component tests (`issue-policy.spec.ts`, `agent-name-field.spec.ts`,
+  `quote-lookup.spec.ts`), not clicked through in a browser.
+- `scripts/preflight.ps1 -Stage pre-push`: 12 of 12 checks passed. The coverage check showed
+  003 at 47 of 50 IDs until 001's reference cases were cited as `001:RC-…` in the spec.
+
 ## 4. Review gates before the PR
 
 - `increment-reviewer` on the branch, `verification-reviewer` for the 003 IDs, and the

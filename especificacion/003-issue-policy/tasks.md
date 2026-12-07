@@ -46,7 +46,7 @@ Before each commit:
 
 **Purpose**: teach the checks about a second feature contract, and create the Policy projects.
 
-- [ ] T001 (build) Make `scripts/check-error-catalog.ps1` read **every**
+- [X] T001 (build) Make `scripts/check-error-catalog.ps1` read **every**
   `especificacion/*/contracts/error-codes.md` and **every** `*ErrorCode.cs` under `src/backend`
   (excluding `bin`/`obj`), instead of one of each (research P-10).
   - A code documented in two catalogues fails.
@@ -60,7 +60,7 @@ Before each commit:
     wording drift is caught from T008 on.
   - Verify by deleting one message from a copy of the 001 catalogue: the check fails. Restore
     it.
-- [ ] T002 [P] (test) Relax the R01 OpenAPI test in
+- [X] T002 [P] (test) Relax the R01 OpenAPI test in
   `tests/backend/Northgate.Api.Tests/Contract/OpenApiContractTests.cs` (research P-11):
   - `FR001_paths_methods_operation_ids_and_status_codes_match_the_contract` asserts that 001's
     operations are **present** in the generated document, unchanged, instead of equal to it.
@@ -69,12 +69,12 @@ Before each commit:
     subset of their union. Trait `003:FR-016`.
   - Today both pass. Verify the second one can fail by adding a dummy `MapGet` locally, then
     remove it.
-- [ ] T003 (generated) Create the Policy projects with `dotnet new classlib`:
+- [X] T003 (generated) Create the Policy projects with `dotnet new classlib`:
   `src/backend/Modules/Policy/Northgate.Policy.{Contracts,Domain,Application,Infrastructure}`.
   Create `tests/backend/Modules/Policy/Northgate.Policy.Tests` with the same template as
   `Northgate.Quoting.Tests`. Add all five with `dotnet sln add Northgate.slnx`. Delete
   `Class1.cs`.
-- [ ] T004 (build) Wire the references from research P-01:
+- [X] T004 (build) Wire the references from research P-01:
   - Contracts → BuildingBlocks, Quoting.Contracts.
   - Domain → BuildingBlocks, Contracts (for `PolicyError` and `PolicyErrorCode`, as
     Quoting.Domain does).
@@ -87,9 +87,9 @@ Before each commit:
   for tests). Copy `xunit.runner.json` and the MTP settings into Policy.Tests from Quoting.Tests.
   Run `dotnet test --project tests/backend/Northgate.ArchitectureTests`: the empty projects
   must be placed by `ArchitectureScope` and pass AR-1..AR-5.
-- [ ] T005 (deps) Add `Microsoft.Extensions.DependencyInjection.Abstractions` to
+- [X] T005 (deps) Add `Microsoft.Extensions.DependencyInjection.Abstractions` to
   `Northgate.Policy.Application.csproj`, at the version Quoting.Application uses.
-- [ ] T006 [P] (deps) Add `Microsoft.EntityFrameworkCore.Sqlite`,
+- [X] T006 [P] (deps) Add `Microsoft.EntityFrameworkCore.Sqlite`,
   `Microsoft.EntityFrameworkCore.Design` (PrivateAssets all) and
   `Microsoft.Extensions.Options.ConfigurationExtensions` to
   `Northgate.Policy.Infrastructure.csproj`, at Quoting.Infrastructure's versions. Add
@@ -107,7 +107,7 @@ issue rules, and the append-only tables. No endpoint yet.
 
 **⚠️ CRITICAL**: no user story work begins until T009 is green.
 
-- [ ] T007 (behavior) Add `FindQuoteAsync` to Quoting (contracts/policy-module.md, research P-02):
+- [X] T007 (behavior) Add `FindQuoteAsync` to Quoting (contracts/policy-module.md, research P-02):
   - Tests first, in `tests/backend/Modules/Quoting/Northgate.Quoting.Tests/Application/FindQuoteTests.cs`,
     on an in-memory SQLite database built with `AddQuotingModule`:
     - a saved quote is found by `Q-000001`, `" q-000001 "` and `q-000001`, with every value as
@@ -124,11 +124,11 @@ issue rules, and the append-only tables. No endpoint yet.
     - `IQuotingModule.FindQuoteAsync` in
       `src/backend/Modules/Quoting/Northgate.Quoting.Contracts/IQuotingModule.cs`;
     - `QuotingModule.FindQuoteAsync`, which reuses `ToCreated`.
-- [ ] T008 (behavior) Add the Policy contracts and the domain issue rules (research P-06, P-07;
+- [X] T008 (behavior) Add the Policy contracts and the domain issue rules (research P-06, P-07;
   data-model.md "Domain"):
-  - Tests first, in
-    `tests/backend/Modules/Policy/Northgate.Policy.Tests/Domain/IssueRulesTests.cs`, driven by
-    `tests/scenarios/r02-issue-cases.json` (new). Each row gives today, the quote's validUntil
+  - Tests first, in `tests/backend/Modules/Policy/Northgate.Policy.Tests/Domain/`
+    (as built: `AgentNameRuleTests.cs`, `QuoteRuleTests.cs` and `PolicyIssueTests.cs`, with the
+    `IssueCases.cs` loader), driven by `tests/scenarios/r02-issue-cases.json` (new). Each row gives today, the quote's validUntil
     and startDate, the agent name, and the expected errors or `issued`.
     - Rows:
       - day of validity accepted, day after → `QUOTE_EXPIRED`;
@@ -152,7 +152,8 @@ issue rules, and the append-only tables. No endpoint yet.
       without `IPolicyModule`, which arrives in T010.
     - `Northgate.Policy.Domain`:
       - `IssuableQuote`;
-      - `AgentName` (trim, 1–100, `MaxLength` as `static readonly`, see 002 AR-4);
+      - `IssueRules` with `CheckAgentName` (trim, 1–100) and `AgentNameMaxLength` as
+        `static readonly` (see 002 AR-4); as built there is no separate `AgentName` type;
       - `Policy` with `Issue(IssuableQuote, string? agentName, DateTimeOffset now, BusinessCalendar calendar)`
         returning the policy or the errors;
       - `PolicyVersion` and `PremiumMovement`, immutable, with private setters for EF;
@@ -161,7 +162,7 @@ issue rules, and the append-only tables. No endpoint yet.
     - Messages fill their placeholders (`{quoteReference}`, `{validUntil}`, `{startDate}`,
       `{agentNameMaxLength}`).
   - Run `scripts/check-error-catalog.ps1`: the 003 server codes now match.
-- [ ] T009 (behavior) Policy persistence (research P-04, P-05; data-model.md "Tables",
+- [X] T009 (behavior) Policy persistence (research P-04, P-05; data-model.md "Tables",
   "Database rules"). **High risk.**
   - Tests first, in `tests/backend/Modules/Policy/Northgate.Policy.Tests/Persistence/`:
     - `PolicyStoreTests`: a policy, version 1 and its movement round-trip with every value and
@@ -205,7 +206,7 @@ number, status, term, premium in force and the issue movement with their name.
 business, term and premium, and one ISSUE movement with who, when and why (quickstart steps
 1–2).
 
-- [ ] T010 [US1] (behavior) Add the issue use case and registration (research P-07, P-12):
+- [X] T010 [US1] (behavior) Add the issue use case and registration (research P-07, P-12):
   - Tests first, in
     `tests/backend/Modules/Policy/Northgate.Policy.Tests/Application/IssuePolicyTests.cs`.
     They use a service collection with `AddQuotingModule` + `AddPolicyModule` on one in-memory
@@ -237,7 +238,7 @@ business, term and premium, and one ISSUE movement with who, when and why (quick
       Policy.Infrastructure, with `TryAddSingleton` for the calendar. Change
       `QuotingModuleRegistration` to `TryAddSingleton` for the calendar too. Its tests must
       stay green.
-- [ ] T011 [US1] (behavior) Add the host endpoints for issuing (contracts/openapi.yaml
+- [X] T011 [US1] (behavior) Add the host endpoints for issuing (contracts/openapi.yaml
   `getPolicyOptions`, `issuePolicy`; research P-09):
   - Tests first, in `tests/backend/Northgate.Api.Tests/Policies/IssuePolicyAcceptanceTests.cs`:
     - POST a quote, then POST `/api/policies` with its reference and `agentName`. The response
@@ -282,7 +283,7 @@ business, term and premium, and one ISSUE movement with who, when and why (quick
   - Re-record only the `/openapi/v1.json` case of `tests/scenarios/r01-golden-responses.json`
     (`NORTHGATE_WRITE_GOLDEN=1`). Check that the diff adds only the two operations and their
     schemas.
-- [ ] T012 [P] [US1] (behavior) Add the agent name in the frontend (research P-08, P-14):
+- [X] T012 [P] [US1] (behavior) Add the agent name in the frontend (research P-08, P-14):
   - Tests first:
     - `src/frontend/src/app/core/agent-name.spec.ts`: the name is saved trimmed, read back
       after reload from `localStorage` key `northgate.agentName`, and can be cleared.
@@ -299,7 +300,7 @@ business, term and premium, and one ISSUE movement with who, when and why (quick
     - `AGENT_NAME_REQUIRED`, `AGENT_NAME_TOO_LONG` and the three client-only codes in
       `core/api/error-messages.ts`.
     - The field in `app.html`.
-- [ ] T013 [US1] (behavior) Add issuing from the quote result in the frontend:
+- [X] T013 [US1] (behavior) Add issuing from the quote result in the frontend:
   - Tests first:
     - `src/frontend/src/app/policies/issue-policy.spec.ts`: with a name set, clicking
       **Issue policy** posts the reference and name, then shows `IssuedPolicy` (policy number,
@@ -332,7 +333,7 @@ phase adds the concurrent race and the UI for each refusal.
 **Independent Test**: try each refusal and check its code, status and message, with no new
 rows. Ten concurrent issues give exactly one policy (quickstart steps 3–5).
 
-- [ ] T014 [US2] (behavior) Handle the concurrent race (research P-04, P-15). **High risk.**
+- [X] T014 [US2] (behavior) Handle the concurrent race (research P-04, P-15). **High risk.**
   - Tests first:
     - In Policy.Tests, `IssuePolicyTests`: when the store reports `DuplicateQuote` (both
       requests passed the "already issued" check), the use case returns `AlreadyIssued` with
@@ -346,7 +347,7 @@ rows. Ten concurrent issues give exactly one policy (quickstart steps 3–5).
     - Traits `003:FR-004`, `003:US2-AS4`, `003:SC-002`.
   - Code: in `PolicyModule`, catch `DuplicateQuote` from `PolicyStore.AddAsync`, read the
     winner, and return `AlreadyIssued`.
-- [ ] T015 [US2] (behavior) Show the refusals in the frontend:
+- [X] T015 [US2] (behavior) Show the refusals in the frontend:
   - Tests first, in `src/frontend/src/app/policies/issue-policy.spec.ts`:
     - a 409 shows the server message with the policy number;
     - a 422 shows "expired" and "start date has passed" messages from the server;
@@ -371,7 +372,7 @@ issue it.
 **Independent Test**: look up a valid, an issued, an expired, a past-start and an unknown
 reference, and check status, `blockedBy` and the issue action (quickstart steps 3, 5, 6, 7).
 
-- [ ] T016 [US3] (behavior) Add `FindQuoteToIssueAsync` to Policy (research P-03; data-model.md
+- [X] T016 [US3] (behavior) Add `FindQuoteToIssueAsync` to Policy (research P-03; data-model.md
   "Quote status"):
   - Tests first, in
     `tests/backend/Modules/Policy/Northgate.Policy.Tests/Application/FindQuoteToIssueTests.cs`.
@@ -386,7 +387,7 @@ reference, and check status, `blockedBy` and the issue action (quickstart steps 
     - Traits `003:FR-015`, `003:US3-AS1`, `003:US3-AS2`, `003:US3-AS3`, `003:US3-AS4`.
   - Code: `IPolicyModule.FindQuoteToIssueAsync` and its implementation, sharing the rule order
     with `IssuePolicyAsync` through one private method.
-- [ ] T017 [US3] (behavior) Add the host endpoint `GET /api/quotes/{reference}`
+- [X] T017 [US3] (behavior) Add the host endpoint `GET /api/quotes/{reference}`
   (contracts/openapi.yaml `getQuoteToIssue`):
   - Tests first, in `tests/backend/Northgate.Api.Tests/Quotes/QuoteLookupTests.cs`:
     - 200 with the contract example for Q-000001;
@@ -400,7 +401,7 @@ reference, and check status, `blockedBy` and the issue action (quickstart steps 
     `QuoteDtos.cs`, mapped in `Program.cs`.
   - Re-record only the `/openapi/v1.json` golden case again, and check that the diff is only
     the new operation.
-- [ ] T018 [US3] (behavior) Add the **Find quote** page in the frontend:
+- [X] T018 [US3] (behavior) Add the **Find quote** page in the frontend:
   - Tests first, in `src/frontend/src/app/quotes/quote-lookup.spec.ts`:
     - the page at `/quotes/find` looks up the trimmed reference;
     - it shows the quote (reusing `QuoteResult`) with its status;
@@ -423,29 +424,29 @@ reference, and check status, `blockedBy` and the issue action (quickstart steps 
 
 ## Phase 6: Polish & cross-cutting
 
-- [ ] T019 (docs) Update `CLAUDE.md`:
+- [X] T019 (docs) Update `CLAUDE.md`:
   - "Modules": today the modules are `Quoting` and `Policy`; Policy reads quotes only through
     `IQuotingModule`;
   - "append-only" covers policies, versions and premium movements (triggers reject UPDATE and
     DELETE);
   - the 003 ID example.
-- [ ] T020 [P] (docs) Update `README.md`:
+- [X] T020 [P] (docs) Update `README.md`:
   - layout (Policy module and tests);
   - persistence (Policy's tables and history table);
   - the test table;
   - the run steps (agent name, Find quote);
   - the AI section entry for R02.
-- [ ] T021 (docs) Update the as-built diagrams with the c4-architecture skill:
+- [X] T021 (docs) Update the as-built diagrams with the c4-architecture skill:
   - `docs/architecture/c4-components-api.md` gains a `policy` subgraph with `IPolicyModule`,
     `PolicyModule`, `PolicyDbContext`, `PolicyStore`;
   - `c4-containers.md` gains the Policy tables;
   - a new `c4-dynamic-issue-policy.md` shows the as-built issue flow (no outbox);
   - mark the planned steps of `target-dynamic-issue-policy.md` that are now built.
-- [ ] T022 (test) Teach `tests/backend/Northgate.ArchitectureTests/Guidance/GuidanceTests.cs` the
+- [X] T022 (test) Teach `tests/backend/Northgate.ArchitectureTests/Guidance/GuidanceTests.cs` the
   `policy` subgraph: each component in it must sit in a `Northgate.Policy.*` assembly. Verify by
   mislabelling one component locally. Trait `002:FR-013` (guidance in step with code); this
   feature adds no ID of its own here.
-- [ ] T023 (docs) Record in `especificacion/003-issue-policy/quickstart.md` any command that
+- [X] T023 (docs) Record in `especificacion/003-issue-policy/quickstart.md` any command that
   differed when run. Mark T001–T023 `[X]` in this file.
 - [ ] T024 Run `quickstart.md` end to end, including the `sqlite3` append-only probe and the
   manual UI steps 1–7. Report each step's result. No commit unless T023 needs a fix.
