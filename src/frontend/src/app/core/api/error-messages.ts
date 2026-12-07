@@ -22,7 +22,8 @@ export type ClientErrorCode =
   | 'POLICY_ISSUE_FAILED'
   | 'ENDORSEMENT_FAILED'
   | 'CANCELLATION_FAILED'
-  | 'POLICY_LOAD_FAILED';
+  | 'POLICY_LOAD_FAILED'
+  | 'POLICY_SEARCH_FAILED';
 
 export const CLIENT_ERROR_MESSAGES: Readonly<Record<ClientErrorCode, string>> = {
   BUSINESS_NAME_REQUIRED: 'Enter the business name.',
@@ -45,6 +46,7 @@ export const CLIENT_ERROR_MESSAGES: Readonly<Record<ClientErrorCode, string>> = 
   ENDORSEMENT_FAILED: 'The policy could not be endorsed. Check your connection and try again.',
   CANCELLATION_FAILED: 'The policy could not be cancelled. Check your connection and try again.',
   POLICY_LOAD_FAILED: 'The policy could not be loaded. Check your connection and try again.',
+  POLICY_SEARCH_FAILED: 'The search could not be run. Check your connection and try again.',
 };
 
 /** The message for a client-side check, with {placeholders} filled from params. */

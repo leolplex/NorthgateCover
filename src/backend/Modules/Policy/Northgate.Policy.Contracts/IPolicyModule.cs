@@ -38,4 +38,10 @@ public interface IPolicyModule
     /// policy has the number. Read-only.
     /// </summary>
     Task<IssuedPolicy?> GetPolicyAsync(string? policyNumber, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Policies matching a number (exact) or a business name (contains), optionally of one status
+    /// as of today, one page at a time, newest first (007). Read-only.
+    /// </summary>
+    Task<PolicySearchResult> SearchPoliciesAsync(PolicySearch request, CancellationToken cancellationToken);
 }

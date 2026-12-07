@@ -77,3 +77,32 @@ public sealed record PolicyDto(
                 movement.Reason))]);
     }
 }
+
+/// <summary>One policy in a search page (007).</summary>
+public sealed record PolicySummaryDto(
+    string PolicyNumber,
+    string BusinessName,
+    PolicyStatus Status,
+    DateOnly StartDate,
+    DateOnly TermEndDate,
+    decimal PremiumInForce);
+
+/// <summary>A search page (007): matches, newest first, and the totals.</summary>
+public sealed record PolicySearchPageDto(
+    IReadOnlyList<PolicySummaryDto> Items,
+    int Page,
+    int PageSize,
+    int TotalItems,
+    int TotalPages)
+{
+    public static PolicySearchPageDto From(PolicySearchPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        return new(
+            page.Items.Select(p => new PolicySummaryDto(p.PolicyNumber, p.BusinessName, p.Status, p.StartDate, p.TermEndDate, p.PremiumInForce)).ToArray(),
+            page.Page,
+            page.PageSize,
+            page.TotalItems,
+            page.TotalPages);
+    }
+}

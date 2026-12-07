@@ -24,6 +24,8 @@ public static class PolicyErrorCode
     public const string EndorsementDateBeforeCurrentVersion = "ENDORSEMENT_DATE_BEFORE_CURRENT_VERSION";
     public const string EndorsementNoChange = "ENDORSEMENT_NO_CHANGE";
     public const string PolicyChangedConcurrently = "POLICY_CHANGED_CONCURRENTLY";
+    public const string SearchPageInvalid = "SEARCH_PAGE_INVALID";
+    public const string SearchStatusInvalid = "SEARCH_STATUS_INVALID";
 
     public static class Messages
     {
@@ -41,5 +43,7 @@ public static class PolicyErrorCode
         public const string EndorsementDateBeforeCurrentVersion = "The effective date cannot be before {currentEffectiveDate}, when the current version starts.";
         public const string EndorsementNoChange = "The insured value is already {insuredValue}.";
         public const string PolicyChangedConcurrently = "The policy was changed by someone else. Reload and try again.";
+        public const string SearchPageInvalid = "The page must be 1 or more and the page size from 1 to 100.";
+        public const string SearchStatusInvalid = "The status must be ACTIVE, CANCELLED or EXPIRED.";
     }
 }

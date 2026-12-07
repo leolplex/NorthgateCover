@@ -58,6 +58,19 @@ public sealed class Policy
     /// <summary>The annual premium of the latest version; 0.00 once cancelled (005 FR-004).</summary>
     public decimal PremiumInForce => Status == PolicyStatus.Cancelled ? 0.00m : LatestVersion.AnnualPremium;
 
+    /// <summary>
+    /// The status as an agent sees it on <paramref name="today"/> (007 FR-005, EC-003): Cancelled,
+    /// else Expired from the day after the term end date, else Active.
+    /// </summary>
+    public PolicyStatus StatusOn(DateOnly today) =>
+        Status == PolicyStatus.Cancelled ? PolicyStatus.Cancelled
+        : today > TermEndDate ? PolicyStatus.Expired
+        : PolicyStatus.Active;
+
+    /// <summary>The latest annual premium while Active on <paramref name="today"/>; 0.00 otherwise.</summary>
+    public decimal PremiumInForceOn(DateOnly today) =>
+        StatusOn(today) == PolicyStatus.Active ? LatestVersion.AnnualPremium : 0.00m;
+
     public static string NumberFor(int id) => string.Create(CultureInfo.InvariantCulture, $"P-{id:D6}");
 
     /// <summary>

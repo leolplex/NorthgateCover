@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Northgate.Policy.Application;
+using Northgate.Policy.Contracts;
 
 namespace Northgate.Policy.Infrastructure.Persistence;
 
@@ -39,6 +40,46 @@ public sealed class PolicyStore(PolicyDbContext db) : IPolicyStore
             .Include(policy => policy.Versions.OrderBy(version => version.Number))
             .Include(policy => policy.Movements.OrderBy(movement => movement.Id))
             .SingleOrDefaultAsync(policy => policy.Id == id, cancellationToken);
+
+    public async Task<(IReadOnlyList<Domain.Policy> Items, int Total)> SearchAsync(
+        int? id, string? businessName, PolicyStatus? status, DateOnly today, int skip, int take, CancellationToken cancellationToken)
+    {
+        var query = db.Policies.AsNoTracking();
+        if (id is { } policyId)
+        {
+            query = query.Where(policy => policy.Id == policyId);
+        }
+        else if (!string.IsNullOrEmpty(businessName))
+        {
+            var pattern = "%" + businessName.Replace(@"\", @"\\", StringComparison.Ordinal)
+                .Replace("%", @"\%", StringComparison.Ordinal)
+                .Replace("_", @"\_", StringComparison.Ordinal) + "%";
+            query = query.Where(policy => EF.Functions.Like(policy.BusinessName, pattern, @"\"));
+        }
+        query = status switch
+        {
+            PolicyStatus.Cancelled => query.Where(policy =>
+                policy.Movements.Any(movement => movement.Type == PremiumMovementType.Cancellation)),
+            PolicyStatus.Expired => query.Where(policy =>
+                !policy.Movements.Any(movement => movement.Type == PremiumMovementType.Cancellation)
+                && policy.TermEndDate < today),
+            PolicyStatus.Active => query.Where(policy =>
+                !policy.Movements.Any(movement => movement.Type == PremiumMovementType.Cancellation)
+                && policy.TermEndDate >= today),
+            _ => query,
+        };
+        var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
+        var items = await query
+            .OrderByDescending(policy => policy.Id)
+            .Skip(skip)
+            .Take(take)
+            .AsSplitQuery()
+            .Include(policy => policy.Versions.OrderBy(version => version.Number))
+            .Include(policy => policy.Movements.OrderBy(movement => movement.Id))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return (items, total);
+    }
 
     public Task<Domain.Policy?> FindForChangeAsync(int id, CancellationToken cancellationToken) =>
         db.Policies

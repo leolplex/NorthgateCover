@@ -140,6 +140,34 @@ describe('006:US1 006:FR-004 PolicyHistory, the Policy history page', () => {
     expect(texts('event-title')).toEqual(['Issued · version 1']);
   });
 
+  it('007:FR-005 an expired policy says so after its term end date', async () => {
+    api.result = of({
+      ...cancelled,
+      status: 'EXPIRED',
+      premiumInForce: 0,
+      versions: cancelled.versions.slice(0, 1),
+      movements: cancelled.movements.slice(0, 1),
+    });
+
+    await open('P-000001');
+
+    expect(texts('policy-status')).toEqual(['Expired after 14 Jan 2028']);
+    expect(texts('premium-in-force')).toEqual(['€0.00']);
+  });
+
+  it('007:FR-004 opens the policy named in ?number= on load', async () => {
+    fixture = TestBed.createComponent(PolicyHistory);
+    fixture.componentRef.setInput('number', 'P-000001');
+    await fixture.whenStable();
+
+    expect(api.opened.at(-1)).toBe('P-000001');
+    expect(texts('event-title')).toEqual([
+      'Issued · version 1',
+      'Endorsed · version 2',
+      'Cancelled',
+    ]);
+  });
+
   it('006:US1-AS2 a 404 shows the server message and no policy', async () => {
     api.result = throwError(
       () =>
