@@ -22,6 +22,10 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $FrontendRoot = Join-Path $RepoRoot 'src/frontend'
 $Solution = Join-Path $RepoRoot 'Northgate.slnx'
+# Git hooks start in the git top level, which sits above this project. Run from the project root
+# so the SDK finds global.json (pinned SDK and the Microsoft.Testing.Platform runner that
+# `dotnet test --solution` needs).
+Set-Location $RepoRoot
 $PreCommitBudgetSeconds = 10
 # npm.cmd avoids the npm.ps1 shim, whose stderr Windows PowerShell reports as errors.
 $Npm = 'npm'
@@ -112,7 +116,7 @@ function Skip-Check {
 }
 
 function Get-StagedFiles {
-    $files = git -C $RepoRoot diff --cached --name-only --diff-filter=ACMR
+    $files = git -C $RepoRoot diff --cached --name-only --relative --diff-filter=ACMR
     if (-not $files) { return @() }
     return @($files)
 }
@@ -335,7 +339,7 @@ function Invoke-Ci {
     $changedTests = @()
     $range = Get-PushedRange
     if ($range -ne 'HEAD') {
-        $changedTests = @(git -C $RepoRoot diff --name-only origin/main...HEAD -- 'tests/*.cs' 'src/frontend/*.spec.ts')
+        $changedTests = @(git -C $RepoRoot diff --name-only --relative origin/main...HEAD -- 'tests/*.cs' 'src/frontend/*.spec.ts')
     }
     if ($changedTests.Count -gt 0) {
         Invoke-Check 'flake detection (3 reruns)' {

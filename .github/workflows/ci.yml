@@ -21,7 +21,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: global.json # same SDK, and so the same analyzers, as local builds
+          global-json-file: prueba/global.json # same SDK, and so the same analyzers, as local builds
 
       - uses: actions/setup-node@v4
         with:
