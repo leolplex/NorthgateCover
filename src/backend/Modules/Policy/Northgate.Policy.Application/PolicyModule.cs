@@ -83,23 +83,47 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
         return IssuePolicyResult.Issued(ToIssued(policy));
     }
 
-    public async Task<EndorsePolicyResult> EndorsePolicyAsync(EndorsePolicy request, CancellationToken cancellationToken)
+    public Task<EndorsePolicyResult> EndorsePolicyAsync(EndorsePolicy request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var now = calendar.Now;
-
-        // Field errors: all of them, at most one per field (data-model.md, step 1).
         var fieldErrors = new List<PolicyError>(3);
         if (quoting.CheckInsuredValue(request.InsuredValue) is { } valueError)
         {
             fieldErrors.Add(new PolicyError(valueError.Code, valueError.Field, valueError.Message));
         }
-        var hasDate = DateOnly.TryParseExact(request.EffectiveDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var effectiveDate);
-        if (!hasDate)
+        return ChangeAsync(
+            request.PolicyNumber, request.EffectiveDate, request.AgentName, fieldErrors,
+            (policy, date, name, now) => policy.Endorse(Money.WithCents(request.InsuredValue!.Value), date, name, now, calendar),
+            cancellationToken);
+    }
+
+    public Task<EndorsePolicyResult> CancelPolicyAsync(CancelPolicy request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return ChangeAsync(
+            request.PolicyNumber, request.EffectiveDate, request.AgentName, [],
+            (policy, date, name, now) => policy.Cancel(date, name, now, calendar),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// A change of a saved policy (004, 005): every field error, then POLICY_NOT_FOUND, then the
+    /// change's first rule error; saved all or nothing, a lost race as POLICY_CHANGED_CONCURRENTLY.
+    /// </summary>
+    private async Task<EndorsePolicyResult> ChangeAsync(
+        string? policyNumber,
+        string? effectiveDateText,
+        string? agentName,
+        List<PolicyError> fieldErrors,
+        Func<Domain.Policy, DateOnly, string, DateTimeOffset, PolicyError?> change,
+        CancellationToken cancellationToken)
+    {
+        var now = calendar.Now;
+        if (!DateOnly.TryParseExact(effectiveDateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var effectiveDate))
         {
             fieldErrors.Add(new PolicyError(PolicyErrorCode.EffectiveDateRequired, "effectiveDate", PolicyErrorCode.Messages.EffectiveDateRequired));
         }
-        var (name, nameError) = IssueRules.CheckAgentName(request.AgentName);
+        var (name, nameError) = IssueRules.CheckAgentName(agentName);
         if (nameError is not null)
         {
             fieldErrors.Add(nameError);
@@ -109,7 +133,7 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
             return EndorsePolicyResult.Rejected(EndorseFailure.Invalid, fieldErrors);
         }
 
-        var policy = Domain.Policy.TryParseNumber(request.PolicyNumber, out var id)
+        var policy = Domain.Policy.TryParseNumber(policyNumber, out var id)
             ? await store.FindForChangeAsync(id, cancellationToken).ConfigureAwait(false)
             : null;
         if (policy is null)
@@ -118,8 +142,7 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
                 [new PolicyError(PolicyErrorCode.PolicyNotFound, null, PolicyErrorCode.Messages.PolicyNotFound)]);
         }
 
-        var ruleError = policy.Endorse(Money.WithCents(request.InsuredValue!.Value), effectiveDate, name, now, calendar);
-        if (ruleError is not null)
+        if (change(policy, effectiveDate, name, now) is { } ruleError)
         {
             return EndorsePolicyResult.Rejected(EndorseFailure.NotEndorsable, [ruleError]);
         }

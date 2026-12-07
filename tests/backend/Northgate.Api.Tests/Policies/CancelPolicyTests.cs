@@ -1,0 +1,91 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Northgate.Api.Tests.Policies;
+
+/// <summary>
+/// 005 over HTTP on P-000001 (Retail shop, 200,000.00, 420.00, term 2027-01-15 to
+/// 2028-01-14), today 2027-07-15: the cancelled policy, and each refusal saving nothing.
+/// </summary>
+public sealed class CancelPolicyTests : IDisposable
+{
+    private readonly PolicyApi _api = new();
+
+    public void Dispose() => _api.Dispose();
+
+    private static object Body(string? effectiveDate = "2027-07-15", string? agentName = "Ben Ruiz") => new { effectiveDate, agentName };
+
+    private async Task AssertRefused(HttpResponseMessage response, HttpStatusCode status, long rowsBefore, params string[] codes)
+    {
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        Assert.Equal(codes, problem.GetProperty("errors").EnumerateArray().Select(error => error.GetProperty("code").GetString()!));
+        Assert.Equal(rowsBefore, _api.PolicyRows());
+    }
+
+    [Fact]
+    [Trait("Spec", "005:US1-AS1")]
+    [Trait("Spec", "005:US1-AS4")]
+    [Trait("Spec", "005:FR-001")]
+    [Trait("Spec", "005:FR-004")]
+    public async Task Cancelling_returns_the_cancelled_policy_with_the_refund()
+    {
+        await _api.IssueP000001();
+
+        var response = await _api.Cancel("P-000001", Body());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var policy = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        Assert.Equal("CANCELLED", policy.GetProperty("status").GetString());
+        Assert.Equal("0.00", policy.GetProperty("premiumInForce").GetRawText());
+        var movement = policy.GetProperty("movements")[1];
+        Assert.Equal("CANCELLATION", movement.GetProperty("type").GetString());
+        Assert.Equal("-211.73", movement.GetProperty("amount").GetRawText());
+        Assert.Equal("Policy cancelled", movement.GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    [Trait("Spec", "005:US2-AS2")]
+    [Trait("Spec", "005:US2-AS3")]
+    [Trait("Spec", "005:FR-005")]
+    [Trait("Spec", "005:SC-002")]
+    public async Task A_cancelled_policy_cannot_be_cancelled_again_or_endorsed()
+    {
+        await _api.IssueP000001();
+        Assert.Equal(HttpStatusCode.OK, (await _api.Cancel("P-000001", Body())).StatusCode);
+        var before = _api.PolicyRows();
+
+        await AssertRefused(await _api.Cancel("P-000001", Body()), HttpStatusCode.UnprocessableEntity, before, "POLICY_NOT_ACTIVE");
+        await AssertRefused(
+            await _api.Endorse("P-000001", new { insuredValue = 300_000.00m, effectiveDate = "2027-07-15", agentName = "Ben Ruiz" }),
+            HttpStatusCode.UnprocessableEntity, before, "POLICY_NOT_ACTIVE");
+    }
+
+    [Fact]
+    [Trait("Spec", "005:US2-AS1")]
+    [Trait("Spec", "005:SC-002")]
+    public async Task An_unknown_policy_gives_404()
+    {
+        await _api.IssueP000001();
+
+        await AssertRefused(await _api.Cancel("P-999999", Body()), HttpStatusCode.NotFound, _api.PolicyRows(), "POLICY_NOT_FOUND");
+    }
+
+    [Fact]
+    [Trait("Spec", "005:US2-AS4")]
+    [Trait("Spec", "005:US2-AS5")]
+    [Trait("Spec", "005:FR-006")]
+    [Trait("Spec", "005:EC-002")]
+    public async Task Field_and_date_errors_are_refused()
+    {
+        await _api.IssueP000001();
+        var before = _api.PolicyRows();
+
+        await AssertRefused(await _api.Cancel("P-000001", Body(effectiveDate: null, agentName: "")),
+            HttpStatusCode.BadRequest, before, "EFFECTIVE_DATE_REQUIRED", "AGENT_NAME_REQUIRED");
+        await AssertRefused(await _api.Cancel("P-000001", Body(effectiveDate: "2028-01-15")),
+            HttpStatusCode.UnprocessableEntity, before, "ENDORSEMENT_DATE_OUT_OF_TERM");
+    }
+}

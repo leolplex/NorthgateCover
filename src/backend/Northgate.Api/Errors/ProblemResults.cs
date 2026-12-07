@@ -71,10 +71,11 @@ public static class ProblemResults
     }
 
     /// <summary>
-    /// A refused endorsement (004 contracts/error-codes.md): field errors 400, unknown policy
-    /// 404, a concurrent change 409, a rule 422. The status comes from the failure kind.
+    /// A refused change, endorsement or cancellation (004, 005 error-codes.md): field errors
+    /// 400, unknown policy 404, a concurrent change 409, a rule 422. The status comes from the
+    /// failure kind.
     /// </summary>
-    public static IResult ForEndorsement(EndorseFailure failure, IReadOnlyList<PolicyError> errors)
+    public static IResult ForPolicyChange(EndorseFailure failure, IReadOnlyList<PolicyError> errors)
     {
         ArgumentNullException.ThrowIfNull(errors);
         var problems = errors.Select(e => new ProblemError(e.Code, e.Field, e.Message)).ToArray();
@@ -99,12 +100,12 @@ public static class ProblemResults
                 null,
                 problems)),
             EndorseFailure.NotEndorsable => Problem(new ProblemBody(
-                TypeBase + "policy-not-endorsable",
-                "The policy cannot be endorsed.",
+                TypeBase + "policy-not-changeable",
+                "The policy cannot be changed.",
                 StatusCodes.Status422UnprocessableEntity,
                 null,
                 problems)),
-            _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, "Unknown endorsement failure."),
+            _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, "Unknown policy change failure."),
         };
     }
 

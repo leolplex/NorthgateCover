@@ -32,6 +32,6 @@ public static class EndorsePolicyEndpoint
             new EndorsePolicy(policyNumber, request.InsuredValue, request.EffectiveDate, request.AgentName), cancellationToken);
         return result.Policy is { } policy
             ? TypedResults.Ok(PolicyDto.From(policy))
-            : ProblemResults.ForEndorsement(result.Failure!.Value, result.Errors);
+            : ProblemResults.ForPolicyChange(result.Failure!.Value, result.Errors);
     }
 }
