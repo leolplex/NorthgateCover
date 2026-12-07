@@ -1,17 +1,17 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CaseSearchBox } from '../cases/case-search-box';
 import { AgentNameField } from './agent-name-field';
 
 /**
  * The header of the case view (011:FR-008, research R-9): the brand, one search for a quote
- * reference, policy number or business name, New quote, and the agent's name. Nothing else, so
- * it fits a phone: under 600px the search takes a row of its own.
+ * reference, policy number or business name, Cases (every case, newest first), New quote, and the
+ * agent's name. Nothing else, so it fits a phone: under 600px the search takes a row of its own.
  */
 @Component({
   selector: 'app-header',
-  imports: [AgentNameField, CaseSearchBox, MatButtonModule, RouterLink],
+  imports: [AgentNameField, CaseSearchBox, MatButtonModule, RouterLink, RouterLinkActive],
   template: `
     <header class="app-header">
       <div class="inner">
@@ -19,6 +19,9 @@ import { AgentNameField } from './agent-name-field';
         <div class="search">
           <app-case-search-box />
         </div>
+        <nav class="menu" aria-label="Main">
+          <a routerLink="/cases" routerLinkActive="active" data-testid="cases-menu">Cases</a>
+        </nav>
         <a mat-flat-button routerLink="/" data-testid="new-quote">New quote</a>
         <app-agent-name-field class="agent" />
       </div>
@@ -36,8 +39,8 @@ import { AgentNameField } from './agent-name-field';
       margin: 0 auto;
       padding: 0.75rem 2rem;
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto auto;
-      grid-template-areas: 'brand search new agent';
+      grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+      grid-template-areas: 'brand search menu new agent';
       align-items: center;
       gap: 0.5rem 1.25rem;
     }
@@ -62,6 +65,28 @@ import { AgentNameField } from './agent-name-field';
       color: var(--mat-sys-on-surface);
     }
 
+    .menu {
+      grid-area: menu;
+    }
+
+    .menu a {
+      display: inline-block;
+      padding: 0.5rem 0.25rem 0.375rem;
+      color: #c5cad3;
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+    }
+
+    .menu a:hover,
+    .menu a:focus-visible,
+    .menu a.active {
+      color: #f3f4f6;
+    }
+
+    .menu a.active {
+      border-bottom-color: #f3f4f6;
+    }
+
     a[mat-flat-button] {
       grid-area: new;
     }
@@ -75,11 +100,11 @@ import { AgentNameField } from './agent-name-field';
     @media (max-width: 600px) {
       .inner {
         padding-inline: 1rem;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) auto auto;
         grid-template-areas:
-          'brand new'
-          'search search'
-          'agent agent';
+          'brand menu new'
+          'search search search'
+          'agent agent agent';
       }
 
       .search {

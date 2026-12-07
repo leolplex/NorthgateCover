@@ -100,6 +100,22 @@ describe('011:US3-AS2 CaseSearch, the cases matching a search', () => {
     expect(root().querySelector('.results li a')?.getAttribute('href')).toBe('/cases/Q-000031');
   });
 
+  it('011:FR-008 with no search text it is the Cases page: every case, newest first', async () => {
+    api.result = of(page([item({ reference: 'Q-000031' }), item({ reference: 'Q-000030' })]));
+
+    await render('');
+
+    expect(api.searched).toEqual([{ q: '', page: 1 }]);
+    expect(root().querySelector('h1')?.textContent?.trim()).toBe('Cases');
+    expect(rows()).toHaveLength(2);
+  });
+
+  it('011:US3-AS2 with search text the heading says it is a search', async () => {
+    await render('harbour');
+
+    expect(root().querySelector('h1')?.textContent?.trim()).toBe('Find a case');
+  });
+
   it('011:US3-AS3 no match says so and keeps the search text', async () => {
     await render('nothing like this');
 

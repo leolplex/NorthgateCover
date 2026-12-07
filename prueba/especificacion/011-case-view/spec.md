@@ -167,7 +167,7 @@ dates and the header.
 - **FR-007** The case shows an activity list, oldest first, from the data already recorded: when
   the quote was priced, who reviewed it, and who issued, endorsed or cancelled the policy and when.
 - **FR-008** The header on every page has a search for quote reference, policy number or business
-  name, a New quote action and the agent's name.
+  name, a Cases link to every case, newest first, a New quote action and the agent's name.
 - **FR-009** The API can search quotes by reference or part of the business name, in pages,
   newest first, telling whether and as which policy each was issued. Its refusals use the 010
   format with catalogued codes.

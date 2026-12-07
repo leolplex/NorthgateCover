@@ -36,13 +36,14 @@ function standing(item: QuoteSearchItem): string {
 
 /**
  * The cases matching a search (011:US3-AS2), at `cases?q=&page=`: one row per case, newest first,
- * in pages, each opening its case. The search box above keeps the text (US3-AS3).
+ * in pages, each opening its case. The search box above keeps the text (US3-AS3). With no text it
+ * is the Cases page of the header menu: every case (011:FR-008).
  */
 @Component({
   selector: 'app-case-search',
   imports: [CaseSearchBox, MatButtonModule, RouterLink],
   template: `
-    <h1>Find a case</h1>
+    <h1>{{ text().trim() === '' ? 'Cases' : 'Find a case' }}</h1>
     <app-case-search-box [query]="text()" />
 
     @if (errors().length > 0) {

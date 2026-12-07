@@ -43,11 +43,19 @@ describe('011:FR-008 AppHeader, the header of the case view', () => {
     expect(root.querySelector('app-agent-name-field')).not.toBeNull();
   });
 
+  it('011:FR-008 has a Cases link to every case', async () => {
+    const root = await render();
+
+    const cases = root.querySelector('nav a[data-testid="cases-menu"]');
+    expect(cases?.textContent?.trim()).toBe('Cases');
+    expect(cases?.getAttribute('href')).toBe('/cases');
+  });
+
   it('011:FR-008 has no links to the pages the case view replaces', async () => {
     const root = await render();
 
-    expect(root.querySelector('nav')).toBeNull();
     expect(Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual([
+      '/cases',
       '/',
     ]);
   });
@@ -98,7 +106,8 @@ describe('011:FR-012 011:US4-AS3 the kept pages fit a phone 390px wide, by struc
     const css = stylesOf(AppHeader).replace(/\s+/g, ' ');
 
     expect(css).toMatch(/@media \(max-width: 600px\)/);
-    expect(css).toMatch(/@media \(max-width: 600px\).*["']search search["']/);
+    // A grid row of nothing but the search, whatever the column count.
+    expect(css).toMatch(/@media \(max-width: 600px\).*["']search(?: search)+["']/);
   });
 });
 
