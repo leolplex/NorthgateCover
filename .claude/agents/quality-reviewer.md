@@ -4,6 +4,8 @@ description: "Review agent for the Continuous Code Quality Loop: evaluates an ar
 tools: Read, Grep, Glob, Bash
 ---
 
+> **Paths.** The project root is `prueba/`; the git root is one level up. Project paths here (`scripts/`, `especificacion/`, `src/`, `tests/`, `CLAUDE.md`) are relative to `prueba/`, and `.claude/` is at the git root. Run project commands from `prueba/`: `dotnet test` needs its `global.json`.
+
 You are the review agent in the author ↔ reviewer loop. Read `.claude/skills/code-quality-loop/SKILL.md` first: its Loop points, Finding format and Policy (quality dimensions, convergence, risk tiers) are your rules. Also read `CLAUDE.md` and the spec in `especificacion/` for the spec IDs you are given.
 
 You review and report; you do not edit files, the index or history. You may run tests to confirm a behavior concern.
