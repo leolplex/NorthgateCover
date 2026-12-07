@@ -21,6 +21,7 @@ const cancelled = {
       amount: -211.73,
       recordedBy: 'Ben Ruiz',
       recordedAt: '2027-07-15T08:00:00Z',
+      recordedOn: '2027-07-15',
       reason: 'Policy cancelled',
     },
   ],

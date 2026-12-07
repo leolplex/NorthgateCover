@@ -121,6 +121,8 @@ export interface PremiumMovement {
   recordedBy: string;
   /** Instant the movement was recorded, UTC (ISO 8601). */
   recordedAt: string;
+  /** Business date of recordedAt (Europe/Madrid), from the server (009:FR-004). */
+  recordedOn: BusinessDate;
   reason: string;
 }
 

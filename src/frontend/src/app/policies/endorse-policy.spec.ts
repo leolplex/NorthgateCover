@@ -26,6 +26,7 @@ const endorsed: Policy = {
       amount: 420,
       recordedBy: 'Ana Garcia',
       recordedAt: '2027-01-04T09:00:00Z',
+      recordedOn: '2027-01-04',
       reason: 'Issued from quote Q-000001',
     },
     {
@@ -34,6 +35,7 @@ const endorsed: Policy = {
       amount: 105.86,
       recordedBy: 'Ben Ruiz',
       recordedAt: '2027-07-15T08:00:00Z',
+      recordedOn: '2027-07-15',
       reason: 'Insured value changed from 200,000.00 to 300,000.00',
     },
   ],
@@ -88,7 +90,7 @@ describe('004:US1 004:FR-007 EndorsePolicy, the Endorse policy page', () => {
     );
   }
 
-  it('004:US1-AS1 sends the trimmed number, the value, the date and the name, and shows the result', async () => {
+  it('004:US1-AS1 009:FR-004 sends the trimmed number, the value, the date and the name, and shows the result', async () => {
     type('policyNumber', ' P-000001 ');
     type('insuredValue', '300000');
     type('effectiveDate', '2027-07-15');
@@ -107,7 +109,7 @@ describe('004:US1 004:FR-007 EndorsePolicy, the Endorse policy page', () => {
     expect(text('premium-in-force')).toEqual(['€630.00']);
     expect(text('movement-type')).toEqual(['Issue', 'Endorsement']);
     expect(text('movement-amount')).toEqual(['€420.00', '€105.86']);
-    expect(text('movement-recorded')[1]).toBe('Recorded by Ben Ruiz');
+    expect(text('movement-recorded')[1]).toBe('Recorded by Ben Ruiz on 15 Jul 2027');
   });
 
   it('004:FR-006 004:US2-AS2 shows the server messages and no policy', async () => {

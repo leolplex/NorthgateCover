@@ -290,7 +290,7 @@ export class PolicyTimeline {
   );
 
   protected readonly events = computed(() => {
-    const { versions, movements, issuedOn } = this.policy();
+    const { versions, movements } = this.policy();
     let version = 0;
     return movements.map((movement): TimelineEvent => {
       if (movement.type !== 'CANCELLATION') {
@@ -300,10 +300,8 @@ export class PolicyTimeline {
         date: displayBusinessDate(movement.effectiveDate),
         title: this.title(movement, version),
         detail: this.detail(movement, versions[version - 2], versions[version - 1]),
-        recorded:
-          movement.type === 'ISSUE'
-            ? `${movement.recordedBy} on ${displayBusinessDate(issuedOn)} · ${movement.reason}`
-            : `${movement.recordedBy} · ${movement.reason}`,
+        // Who, when and why for every movement (009:FR-004); the date is the server's.
+        recorded: `${movement.recordedBy} on ${displayBusinessDate(movement.recordedOn)} · ${movement.reason}`,
         amount:
           movement.amount > 0 ? `+${formatEuro(movement.amount)}` : formatEuro(movement.amount),
         refund: movement.amount < 0,

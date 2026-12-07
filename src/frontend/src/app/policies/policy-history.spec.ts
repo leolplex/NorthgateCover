@@ -33,6 +33,7 @@ const cancelled = {
       amount: 420,
       recordedBy: 'Ana Garcia',
       recordedAt: '2027-01-04T09:00:00Z',
+      recordedOn: '2027-01-04',
       reason: 'Policy issued',
     },
     {
@@ -41,6 +42,7 @@ const cancelled = {
       amount: 105.86,
       recordedBy: 'Ben Ruiz',
       recordedAt: '2027-07-15T08:00:00Z',
+      recordedOn: '2027-07-15',
       reason: 'Insured value changed',
     },
     {
@@ -49,6 +51,7 @@ const cancelled = {
       amount: -182.96,
       recordedBy: 'Ben Ruiz',
       recordedAt: '2027-07-15T08:00:00Z',
+      recordedOn: '2027-07-15',
       reason: 'Policy cancelled',
     },
   ],
@@ -96,7 +99,7 @@ describe('006:US1 006:FR-004 PolicyHistory, the Policy history page', () => {
     await fixture.whenStable();
   }
 
-  it('006:US1-AS1 006:EC-001 opens the trimmed number and shows status, versions and movements', async () => {
+  it('006:US1-AS1 006:EC-001 009:US1-AS1 009:FR-004 opens the trimmed number and shows status, versions and movements', async () => {
     await open(' P-000001 ');
 
     expect(api.opened).toEqual(['P-000001']);
@@ -118,8 +121,8 @@ describe('006:US1 006:FR-004 PolicyHistory, the Policy history page', () => {
     ]);
     expect(texts('event-recorded')).toEqual([
       'Ana Garcia on 04 Jan 2027 · Policy issued',
-      'Ben Ruiz · Insured value changed',
-      'Ben Ruiz · Policy cancelled',
+      'Ben Ruiz on 15 Jul 2027 · Insured value changed',
+      'Ben Ruiz on 15 Jul 2027 · Policy cancelled',
     ]);
     expect(texts('event-amount')).toEqual(['+€420.00', '+€105.86', '-€182.96']);
   });
