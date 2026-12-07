@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Policy } from '../core/api/api-models';
 import { toFormErrors } from '../core/api/problem-details';
-import { IssuedPolicy } from './issued-policy';
+import { PolicyTimeline } from './policy-timeline';
 import { PolicyApi } from './policy-api';
 
 /**
@@ -11,7 +11,7 @@ import { PolicyApi } from './policy-api';
  */
 @Component({
   selector: 'app-policy-history',
-  imports: [IssuedPolicy],
+  imports: [PolicyTimeline],
   template: `
     <h1>Policy history</h1>
     <form class="lookup" (submit)="open($event)" novalidate>
@@ -35,7 +35,7 @@ import { PolicyApi } from './policy-api';
       </div>
     }
     @if (policy(); as found) {
-      <app-issued-policy [policy]="found" action="history" />
+      <app-policy-timeline [policy]="found" />
     }
   `,
   styles: `
