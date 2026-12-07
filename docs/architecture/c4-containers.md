@@ -1,23 +1,23 @@
-# Containers — Northgate Cover (R01)
+# Containers — Northgate Cover (R01, R02)
 
 The three parts that run: the Angular app in the agent's browser, the API, and its SQLite
-database. Inside the API, the host, the Quoting module and the building blocks are libraries of
-one deployable, not containers (see [c4-components-api.md](c4-components-api.md)).
+database. Inside the API, the host, the Quoting and Policy modules and the building blocks are
+libraries of one deployable, not containers (see [c4-components-api.md](c4-components-api.md)).
 
 ```mermaid
 flowchart LR
-  agent["<b>Agent</b><br/><i>[Person]</i><br/>Northgate employee<br/>who prices cover"]
+  agent["<b>Agent</b><br/><i>[Person]</i><br/>Northgate employee<br/>who prices cover and issues policies"]
 
   subgraph northgate["Northgate Cover [Software system]"]
     direction LR
-    webApp["<b>Quote web app</b><br/><i>[Container: Angular 20, TypeScript]</i><br/>Quote form and quote document;<br/>runs in the agent's browser"]
-    api["<b>Quote API</b><br/><i>[Container: ASP.NET Core minimal API]</i><br/>Modular monolith: a host without logic<br/>and the Quoting module, which validates,<br/>prices and saves quotes"]
-    db[("<b>Quote store</b><br/><i>[Container: SQLite, northgate.db]</i><br/>Append-only Quotes table,<br/>money as integer cents")]
+    webApp["<b>Quote web app</b><br/><i>[Container: Angular 20, TypeScript]</i><br/>Quote form and document, Find quote,<br/>Issue policy; remembers the agent's name;<br/>runs in the agent's browser"]
+    api["<b>Quote API</b><br/><i>[Container: ASP.NET Core minimal API]</i><br/>Modular monolith: a host without logic,<br/>the Quoting module (prices and saves quotes)<br/>and the Policy module (issues policies)"]
+    db[("<b>Quote store</b><br/><i>[Container: SQLite, northgate.db]</i><br/>Append-only tables: Quotes (Quoting);<br/>Policies, PolicyVersions, PremiumMovements<br/>(Policy); money as integer cents")]
   end
 
   agent -- "Fills in the quote form<br/><i>[web browser]</i>" --> webApp
-  webApp -- "GET /api/quote-options: today, window, rates<br/>POST /api/quotes: create a quote<br/><i>[JSON/HTTP]</i>" --> api
-  api -- "Inserts quotes;<br/>migrates at startup<br/><i>[EF Core]</i>" --> db
+  webApp -- "GET /api/quote-options: today, window, rates<br/>POST /api/quotes: create a quote<br/>GET /api/quotes/{reference}: find a quote<br/>GET /api/policy-options, POST /api/policies: issue<br/><i>[JSON/HTTP]</i>" --> api
+  api -- "Inserts quotes and policies;<br/>migrates at startup<br/><i>[EF Core]</i>" --> db
 
   classDef person fill:#08427b,stroke:#052e56,color:#fff
   classDef container fill:#438dd5,stroke:#2e6295,color:#fff
@@ -38,6 +38,12 @@ flowchart LR
 - **Money.** `decimal` in code, INTEGER cents in SQLite (research R-05).
 - **Saved quotes never change.** There is no update or delete path, and the `Quotes_NoUpdate`
   trigger rejects any UPDATE (FR-012, EC-014).
+- **Policies are append-only too.** Policy's three tables reject UPDATE and DELETE with
+  triggers, and a unique index on the quote reference keeps one quote to one policy, also when
+  requests race (003 FR-004, FR-012). Policy records its migrations in
+  `__EFMigrationsHistory_Policy`.
+- **The agent's name** is typed once in the header, kept in the browser's `localStorage` and
+  sent with each issue; its length limit comes from `GET /api/policy-options` (003 FR-010).
 - **One deployable, modules inside.** Feature 002 restructured the API into a host, the Quoting
   module and pure building blocks, with no change to the contract or the database. The module
   owns the `Quotes` table and could become its own service later (constitution Principle IX,

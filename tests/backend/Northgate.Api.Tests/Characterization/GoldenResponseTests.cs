@@ -16,8 +16,9 @@ namespace Northgate.Api.Tests.Characterization;
 /// <summary>
 /// Every observable R01 response, pinned verbatim (002 research M-08): status, content type,
 /// Location and the exact body bytes as text. Each case runs on a fresh host, so references
-/// start at Q-000001 and the clock is 2026-12-05T10:00 Europe/Madrid. Recorded once on R01 in
-/// tests/scenarios/r01-golden-responses.json; during the restructure any difference fails.
+/// start at Q-000001 and the clock is 2026-12-05T10:00 Europe/Madrid. Recorded on R01 in
+/// tests/scenarios/r01-golden-responses.json; any difference fails. A later feature may re-record
+/// it only to add its own operations to the OpenAPI case (003 did, for the policy endpoints).
 /// </summary>
 public sealed class GoldenResponseTests
 {
@@ -103,7 +104,7 @@ public sealed class GoldenResponseTests
         {
             var golden = new Golden(
                 "R01 responses recorded before the 002 restructure: status, content type, Location and the body verbatim. "
-                + "Each case on a fresh host (references from Q-000001), today 2026-12-05 Europe/Madrid. Written only on R01 code.",
+                + "Each case on a fresh host (references from Q-000001), today 2026-12-05 Europe/Madrid. Re-recorded only when a later feature adds to the API: the OpenAPI case gains its paths and schemas, and every other case stays as R01 wrote it.",
                 ["002:FR-001", "002:FR-002", "002:FR-003", "002:US1-AS2", "002:US1-AS3", "002:US1-AS4", "002:SC-002"],
                 actual);
             GoldenFiles.WriteAndFail(FileName, JsonSerializer.Serialize(golden, _json) + "\n");

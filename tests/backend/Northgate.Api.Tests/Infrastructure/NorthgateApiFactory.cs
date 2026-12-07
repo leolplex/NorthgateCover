@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
+using Northgate.Policy.Infrastructure.Persistence;
 using Northgate.Quoting.Infrastructure.Persistence;
 
 namespace Northgate.Api.Tests.Infrastructure;
@@ -21,6 +22,9 @@ public class NorthgateApiFactory : WebApplicationFactory<Program>
 
     private readonly SqliteConnection _connection;
     private readonly bool _ownsConnection;
+
+    // Set by OnFile: each DbContext opens its own connection to this database file.
+    private readonly string? _fileConnectionString;
 
     public NorthgateApiFactory()
     {
@@ -41,6 +45,22 @@ public class NorthgateApiFactory : WebApplicationFactory<Program>
     /// </summary>
     public static NorthgateApiFactory OnExistingDatabase(SqliteConnection connection) => new(connection);
 
+    /// <summary>
+    /// Hosts a database file with a connection per request, as production runs, so concurrent
+    /// requests really race (003 SC-002). The caller deletes the file after disposing this
+    /// factory (call <see cref="SqliteConnection.ClearAllPools"/> first).
+    /// </summary>
+    public static NorthgateApiFactory OnFile(string path) =>
+        new(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+
+    private NorthgateApiFactory(string fileConnectionString)
+    {
+        _fileConnectionString = fileConnectionString;
+        _connection = new SqliteConnection(fileConnectionString);
+        _connection.Open();
+        _ownsConnection = true;
+    }
+
     public FakeTimeProvider Clock { get; } = new(DefaultNow);
 
     /// <summary>The open database connection the host uses, for plain-SQL checks.</summary>
@@ -56,8 +76,24 @@ public class NorthgateApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<DbContextOptions<QuotingDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<QuotingDbContext>>();
-            services.AddDbContext<QuotingDbContext>(options => options.UseSqlite(_connection));
+            services.AddDbContext<QuotingDbContext>(options => UseDatabase(options));
+
+            services.RemoveAll<DbContextOptions<PolicyDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<PolicyDbContext>>();
+            services.AddDbContext<PolicyDbContext>(options => UseDatabase(options));
         });
+    }
+
+    private void UseDatabase(DbContextOptionsBuilder options)
+    {
+        if (_fileConnectionString is null)
+        {
+            options.UseSqlite(_connection);
+        }
+        else
+        {
+            options.UseSqlite(_fileConnectionString);
+        }
     }
 
     protected override void Dispose(bool disposing)

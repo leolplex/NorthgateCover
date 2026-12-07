@@ -1,0 +1,45 @@
+namespace Northgate.Policy.Application;
+
+/// <summary>Saves and reads policies. Append-only: there is no update or delete.</summary>
+public interface IPolicyStore
+{
+    /// <summary>
+    /// Saves the policy, its versions and its movements in one transaction (003 FR-013).
+    /// Throws <see cref="DuplicateQuoteException"/> when a policy already exists for the quote.
+    /// </summary>
+    Task AddAsync(Domain.Policy policy, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The policy issued from the quote, with versions and movements, or null. No use case reads
+    /// a whole policy back yet: today only the store tests do, proving the round trip. It is kept
+    /// for R05 (reading a policy back), the first use case that needs it.
+    /// </summary>
+    Task<Domain.Policy?> FindByQuoteReferenceAsync(string quoteReference, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The number of the policy issued from the quote, or null. Reads only the key, for the
+    /// "already issued" check.
+    /// </summary>
+    Task<string?> FindPolicyNumberAsync(string quoteReference, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// The database refused a second policy for one quote: another request issued it first
+/// (003 research P-04).
+/// </summary>
+public sealed class DuplicateQuoteException : Exception
+{
+    public DuplicateQuoteException()
+    {
+    }
+
+    public DuplicateQuoteException(string message)
+        : base(message)
+    {
+    }
+
+    public DuplicateQuoteException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}

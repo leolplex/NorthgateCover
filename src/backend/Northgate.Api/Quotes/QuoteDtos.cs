@@ -1,4 +1,6 @@
+using Northgate.Api.Errors;
 using Northgate.BuildingBlocks.Rating;
+using Northgate.Policy.Contracts;
 using Northgate.Quoting.Contracts;
 
 namespace Northgate.Api.Quotes;
@@ -62,5 +64,22 @@ public sealed record QuoteDto(
                 quote.Breakdown.AnnualPremium),
             quote.CreatedOn,
             quote.ValidUntil);
+    }
+}
+
+/// <summary>
+/// A quote with its issue status (003 contracts/openapi.yaml QuoteToIssue): the policy number
+/// when issued, and the error an issue attempt would get now, or null.
+/// </summary>
+public sealed record QuoteToIssueDto(QuoteDto Quote, QuoteIssueStatus Status, string? PolicyNumber, ProblemError? BlockedBy)
+{
+    public static QuoteToIssueDto From(QuoteToIssue found)
+    {
+        ArgumentNullException.ThrowIfNull(found);
+        return new QuoteToIssueDto(
+            QuoteDto.From(found.Quote),
+            found.Status,
+            found.PolicyNumber,
+            found.BlockedBy is { } blocked ? new ProblemError(blocked.Code, blocked.Field, blocked.Message) : null);
     }
 }

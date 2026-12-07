@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
 
@@ -6,7 +8,7 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
   });
 
@@ -21,5 +23,26 @@ describe('App', () => {
     expect(banner?.textContent).toContain('Northgate Cover');
     expect(banner?.textContent).toContain('Quotes');
     expect(root.querySelector('main router-outlet')).not.toBeNull();
+  });
+
+  it('003:FR-010 shows the agent name field in the banner', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('header app-agent-name-field')).not.toBeNull();
+  });
+
+  it('003:US3 the banner links to New quote and Find quote', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const links = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('header nav a'),
+    ).map((link) => [link.textContent?.trim(), link.getAttribute('href')]);
+
+    expect(links).toEqual([
+      ['New quote', '/'],
+      ['Find quote', '/quotes/find'],
+    ]);
   });
 });

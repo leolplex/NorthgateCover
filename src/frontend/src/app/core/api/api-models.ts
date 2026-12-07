@@ -1,4 +1,5 @@
-// Types for the frontend-backend contract: especificacion/001-quote/contracts/openapi.yaml.
+// Types for the frontend-backend contract: especificacion/001-quote/contracts/openapi.yaml and
+// especificacion/003-issue-policy/contracts/openapi.yaml.
 
 export type BusinessTypeCode = 'OFFICE' | 'RETAIL_SHOP' | 'RESTAURANT' | 'WORKSHOP';
 
@@ -53,6 +54,67 @@ export interface Quote {
   breakdown: PremiumBreakdown;
   createdOn: BusinessDate;
   validUntil: BusinessDate;
+}
+
+/** Limits the issue form needs (003 PolicyOptions). */
+export interface PolicyOptions {
+  agentNameMaxLength: number;
+}
+
+export interface IssuePolicyRequest {
+  quoteReference: string | null;
+  agentName: string | null;
+}
+
+/** R04 adds CANCELLED, R06 EXPIRED. */
+export type PolicyStatus = 'ACTIVE';
+
+/** R03 adds ENDORSEMENT, R04 CANCELLATION. */
+export type PremiumMovementType = 'ISSUE';
+
+export interface PolicyVersion {
+  number: number;
+  effectiveDate: BusinessDate;
+  insuredValue: number;
+  breakdown: PremiumBreakdown;
+}
+
+export interface PremiumMovement {
+  type: PremiumMovementType;
+  effectiveDate: BusinessDate;
+  amount: number;
+  recordedBy: string;
+  /** Instant the movement was recorded, UTC (ISO 8601). */
+  recordedAt: string;
+  reason: string;
+}
+
+export interface Policy {
+  policyNumber: string;
+  quoteReference: string;
+  businessName: string;
+  businessType: BusinessTypeCode;
+  insuredValue: number;
+  startDate: BusinessDate;
+  termEndDate: BusinessDate;
+  status: PolicyStatus;
+  premiumInForce: number;
+  issuedOn: BusinessDate;
+  versions: PolicyVersion[];
+  movements: PremiumMovement[];
+}
+
+/** ISSUED when a policy exists, else EXPIRED after the validity date, else VALID (003 FR-015). */
+export type QuoteIssueStatus = 'VALID' | 'EXPIRED' | 'ISSUED';
+
+/** A quote with its issue status (003 QuoteToIssue). */
+export interface QuoteToIssue {
+  quote: Quote;
+  status: QuoteIssueStatus;
+  /** Set when status is ISSUED. */
+  policyNumber: string | null;
+  /** The error an issue attempt would get now, or null. */
+  blockedBy: ProblemError | null;
 }
 
 export interface ProblemError {

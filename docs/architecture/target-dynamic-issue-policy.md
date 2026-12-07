@@ -1,8 +1,9 @@
 # Issue a policy with a transactional outbox — draft \*
 
 How the outbox \*, the broker \* and the Document Service \* would work together on R02 (issue a
-policy from a valid quote). The steps up to the commit are **planned**; everything after the
-commit is **draft \***.
+policy from a valid quote). The steps up to the commit are **built** (feature 003, except the
+outbox row), as drawn in [c4-dynamic-issue-policy.md](c4-dynamic-issue-policy.md); the outbox
+row and everything after the commit are **draft \***.
 
 ```mermaid
 sequenceDiagram
@@ -26,7 +27,7 @@ sequenceDiagram
   rect rgb(227, 238, 250)
     Note over app,db: one database transaction
     app->>db: INSERT policy, issue movement
-    app->>db: INSERT outbox row: PolicyIssued
+    app->>db: INSERT outbox row: PolicyIssued *
   end
   app-->>host: policy number, premium in force
 
@@ -41,6 +42,13 @@ sequenceDiagram
 ```
 
 ## Notes
+
+- **What 003 built.** Steps 1–7: the host calls `Policy.Application`, which reads the quote
+  through `Quoting.Contracts`, applies the rules in `Policy.Domain`, and inserts the policy, its
+  version and its issue movement in one transaction. Feature 003 adds two things this draft
+  leaves out: the agent's name as "who" (no "why" is entered; it is "Issued from quote …"), and
+  a unique index that turns a concurrent second issue into "already issued". Step 8, the
+  outbox row, is not built.
 
 - **Why an outbox.** Writing the policy and publishing the event as two separate steps can lose
   the event (crash after the commit) or announce a policy that was never saved (rollback after

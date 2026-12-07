@@ -13,7 +13,8 @@ The constitution is `.specify/memory/constitution.md`; feature specs live in
   `new Date()` in the browser are not used for business dates.
 - **Modules** (constitution Principle IX): the backend is a modular monolith. Each module is a
   vertical slice under `src/backend/Modules/<M>/` with `Northgate.<M>.Contracts`, `.Application`,
-  `.Domain` and `.Infrastructure`; today the only module is `Quoting`.
+  `.Domain` and `.Infrastructure`; today the modules are `Quoting` and `Policy`. Policy reads
+  quotes only through `IQuotingModule`.
   - Each module owns its tables, mapped only by its own `DbContext` and migrations.
   - Code outside a module, whether the host or another module, uses only the module's
     `*.Contracts`, plus `<M>ModuleRegistration` to register it.
@@ -22,8 +23,8 @@ The constitution is `.specify/memory/constitution.md`; feature specs live in
   - Module `Domain` projects and `Northgate.BuildingBlocks` (calendar, rating rules, money) are
     pure: no ASP.NET Core, EF Core, hosting or package references.
   - These rules are AR-1..AR-5, enforced by `tests/backend/Northgate.ArchitectureTests`.
-- **Quotes and premium movements are append-only**: no update or delete path in code, and a
-  database trigger rejects updates.
+- **Quotes, policies, policy versions and premium movements are append-only**: no update or
+  delete path in code, and database triggers reject UPDATE (and, for Policy's tables, DELETE).
 
 ## Errors
 
@@ -38,7 +39,7 @@ The constitution is `.specify/memory/constitution.md`; feature specs live in
 
 - Every test carries the spec IDs it proves (FR-, US#-AS#, EC-, RC-): `[Trait("Spec","FR-005")]`
   in .NET, the IDs in the `describe`/`it` title in Angular. From feature 002 on, IDs are
-  qualified with the feature number, `[Trait("Spec","002:FR-008")]`, `describe('002:FR-008 …')`,
+  qualified with the feature number, `[Trait("Spec","003:FR-004")]`, `describe('003:FR-010 …')`,
   because they collide with 001's; bare IDs mean 001.
 - Tests are deterministic: time from `FakeTimeProvider` or fixed options, no sleeps, no random.
 - Shared scenario data lives in `tests/scenarios/`.

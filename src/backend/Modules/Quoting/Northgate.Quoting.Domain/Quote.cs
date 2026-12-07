@@ -39,6 +39,30 @@ public sealed class Quote
     public static string ReferenceFor(int id) => string.Create(CultureInfo.InvariantCulture, $"Q-{id:D6}");
 
     /// <summary>
+    /// Reads a reference as an agent may type it: trimmed, any letter case, "Q-" and at least
+    /// 6 digits (003 EC-006). False for anything else, including an id too large to exist.
+    /// </summary>
+    public static bool TryParseReference(string? reference, out int id)
+    {
+        id = 0;
+        var text = reference?.Trim();
+        if (text is null || text.Length < 8 || !text.StartsWith("Q-", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var digits = text.AsSpan(2);
+        foreach (var digit in digits)
+        {
+            if (!char.IsAsciiDigit(digit))
+            {
+                return false;
+            }
+        }
+        return int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out id) && id > 0;
+    }
+
+    /// <summary>
     /// Prices and dates a quote from already validated values. The calendar supplies the
     /// instant, "today", the term end and the validity date.
     /// </summary>

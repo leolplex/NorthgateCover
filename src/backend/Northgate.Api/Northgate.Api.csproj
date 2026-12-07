@@ -3,6 +3,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Modules\Quoting\Northgate.Quoting.Contracts\Northgate.Quoting.Contracts.csproj" />
     <ProjectReference Include="..\Modules\Quoting\Northgate.Quoting.Infrastructure\Northgate.Quoting.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Policy\Northgate.Policy.Contracts\Northgate.Policy.Contracts.csproj" />
+    <ProjectReference Include="..\Modules\Policy\Northgate.Policy.Infrastructure\Northgate.Policy.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

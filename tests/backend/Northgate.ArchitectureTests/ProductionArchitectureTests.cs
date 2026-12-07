@@ -43,12 +43,18 @@ public sealed class ProductionArchitectureTests
 
     [Fact]
     [Trait("Spec", "002:FR-008")]
-    public void AR_3_sees_the_Quoting_context_and_its_Quotes_table()
+    public void AR_3_sees_each_module_context_and_its_tables()
     {
-        var context = Assert.Single(ArchitectureRules.Contexts(Scope));
+        var contexts = ArchitectureRules.Contexts(Scope)
+            .ToDictionary(context => context.FullName!, ArchitectureRules.TablesOf, StringComparer.Ordinal);
 
-        Assert.Equal("Northgate.Quoting.Infrastructure.Persistence.QuotingDbContext", context.FullName);
-        Assert.Equal(["Quotes"], ArchitectureRules.TablesOf(context));
+        Assert.Equal(
+            new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+            {
+                ["Northgate.Policy.Infrastructure.Persistence.PolicyDbContext"] = ["Policies", "PolicyVersions", "PremiumMovements"],
+                ["Northgate.Quoting.Infrastructure.Persistence.QuotingDbContext"] = ["Quotes"],
+            },
+            contexts);
     }
 
     [Fact]

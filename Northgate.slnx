@@ -7,6 +7,12 @@
     <Project Path="src/backend/BuildingBlocks/Northgate.BuildingBlocks/Northgate.BuildingBlocks.csproj" />
   </Folder>
   <Folder Name="/src/backend/Modules/" />
+  <Folder Name="/src/backend/Modules/Policy/">
+    <Project Path="src/backend/Modules/Policy/Northgate.Policy.Application/Northgate.Policy.Application.csproj" />
+    <Project Path="src/backend/Modules/Policy/Northgate.Policy.Contracts/Northgate.Policy.Contracts.csproj" />
+    <Project Path="src/backend/Modules/Policy/Northgate.Policy.Domain/Northgate.Policy.Domain.csproj" />
+    <Project Path="src/backend/Modules/Policy/Northgate.Policy.Infrastructure/Northgate.Policy.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/backend/Modules/Quoting/">
     <Project Path="src/backend/Modules/Quoting/Northgate.Quoting.Application/Northgate.Quoting.Application.csproj" />
     <Project Path="src/backend/Modules/Quoting/Northgate.Quoting.Contracts/Northgate.Quoting.Contracts.csproj" />
@@ -20,6 +26,9 @@
     <Project Path="tests/backend/Northgate.BuildingBlocks.Tests/Northgate.BuildingBlocks.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/backend/Modules/" />
+  <Folder Name="/tests/backend/Modules/Policy/">
+    <Project Path="tests/backend/Modules/Policy/Northgate.Policy.Tests/Northgate.Policy.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/backend/Modules/Quoting/">
     <Project Path="tests/backend/Modules/Quoting/Northgate.Quoting.Tests/Northgate.Quoting.Tests.csproj" />
   </Folder>

@@ -1,7 +1,9 @@
 import { Routes } from '@angular/router';
+import { QuoteLookup } from './quotes/quote-lookup';
 import { QuotePage } from './quotes/quote-page';
 
 export const routes: Routes = [
   { path: '', component: QuotePage, title: 'New quote · Northgate Cover' },
+  { path: 'quotes/find', component: QuoteLookup, title: 'Find quote · Northgate Cover' },
   { path: '**', redirectTo: '' },
 ];

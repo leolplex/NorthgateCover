@@ -21,6 +21,7 @@ public sealed partial class GuidanceTests
     {
         ["host"] = "Northgate.Api",
         ["quoting"] = "Northgate.Quoting.",
+        ["policy"] = "Northgate.Policy.",
         ["blocks"] = "Northgate.BuildingBlocks",
     };
 
@@ -41,6 +42,7 @@ public sealed partial class GuidanceTests
     [Theory]
     [InlineData("docs/architecture/c4-components-api.md")]
     [InlineData("docs/architecture/c4-dynamic-create-quote.md")]
+    [InlineData("docs/architecture/c4-dynamic-issue-policy.md")]
     [Trait("Spec", "002:US4-AS2")]
     public void Every_type_an_as_built_diagram_names_exists_in_production(string diagram)
     {
@@ -59,6 +61,7 @@ public sealed partial class GuidanceTests
     }
 
     [Fact]
+    [Trait("Spec", "002:FR-013")]
     [Trait("Spec", "002:US4-AS2")]
     public void Every_component_of_the_as_built_diagram_lives_where_the_diagram_places_it()
     {
@@ -87,7 +90,7 @@ public sealed partial class GuidanceTests
             }
         }
 
-        Assert.True(checkedCount >= 10, $"Only {checkedCount} components were read from the diagram.");
+        Assert.True(checkedCount >= 16, $"Only {checkedCount} components were read from the diagram.");
         Assert.Empty(misplaced);
     }
 
