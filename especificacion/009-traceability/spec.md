@@ -1,6 +1,6 @@
 # Feature Specification: Traceability of premium movements (NFR1)
 
-**Feature Branch**: `feat/009-traceability` | **Created**: 2026-12-07 | **Status**: Draft
+**Feature Branch**: `feat/009-traceability` | **Created**: 2026-12-07 | **Status**: In progress
 
 **Input**: "NFR1 — Traceability, keep it simple". Tests qualify IDs as `009:FR-001`.
 

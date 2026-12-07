@@ -69,6 +69,21 @@ public static class EndorseRules
         return Money.WithCents(decimal.Round((newPremium - oldPremium) * daysRemaining / daysInTerm, 2, MidpointRounding.ToEven));
     }
 
+    /// <summary>The longest cancellation reason, after trimming (009:FR-002).</summary>
+    public static int ReasonMaxLength => 500;
+
+    /// <summary>
+    /// The cancellation reason trimmed, or CANCELLATION_REASON_REQUIRED when it is missing, blank
+    /// or longer than <see cref="ReasonMaxLength"/> (009:FR-002, EC-002).
+    /// </summary>
+    public static (string? Reason, PolicyError? Error) CheckReason(string? reason)
+    {
+        var trimmed = reason?.Trim();
+        return string.IsNullOrEmpty(trimmed) || trimmed.Length > ReasonMaxLength
+            ? (null, new PolicyError(PolicyErrorCode.CancellationReasonRequired, "reason", PolicyErrorCode.Messages.CancellationReasonRequired))
+            : (trimmed, null);
+    }
+
     public static string Reason(decimal oldValue, decimal newValue) =>
         $"Insured value changed from {Amount(oldValue)} to {Amount(newValue)}";
 

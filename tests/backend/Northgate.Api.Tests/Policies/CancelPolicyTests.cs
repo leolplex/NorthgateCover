@@ -14,7 +14,8 @@ public sealed class CancelPolicyTests : IDisposable
 
     public void Dispose() => _api.Dispose();
 
-    private static object Body(string? effectiveDate = "2027-07-15", string? agentName = "Ben Ruiz") => new { effectiveDate, agentName };
+    private static object Body(string? effectiveDate = "2027-07-15", string? agentName = "Ben Ruiz", string? reason = "Business closed") =>
+        new { effectiveDate, agentName, reason };
 
     private async Task AssertRefused(HttpResponseMessage response, HttpStatusCode status, long rowsBefore, params string[] codes)
     {
@@ -43,7 +44,7 @@ public sealed class CancelPolicyTests : IDisposable
         var movement = policy.GetProperty("movements")[1];
         Assert.Equal("CANCELLATION", movement.GetProperty("type").GetString());
         Assert.Equal("-211.73", movement.GetProperty("amount").GetRawText());
-        Assert.Equal("Policy cancelled", movement.GetProperty("reason").GetString());
+        Assert.Equal("Business closed", movement.GetProperty("reason").GetString());
     }
 
     [Fact]
@@ -87,5 +88,53 @@ public sealed class CancelPolicyTests : IDisposable
             HttpStatusCode.BadRequest, before, "EFFECTIVE_DATE_REQUIRED", "AGENT_NAME_REQUIRED");
         await AssertRefused(await _api.Cancel("P-000001", Body(effectiveDate: "2028-01-15")),
             HttpStatusCode.UnprocessableEntity, before, "ENDORSEMENT_DATE_OUT_OF_TERM");
+    }
+
+    [Theory]
+    [Trait("Spec", "009:US2-AS2")]
+    [Trait("Spec", "009:FR-002")]
+    [Trait("Spec", "009:EC-002")]
+    [InlineData(null)]
+    [InlineData("   ")]
+    [InlineData(501)]
+    public async Task A_cancellation_without_a_reason_of_500_characters_or_fewer_is_refused(object? reason)
+    {
+        await _api.IssueP000001();
+        var before = _api.PolicyRows();
+        var text = reason is int length ? new string('r', length) : (string?)reason;
+
+        var response = await _api.Cancel("P-000001", Body(reason: text));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var errors = (await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("errors");
+        Assert.Equal(
+            [("CANCELLATION_REASON_REQUIRED", "reason", "Enter why the policy is cancelled, in 500 characters or fewer.")],
+            errors.EnumerateArray().Select(e => (e.GetProperty("code").GetString(), e.GetProperty("field").GetString(), e.GetProperty("message").GetString())));
+        Assert.Equal(before, _api.PolicyRows());
+    }
+
+    [Fact]
+    [Trait("Spec", "009:US2-AS1")]
+    [Trait("Spec", "009:EC-002")]
+    public async Task A_reason_is_trimmed_and_500_characters_are_accepted()
+    {
+        await _api.IssueP000001();
+        var reason = new string('r', 500);
+
+        var response = await _api.Cancel("P-000001", Body(reason: $"  {reason} "));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var policy = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        Assert.Equal(reason, policy.GetProperty("movements")[1].GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    [Trait("Spec", "009:EC-003")]
+    public async Task Date_name_and_reason_errors_are_listed_together()
+    {
+        await _api.IssueP000001();
+
+        await AssertRefused(await _api.Cancel("P-000001", Body(effectiveDate: null, agentName: "", reason: null)),
+            HttpStatusCode.BadRequest, _api.PolicyRows(), "EFFECTIVE_DATE_REQUIRED", "AGENT_NAME_REQUIRED", "CANCELLATION_REASON_REQUIRED");
     }
 }

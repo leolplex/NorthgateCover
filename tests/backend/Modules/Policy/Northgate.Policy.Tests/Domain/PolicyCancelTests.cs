@@ -22,7 +22,7 @@ public sealed class PolicyCancelTests
     }
 
     private static PolicyError? Cancel(PolicyEntity policy, DateOnly effective) =>
-        policy.Cancel(effective, "Ben Ruiz", IssueCases.AtTenInMadrid(_july15), IssueCases.Calendar);
+        policy.Cancel(effective, "Ben Ruiz", "Business closed", IssueCases.AtTenInMadrid(_july15), IssueCases.Calendar);
 
     [Theory]
     [Trait("Spec", "005:US1-AS1")]
@@ -60,17 +60,46 @@ public sealed class PolicyCancelTests
         Assert.Equal(2, policy.Movements[^1].VersionNumber);
     }
 
+    [Theory]
+    [Trait("Spec", "009:FR-002")]
+    [Trait("Spec", "009:EC-002")]
+    [InlineData(" Business closed ", "Business closed")]
+    [InlineData("r", "r")]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    public void The_cancellation_reason_is_trimmed_and_required(string? reason, string? expected)
+    {
+        var (trimmed, error) = EndorseRules.CheckReason(reason);
+
+        Assert.Equal(expected, trimmed);
+        Assert.Equal(expected is null ? "CANCELLATION_REASON_REQUIRED" : null, error?.Code);
+        Assert.Equal(expected is null ? "reason" : null, error?.Field);
+    }
+
+    [Theory]
+    [Trait("Spec", "009:EC-002")]
+    [InlineData(500, true)]
+    [InlineData(501, false)]
+    public void The_cancellation_reason_is_500_characters_or_fewer(int length, bool accepted)
+    {
+        var (_, error) = EndorseRules.CheckReason(new string('r', length));
+
+        Assert.Equal(accepted, error is null);
+    }
+
     [Fact]
     [Trait("Spec", "005:US1-AS4")]
+    [Trait("Spec", "009:US2-AS1")]
     public void The_movement_records_who_when_and_why()
     {
         var policy = Issued();
         var now = IssueCases.AtTenInMadrid(_july15);
 
-        Assert.Null(policy.Cancel(_july15, "Ben Ruiz", now, IssueCases.Calendar));
+        Assert.Null(policy.Cancel(_july15, "Ben Ruiz", "Business closed", now, IssueCases.Calendar));
 
         var movement = policy.Movements[^1];
-        Assert.Equal(("Ben Ruiz", now, "Policy cancelled"), (movement.RecordedBy, movement.RecordedAt, movement.Reason));
+        Assert.Equal(("Ben Ruiz", now, "Business closed"), (movement.RecordedBy, movement.RecordedAt, movement.Reason));
     }
 
     [Fact]

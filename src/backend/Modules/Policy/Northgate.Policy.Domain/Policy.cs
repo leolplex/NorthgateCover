@@ -174,9 +174,10 @@ public sealed class Policy
     /// Cancels the policy (005): the R03 date rules, then one CANCELLATION movement refunding
     /// the premium in force for the days remaining. Returns the first rule error, or null.
     /// </summary>
-    public PolicyError? Cancel(DateOnly effectiveDate, string agentName, DateTimeOffset now, BusinessCalendar calendar)
+    public PolicyError? Cancel(DateOnly effectiveDate, string agentName, string reason, DateTimeOffset now, BusinessCalendar calendar)
     {
         ArgumentNullException.ThrowIfNull(calendar);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         var current = LatestVersion;
         var error = EndorseRules.CheckChange(this, current, effectiveDate, calendar.BusinessDateOf(now));
         if (error is not null)
@@ -191,7 +192,7 @@ public sealed class Policy
             EndorseRules.ProratedAmount(current.AnnualPremium, 0.00m, effectiveDate, StartDate, TermEndDate),
             agentName,
             now,
-            "Policy cancelled"));
+            reason));
         return null;
     }
 

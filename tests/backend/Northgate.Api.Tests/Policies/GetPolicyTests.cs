@@ -23,7 +23,7 @@ public sealed class GetPolicyTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await _api.Endorse("P-000001",
             new { insuredValue = 300_000.00m, effectiveDate = "2027-07-15", agentName = "Ben Ruiz" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _api.Cancel("P-000001",
-            new { effectiveDate = "2027-10-01", agentName = "Ben Ruiz" })).StatusCode);
+            new { effectiveDate = "2027-10-01", agentName = "Ben Ruiz", reason = "Business closed" })).StatusCode);
         var rows = _api.PolicyRows();
 
         var response = await _api.Get("/api/policies/%20p-000001%20");
@@ -49,7 +49,7 @@ public sealed class GetPolicyTests : IDisposable
             [
                 ("Ana Garcia", "Issued from quote Q-000001"),
                 ("Ben Ruiz", "Insured value changed from 200,000.00 to 300,000.00"),
-                ("Ben Ruiz", "Policy cancelled"),
+                ("Ben Ruiz", "Business closed"),
             ],
             policy.GetProperty("movements").EnumerateArray().Select(m => (
                 m.GetProperty("recordedBy").GetString(),

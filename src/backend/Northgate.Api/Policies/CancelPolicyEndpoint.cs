@@ -29,7 +29,7 @@ public static class CancelPolicyEndpoint
         CancellationToken cancellationToken)
     {
         var result = await policies.CancelPolicyAsync(
-            new CancelPolicy(policyNumber, request.EffectiveDate, request.AgentName), cancellationToken);
+            new CancelPolicy(policyNumber, request.EffectiveDate, request.AgentName, request.Reason), cancellationToken);
         return result.Policy is { } policy
             ? TypedResults.Ok(PolicyDto.From(policy))
             : ProblemResults.ForPolicyChange(result.Failure!.Value, result.Errors);

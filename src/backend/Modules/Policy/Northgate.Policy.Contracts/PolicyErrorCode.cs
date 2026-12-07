@@ -6,7 +6,8 @@ public sealed record PolicyError(string Code, string? Field, string Message);
 /// <summary>
 /// Issue and endorsement codes and messages, copied from
 /// especificacion/003-issue-policy/contracts/error-codes.md and
-/// especificacion/004-endorsement/contracts/error-codes.md (the single sources of wording).
+/// especificacion/004-endorsement/contracts/error-codes.md and the later features' catalogues
+/// (the single sources of wording).
 /// </summary>
 public static class PolicyErrorCode
 {
@@ -28,6 +29,7 @@ public static class PolicyErrorCode
     public const string PolicyChangedConcurrently = "POLICY_CHANGED_CONCURRENTLY";
     public const string SearchPageInvalid = "SEARCH_PAGE_INVALID";
     public const string SearchStatusInvalid = "SEARCH_STATUS_INVALID";
+    public const string CancellationReasonRequired = "CANCELLATION_REASON_REQUIRED";
 
     public static class Messages
     {
@@ -49,5 +51,6 @@ public static class PolicyErrorCode
         public const string PolicyChangedConcurrently = "The policy was changed by someone else. Reload and try again.";
         public const string SearchPageInvalid = "The page must be 1 or more and the page size from 1 to 100.";
         public const string SearchStatusInvalid = "The status must be ACTIVE, CANCELLED or EXPIRED.";
+        public const string CancellationReasonRequired = "Enter why the policy is cancelled, in 500 characters or fewer.";
     }
 }

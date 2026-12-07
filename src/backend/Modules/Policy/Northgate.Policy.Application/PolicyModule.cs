@@ -179,14 +179,18 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
     public Task<EndorsePolicyResult> CancelPolicyAsync(CancelPolicy request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        // The reason is a field like the date and name: all their errors are listed together (009:EC-003).
+        var (reason, reasonError) = EndorseRules.CheckReason(request.Reason);
         return ChangeAsync(
             request.PolicyNumber, request.EffectiveDate, request.AgentName, [],
-            (policy, date, name, now) => policy.Cancel(date, name, now, calendar),
-            cancellationToken);
+            (policy, date, name, now) => policy.Cancel(date, name, reason!, now, calendar),
+            cancellationToken,
+            reasonError);
     }
 
     /// <summary>
-    /// A change of a saved policy (004, 005): every field error, then POLICY_NOT_FOUND, then the
+    /// A change of a saved policy (004, 005): every field error in request order (a
+    /// cancellation's reason last, 009), then POLICY_NOT_FOUND, then the
     /// change's first rule error; saved all or nothing, a lost race as POLICY_CHANGED_CONCURRENTLY.
     /// </summary>
     private async Task<EndorsePolicyResult> ChangeAsync(
@@ -195,7 +199,8 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
         string? agentName,
         List<PolicyError> fieldErrors,
         Func<Domain.Policy, DateOnly, string, DateTimeOffset, PolicyError?> change,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        PolicyError? lastFieldError = null)
     {
         var now = calendar.Now;
         if (!DateOnly.TryParseExact(effectiveDateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var effectiveDate))
@@ -206,6 +211,10 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
         if (nameError is not null)
         {
             fieldErrors.Add(nameError);
+        }
+        if (lastFieldError is not null)
+        {
+            fieldErrors.Add(lastFieldError);
         }
         if (fieldErrors.Count > 0 || name is null)
         {

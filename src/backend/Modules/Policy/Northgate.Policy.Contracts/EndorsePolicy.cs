@@ -6,8 +6,11 @@ namespace Northgate.Policy.Contracts;
 /// </summary>
 public sealed record EndorsePolicy(string? PolicyNumber, decimal? InsuredValue, string? EffectiveDate, string? AgentName);
 
-/// <summary>A request to cancel (005 FR-001); the effective date is text in yyyy-MM-dd.</summary>
-public sealed record CancelPolicy(string? PolicyNumber, string? EffectiveDate, string? AgentName);
+/// <summary>
+/// A request to cancel (005 FR-001); the effective date is text in yyyy-MM-dd, and the reason
+/// says why, typed by the agent (009:FR-002).
+/// </summary>
+public sealed record CancelPolicy(string? PolicyNumber, string? EffectiveDate, string? AgentName, string? Reason);
 
 /// <summary>
 /// Which kind of failure of a change (endorsement or cancellation); a host maps it to a status

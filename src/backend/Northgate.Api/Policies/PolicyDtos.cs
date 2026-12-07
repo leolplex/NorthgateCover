@@ -12,7 +12,7 @@ public sealed record IssuePolicyRequestDto(string? QuoteReference, string? Agent
 
 /// <summary>The body of POST /api/policies/{policyNumber}/endorsements (004 contracts/openapi.yaml).</summary>
 /// <summary>The body of POST /api/policies/{policyNumber}/cancellation (005 contracts/openapi.yaml).</summary>
-public sealed record CancelPolicyRequestDto(string? EffectiveDate, string? AgentName);
+public sealed record CancelPolicyRequestDto(string? EffectiveDate, string? AgentName, string? Reason);
 
 /// <summary>The body of POST /api/policies/{policyNumber}/endorsements (004 contracts/openapi.yaml).</summary>
 public sealed record EndorsePolicyRequestDto(decimal? InsuredValue, string? EffectiveDate, string? AgentName);
