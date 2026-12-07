@@ -44,14 +44,15 @@ public sealed class PolicyStore(PolicyDbContext db) : IPolicyStore
         ArgumentNullException.ThrowIfNull(policy);
         try
         {
-            // Only inserts: the new version and movement. One SaveChanges is one transaction.
+            // Only inserts: a new version and movement, or a cancellation movement. One transaction.
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (DbUpdateException error)
         {
             db.ChangeTracker.Clear();
             if (error.InnerException is SqliteException { SqliteExtendedErrorCode: UniqueConstraintFailed } sqlite
-                && sqlite.Message.Contains("PolicyVersions.", StringComparison.Ordinal))
+                && (sqlite.Message.Contains("PolicyVersions.", StringComparison.Ordinal)
+                    || sqlite.Message.Contains("PremiumMovements.PolicyId", StringComparison.Ordinal)))
             {
                 throw new ConcurrentChangeException($"Policy {policy.Number} was changed by another request.", error);
             }

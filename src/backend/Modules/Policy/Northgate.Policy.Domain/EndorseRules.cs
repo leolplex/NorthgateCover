@@ -15,6 +15,25 @@ public static class EndorseRules
     /// </summary>
     public static PolicyError? Check(Policy policy, PolicyVersion current, decimal insuredValue, DateOnly effectiveDate, DateOnly today)
     {
+        ArgumentNullException.ThrowIfNull(current);
+        if (CheckChange(policy, current, effectiveDate, today) is { } error)
+        {
+            return error;
+        }
+        if (insuredValue == current.InsuredValue)
+        {
+            return new(PolicyErrorCode.EndorsementNoChange, "insuredValue",
+                PolicyErrorCode.Messages.EndorsementNoChange.Replace("{insuredValue}", Amount(insuredValue), StringComparison.Ordinal));
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// The rules every change shares, endorsement or cancellation (004 FR-002, 005 FR-002,
+    /// FR-005): Active, then the effective date within the term and not before the current version.
+    /// </summary>
+    public static PolicyError? CheckChange(Policy policy, PolicyVersion current, DateOnly effectiveDate, DateOnly today)
+    {
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(current);
         if (policy.Status != PolicyStatus.Active)
@@ -35,11 +54,6 @@ public static class EndorseRules
             return new(PolicyErrorCode.EndorsementDateBeforeCurrentVersion, "effectiveDate",
                 PolicyErrorCode.Messages.EndorsementDateBeforeCurrentVersion
                     .Replace("{currentEffectiveDate}", Iso(current.EffectiveDate), StringComparison.Ordinal));
-        }
-        if (insuredValue == current.InsuredValue)
-        {
-            return new(PolicyErrorCode.EndorsementNoChange, "insuredValue",
-                PolicyErrorCode.Messages.EndorsementNoChange.Replace("{insuredValue}", Amount(insuredValue), StringComparison.Ordinal));
         }
         return null;
     }
