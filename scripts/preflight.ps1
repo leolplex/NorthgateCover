@@ -59,15 +59,50 @@ function Invoke-Check {
     if (-not $passed) {
         if ($WarnOnly) { $status = 'WARN' } else { $status = 'FAIL' }
     }
+    Add-Result $Name $status $watch.Elapsed.TotalSeconds $message
+}
+
+function Add-Result {
+    param([string]$Name, [string]$Status, [double]$Seconds, [string]$Message)
     $script:Results.Add([pscustomobject]@{
             Check   = $Name
-            Status  = $status
-            Seconds = [math]::Round($watch.Elapsed.TotalSeconds, 1)
+            Status  = $Status
+            Seconds = [math]::Round($Seconds, 1)
         })
-    Write-Host ("[{0}] {1} ({2:N1}s)" -f $status, $Name, $watch.Elapsed.TotalSeconds)
-    if (-not $passed -and $message.Trim()) {
-        Write-Host ($message.TrimEnd())
+    Write-Host ("[{0}] {1} ({2:N1}s)" -f $Status, $Name, $Seconds)
+    if ($Status -ne 'PASS' -and $Message -and $Message.Trim()) {
+        Write-Host ($Message.TrimEnd())
     }
+}
+
+# Starts a check as its own process, so it runs while the next checks do; Complete-Check waits
+# for it and records it as Invoke-Check would. For checks that share no files with the others.
+function Start-Check {
+    param(
+        [Parameter(Mandatory)] [string]$Name,
+        [Parameter(Mandatory)] [string]$FilePath,
+        [Parameter(Mandatory)] [string[]]$Arguments
+    )
+    $out = [System.IO.Path]::GetTempFileName()
+    $err = [System.IO.Path]::GetTempFileName()
+    # Start-Process joins the arguments with spaces, so each one is quoted.
+    $quoted = @($Arguments | ForEach-Object { '"' + $_ + '"' })
+    $process = Start-Process -FilePath $FilePath -ArgumentList $quoted -NoNewWindow -PassThru `
+        -RedirectStandardOutput $out -RedirectStandardError $err
+    # Reading the handle now keeps ExitCode available after the process ends (Windows PowerShell).
+    $null = $process.Handle
+    return [pscustomobject]@{ Name = $Name; Process = $process; Out = $out; Err = $err }
+}
+
+function Complete-Check {
+    param([Parameter(Mandatory)] $Check)
+    $Check.Process.WaitForExit()
+    $seconds = ($Check.Process.ExitTime - $Check.Process.StartTime).TotalSeconds
+    $output = ((Get-Content $Check.Out -Raw) + (Get-Content $Check.Err -Raw))
+    Remove-Item $Check.Out, $Check.Err -ErrorAction SilentlyContinue
+    $status = 'PASS'
+    if ($Check.Process.ExitCode -ne 0) { $status = 'FAIL' }
+    Add-Result $Check.Name $status $seconds $output
 }
 
 function Skip-Check {
@@ -134,19 +169,20 @@ function Invoke-PreCommit {
     $ts = @($frontend | Where-Object { $_ -match '\.ts$' })
     $tests = @($staged | Where-Object { $_ -match '^tests/.*\.cs$' -or $_ -match '\.spec\.ts$' })
 
+    # The .NET checks run in the background while the frontend and file checks run: they
+    # share no files, and one after the other they took the stage past its 10 s budget.
+    $format = $null
     if ($cs.Count -gt 0) {
         # Whitespace check without a build keeps pre-commit fast; style rules are enforced by the
         # build below (EnforceCodeStyleInBuild).
-        Invoke-Check 'dotnet format (staged)' {
-            dotnet format whitespace $RepoRoot --folder --verify-no-changes --include $cs
-        }
+        $format = Start-Check 'dotnet format (staged)' 'dotnet' (
+            @('format', 'whitespace', $RepoRoot, '--folder', '--verify-no-changes', '--include') + $cs)
     }
     else { Skip-Check 'dotnet format (staged)' 'no staged .cs files' }
 
+    $build = $null
     if ($dotnetProject.Count -gt 0) {
-        Invoke-Check 'dotnet build -warnaserror' {
-            dotnet build $Solution -warnaserror -v q -nologo
-        }
+        $build = Start-Check 'dotnet build -warnaserror' 'dotnet' @('build', $Solution, '-warnaserror', '-v', 'q', '-nologo')
     }
     else { Skip-Check 'dotnet build -warnaserror' 'no staged .NET files' }
 
@@ -199,6 +235,9 @@ function Invoke-PreCommit {
         $gitleaks = Resolve-Gitleaks
         & $gitleaks git $RepoRoot --pre-commit --staged --redact --no-banner -l warn
     }
+
+    if ($format) { Complete-Check $format }
+    if ($build) { Complete-Check $build }
 }
 
 function Get-AllTestFiles {
