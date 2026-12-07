@@ -1,5 +1,5 @@
 {
-  "description": "R01 responses recorded before the 002 restructure: status, content type, Location and the body verbatim. Each case on a fresh host (references from Q-000001), today 2026-12-05 Europe/Madrid. Written only on R01 code.",
+  "description": "R01 responses recorded before the 002 restructure: status, content type, Location and the body verbatim. Each case on a fresh host (references from Q-000001), today 2026-12-05 Europe/Madrid. Re-recorded only when a later feature adds to the API: the OpenAPI case gains its paths and schemas, and every other case stays as R01 wrote it.",
   "spec": [
     "002:FR-001",
     "002:FR-002",
