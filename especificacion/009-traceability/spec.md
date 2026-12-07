@@ -112,7 +112,6 @@ and why, with no blanks.
   Nothing is rewritten.
 - The 500-character limit counts UTF-16 code units after trimming, as the other text limits do,
   so a character outside the basic range counts as 2. Line breaks are allowed in a reason.
-- The README section (FR-005) is checked by review, not by a test.
 - This Angular app is the only client of the API, so making `reason` required breaks no one else.
 - The cancellation request gains one field, `reason`. A client that does not send it is refused
   with `CANCELLATION_REASON_REQUIRED`, which is the intended change to 005's contract.

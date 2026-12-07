@@ -186,9 +186,8 @@ NFR1 (feature 009): traceability of premium movements.
 
 - **Who, when, why.** Every premium movement (issue, endorsement, cancellation) records the
   agent's name, the moment in UTC with its Madrid business date (`recordedOn`, given by the
-  server), and a reason. None can be empty. The reasons are "Issued from
-  quote Q-…", "Insured value changed from … to …", and for a cancellation the reason the agent
-  types (`CANCELLATION_REASON_REQUIRED` without one). Policy history shows "Recorded by
+  server), and a reason. None can be empty. The reasons are "Issued from quote Q-…", "Insured
+  value changed from … to …", and for a cancellation the reason the agent types (`CANCELLATION_REASON_REQUIRED` without one). Policy history shows "Recorded by
   <name> on <date>" and the reason for every movement.
 - **Never altered.** `BEFORE UPDATE` and `BEFORE DELETE` triggers on `PremiumMovements` refuse
   any change, and the code has no update or delete path: a correction is always a new movement.

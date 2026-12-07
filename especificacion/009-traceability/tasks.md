@@ -67,7 +67,7 @@ each commit, run `code-quality-loop` pre-commit (find → fix → re-check) and
   - Mark the spec Implemented and the tasks [X].
   - If a diagram names the cancellation request or the movement fields, update it with the
     c4-architecture skill (docs/architecture/c4-dynamic-*.md).
-- [ ] T007 Run the reviewers on the branch, and fix or justify each finding in its own increment:
+- [X] T007 Run the reviewers on the branch, and fix or justify each finding in its own increment:
   - `increment-reviewer` (kinds and sizes of every 009 commit);
   - `verification-reviewer` (every 009 ID has a test; the contract and the error catalogue
     match);
@@ -76,6 +76,33 @@ each commit, run `code-quality-loop` pre-commit (find → fix → re-check) and
   - last, `preflight` pre-push (12 checks).
 
   Record the fixed and justified findings under this task.
+
+  **Fixed**:
+  - quality F1, F7: no `maxlength` on the reason field, so the server's 500-character error is
+    the one shown (a78d8d5).
+  - quality F6: `Policy.Cancel` checks the reason itself, not only its caller (2165035).
+  - quality F2, F4, F5 and the verification edges: FR-006 traits, a padded 501 and a trimmed
+    500, the reason checked before the policy lookup, EC-003 counted before the request, amount
+    and effective date in the unchanged check (3479485).
+  - quality F3: a source scan for EF calls or SQL that change or remove movements (312ec4c).
+  - `Policy.Versions` and `Movements` return read-only wrappers (b326533).
+  - quality F9, verification: a contract test for the cancelPolicy request (1d875d2).
+  - verification: "when" was only an instant, so EC-001 could not show the Madrid date. Every
+    movement now carries `recordedOn` (5558e94, 962911e).
+  - verification questions 1–5: spec assumptions on the 500 count, line breaks and the only
+    client; FR-004 says what "when" is; 005's contract points to 009; T001's text corrected
+    (f95e9f6).
+  - preflight pre-push: FR-005 had no test; `TraceabilityReadmeTests` checks the README section
+    and that the tests it names exist (81d752e).
+
+  **Justified**:
+  - increment: 4c7825c's message does not mention the spec Status change, and the Cancel page
+    sends no reason until 0929df8, so the page is refused in between. Both are inside one
+    branch that is squash-merged, so main never holds the gap; rewording pushed history is not
+    worth it.
+  - increment: 0929df8 carries a one-line format hunk in a file it changes anyway. Kept.
+  - quality: "who" is the typed agent name, as in 003–008; verifying identity is out of scope
+    (README, "Agent identity").
 
 ## Order
 
