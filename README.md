@@ -110,7 +110,7 @@ Decision R-05 in [research.md](especificacion/001-quote/research.md):
 - Money is stored as INTEGER cents, which are exact and can be summed and compared in SQL. EF
   Core's SQLite default stores `decimal` as TEXT. In code, money is always `decimal`.
 - A `BEFORE UPDATE` trigger on `Quotes` rejects any change, so saved quotes are immutable
-  (FR-012) at the storage layer, the same technique the premium movements will need (NFR1).
+  (FR-012) at the storage layer, the same technique the premium movements use (NFR1).
 - The API tests run on in-memory SQLite, the same engine as production.
 - Trade-off: one writer at a time, enough for an internal agents' tool. Moving to PostgreSQL
   changes only the EF provider and the migrations.
@@ -154,9 +154,10 @@ version N+1 and an Endorsement movement record the difference prorated over the 
 term or before the current version, no change, invalid fields.
 
 R04 (feature 005, kept minimal): cancel an active policy by its number from an effective date
-within the term. A Cancellation movement refunds the premium in force for the days left; the
-policy becomes Cancelled, with premium in force 0.00, and can be neither endorsed nor cancelled
-again (once only, also under concurrency).
+within the term, saying why (a reason of 1–500 characters, from NFR1). A Cancellation movement
+refunds the premium in force for the days left and records that reason. The policy becomes
+Cancelled, with premium in force 0.00, and can be neither endorsed nor cancelled again (once
+only, also under concurrency).
 
 R05 (feature 006, kept minimal): open a policy by its number on the Policy history page to see
 its status, premium in force, every version and every premium movement. Read-only.
@@ -181,13 +182,27 @@ R07 (feature 008, kept minimal): review of quotes.
   rule is evaluated when a quote is created and saved with it, so a new threshold applies to new
   quotes; existing quotes keep their decision.
 
+NFR1 (feature 009): traceability of premium movements.
+
+- **Who, when, why.** Every premium movement (issue, endorsement, cancellation) records the
+  agent's name, the moment in UTC with its Madrid business date (`recordedOn`, given by the
+  server), and a reason. None can be empty. The reasons are "Issued from quote Q-…", "Insured
+  value changed from … to …", and for a cancellation the reason the agent types (`CANCELLATION_REASON_REQUIRED` without one). Policy history shows "Recorded by
+  <name> on <date>" and the reason for every movement.
+- **Never altered.** `BEFORE UPDATE` and `BEFORE DELETE` triggers on `PremiumMovements` refuse
+  any change, and the code has no update or delete path: a correction is always a new movement.
+- **Proof.** `TraceabilityTests` takes one policy through issue, endorsement and cancellation. It
+  checks who, when and why for each movement, the exact instants either side of midnight, and
+  that UPDATE and DELETE are refused for each type. `PremiumMovementImmutabilityTests` checks
+  that the code offers no setter or update method, and scans the Policy module for EF calls or
+  SQL that would change or remove rows. Cancellations saved before 009 keep their
+  original reason, "Policy cancelled".
+
 Cut, and why:
 
 - **Searching quotes**: only policies are searched (R06).
 - **Review queue**: a reviewer finds a quote by its reference; there is no list of quotes
   waiting for review, and no reviewer role (R07).
-- **NFR1** is not started. Each requirement is taken through specification, tests
-  and quality gates completely rather than spreading the time over every requirement.
 - **Agent identity**: the agent's name is typed once and trusted, not verified.
 - **Authentication**, rate changes and currencies other than euros are out of scope.
 

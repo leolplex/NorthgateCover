@@ -30,7 +30,7 @@ public sealed class IssuePolicyAcceptanceTests : IDisposable
         Assert.Null(response.Headers.Location);
         Assert.Equal(
             """
-            {"policyNumber":"P-000001","quoteReference":"Q-000001","businessName":"Corner Books","businessType":"RETAIL_SHOP","insuredValue":200000.00,"startDate":"2027-01-15","termEndDate":"2028-01-14","status":"ACTIVE","premiumInForce":420.00,"issuedOn":"2026-12-10","versions":[{"number":1,"effectiveDate":"2027-01-15","insuredValue":200000.00,"breakdown":{"basePremium":420.00,"largeValueLoading":0.00,"minimumAdjustment":0.00,"annualPremium":420.00}}],"movements":[{"type":"ISSUE","effectiveDate":"2027-01-15","amount":420.00,"recordedBy":"Ana Garcia","recordedAt":"2026-12-10T09:00:00+00:00","reason":"Issued from quote Q-000001"}]}
+            {"policyNumber":"P-000001","quoteReference":"Q-000001","businessName":"Corner Books","businessType":"RETAIL_SHOP","insuredValue":200000.00,"startDate":"2027-01-15","termEndDate":"2028-01-14","status":"ACTIVE","premiumInForce":420.00,"issuedOn":"2026-12-10","versions":[{"number":1,"effectiveDate":"2027-01-15","insuredValue":200000.00,"breakdown":{"basePremium":420.00,"largeValueLoading":0.00,"minimumAdjustment":0.00,"annualPremium":420.00}}],"movements":[{"type":"ISSUE","effectiveDate":"2027-01-15","amount":420.00,"recordedBy":"Ana Garcia","recordedAt":"2026-12-10T09:00:00+00:00","recordedOn":"2026-12-10","reason":"Issued from quote Q-000001"}]}
             """,
             await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal(3, _api.PolicyRows());

@@ -37,7 +37,7 @@ public sealed class PolicyStatusTests
     public void A_cancelled_policy_stays_cancelled_after_its_term()
     {
         var policy = Issued();
-        Assert.Null(policy.Cancel(new DateOnly(2027, 7, 15), "Ben Ruiz", IssueCases.AtTenInMadrid(new DateOnly(2027, 7, 15)), IssueCases.Calendar));
+        Assert.Null(policy.Cancel(new DateOnly(2027, 7, 15), "Ben Ruiz", "Business closed", IssueCases.AtTenInMadrid(new DateOnly(2027, 7, 15)), IssueCases.Calendar));
 
         Assert.Equal(PolicyStatus.Cancelled, policy.StatusOn(new DateOnly(2028, 6, 1)));
         Assert.Equal(0.00m, policy.PremiumInForceOn(new DateOnly(2028, 6, 1)));

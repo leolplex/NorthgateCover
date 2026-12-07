@@ -39,6 +39,7 @@ const policy: Policy = {
       amount: 420,
       recordedBy: 'Ana Garcia',
       recordedAt: '2026-12-10T09:00:00+00:00',
+      recordedOn: '2026-12-10',
       reason: 'Issued from quote Q-000001',
     },
   ],

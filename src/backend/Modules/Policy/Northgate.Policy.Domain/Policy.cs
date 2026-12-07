@@ -38,8 +38,8 @@ public sealed class Policy
     public DateTimeOffset IssuedAt { get; private set; }
     public DateOnly IssuedOn { get; private set; }
 
-    public IReadOnlyList<PolicyVersion> Versions => _versions;
-    public IReadOnlyList<PremiumMovement> Movements => _movements;
+    public IReadOnlyList<PolicyVersion> Versions => _versions.AsReadOnly();
+    public IReadOnlyList<PremiumMovement> Movements => _movements.AsReadOnly();
 
     /// <summary>
     /// Derived from the movements: issued and nothing since means Active, even before cover
@@ -174,9 +174,15 @@ public sealed class Policy
     /// Cancels the policy (005): the R03 date rules, then one CANCELLATION movement refunding
     /// the premium in force for the days remaining. Returns the first rule error, or null.
     /// </summary>
-    public PolicyError? Cancel(DateOnly effectiveDate, string agentName, DateTimeOffset now, BusinessCalendar calendar)
+    public PolicyError? Cancel(DateOnly effectiveDate, string agentName, string reason, DateTimeOffset now, BusinessCalendar calendar)
     {
         ArgumentNullException.ThrowIfNull(calendar);
+        // The domain keeps its own rule (009:FR-002): trimmed, 1–500. Callers check it first.
+        var (checkedReason, reasonError) = EndorseRules.CheckReason(reason);
+        if (reasonError is not null)
+        {
+            throw new ArgumentException(reasonError.Message, nameof(reason));
+        }
         var current = LatestVersion;
         var error = EndorseRules.CheckChange(this, current, effectiveDate, calendar.BusinessDateOf(now));
         if (error is not null)
@@ -191,7 +197,7 @@ public sealed class Policy
             EndorseRules.ProratedAmount(current.AnnualPremium, 0.00m, effectiveDate, StartDate, TermEndDate),
             agentName,
             now,
-            "Policy cancelled"));
+            checkedReason!));
         return null;
     }
 

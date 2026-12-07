@@ -55,20 +55,14 @@ const MOVEMENT_NAMES: Readonly<Record<PremiumMovementType, string>> = {
             }}</time>
             ·
             <span class="amount" data-testid="movement-amount">{{ euro(movement.amount) }}</span>
-            <!-- Only the ISSUE movement's business day is known (issuedOn). R03 adds a business date
-                 of its own to later movements; recordedAt is never formatted in the browser. -->
-            @if (movement.type === 'ISSUE') {
-              <span class="recorded" data-testid="movement-recorded"
-                >Recorded by {{ movement.recordedBy }} on
-                <time [attr.datetime]="movement.recordedAt">{{
-                  display(policy().issuedOn)
-                }}</time></span
-              >
-            } @else {
-              <span class="recorded" data-testid="movement-recorded"
-                >Recorded by {{ movement.recordedBy }}</span
-              >
-            }
+            <!-- Every movement's business date comes from the server (recordedOn, 009:FR-004);
+                 recordedAt is never formatted in the browser. -->
+            <span class="recorded" data-testid="movement-recorded"
+              >Recorded by {{ movement.recordedBy }} on
+              <time [attr.datetime]="movement.recordedAt">{{
+                display(movement.recordedOn)
+              }}</time></span
+            >
             <span class="reason" data-testid="movement-reason">{{ movement.reason }}</span>
           </li>
         }

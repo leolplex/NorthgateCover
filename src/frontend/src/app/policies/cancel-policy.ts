@@ -8,9 +8,10 @@ import { IssuedPolicy } from './issued-policy';
 import { PolicyApi } from './policy-api';
 
 /**
- * Cancel a policy (005 US1, FR-007): policy number and effective date, sent with the agent's
- * name from the header. Shows the cancelled policy with its refund, or the server's messages;
- * a name error goes to the header's name field.
+ * Cancel a policy (005 US1, FR-007): policy number, effective date and the reason (009:FR-002),
+ * sent with the agent's name from the header. Shows the cancelled policy with its refund, or the
+ * server's messages; a name error goes to the header's name field, a reason error under the
+ * reason. The server alone checks the reason's length (after trimming), as for 008's decline.
  */
 @Component({
   selector: 'app-cancel-policy',
@@ -36,6 +37,19 @@ import { PolicyApi } from './policy-api';
         [value]="effectiveDate()"
         (input)="effectiveDate.set($any($event.target).value)"
       />
+      <label for="cancel-reason">Reason</label>
+      <textarea
+        id="cancel-reason"
+        name="reason"
+        rows="2"
+        required
+        [value]="reason()"
+        [attr.aria-invalid]="reasonError() ? 'true' : null"
+        (input)="reason.set($any($event.target).value)"
+      ></textarea>
+      @if (reasonError(); as message) {
+        <p class="field-error" role="alert" data-testid="reason-error">{{ message }}</p>
+      }
       <button type="submit" [disabled]="busy()">Cancel policy</button>
     </form>
     @if (errors().length > 0) {
@@ -69,7 +83,8 @@ import { PolicyApi } from './policy-api';
       gap: 0.5rem 0.75rem;
     }
 
-    input {
+    input,
+    textarea {
       padding: 0.5rem 0.75rem;
       border: 1px solid var(--mat-sys-outline);
       border-radius: 6px;
@@ -89,8 +104,14 @@ import { PolicyApi } from './policy-api';
       cursor: pointer;
     }
 
-    .errors {
+    .errors,
+    .field-error {
       color: var(--mat-sys-error);
+    }
+
+    .field-error {
+      grid-column: 2;
+      margin: 0;
     }
 
     .errors p {
@@ -106,6 +127,10 @@ export class CancelPolicy {
 
   protected readonly policyNumber = signal('');
   protected readonly effectiveDate = signal('');
+  /** Why the policy is cancelled; the server checks it (009:FR-002). */
+  protected readonly reason = signal('');
+  /** The server's message for the reason, shown under its field. */
+  protected readonly reasonError = signal<string | null>(null);
   protected readonly policy = signal<Policy | null>(null);
   /** Messages from the last attempt; cleared by the next one. */
   protected readonly errors = signal<string[]>([]);
@@ -124,13 +149,14 @@ export class CancelPolicy {
     }
 
     this.errors.set([]);
+    this.reasonError.set(null);
     this.policy.set(null);
     this.busy.set(true);
     this.api
-
       .cancelPolicy(this.policyNumber().trim(), {
         effectiveDate: this.effectiveDate() === '' ? null : this.effectiveDate(),
         agentName,
+        reason: this.reason(),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -140,10 +166,11 @@ export class CancelPolicy {
         },
         error: (error: unknown) => {
           const { fieldErrors, formErrors } = toFormErrors(error, 'CANCELLATION_FAILED');
-          const { agentName: nameError, ...otherErrors } = fieldErrors;
+          const { agentName: nameError, reason: reasonError, ...otherErrors } = fieldErrors;
           if (nameError !== undefined) {
             this.agentName.reportProblem(nameError);
           }
+          this.reasonError.set(reasonError ?? null);
           this.errors.set([...Object.values(otherErrors), ...formErrors]);
           this.busy.set(false);
         },

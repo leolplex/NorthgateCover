@@ -21,6 +21,7 @@ const cancelled = {
       amount: -211.73,
       recordedBy: 'Ben Ruiz',
       recordedAt: '2027-07-15T08:00:00Z',
+      recordedOn: '2027-07-15',
       reason: 'Policy cancelled',
     },
   ],
@@ -59,7 +60,9 @@ describe('005:US1 005:FR-007 CancelPolicy, the Cancel policy page', () => {
   }
 
   function type(name: string, value: string): void {
-    const input = root().querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+    const input = root().querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      `input[name="${name}"], textarea[name="${name}"]`,
+    )!;
     input.value = value;
     input.dispatchEvent(new Event('input'));
   }
@@ -72,11 +75,15 @@ describe('005:US1 005:FR-007 CancelPolicy, the Cancel policy page', () => {
   it('005:US1-AS1 sends the number, the date and the name, and shows the cancelled policy', async () => {
     type('policyNumber', ' P-000001 ');
     type('effectiveDate', '2027-07-15');
+    type('reason', 'Business closed');
 
     await submit();
 
     expect(api.sent).toEqual([
-      { policyNumber: 'P-000001', request: { effectiveDate: '2027-07-15', agentName: 'Ben Ruiz' } },
+      {
+        policyNumber: 'P-000001',
+        request: { effectiveDate: '2027-07-15', agentName: 'Ben Ruiz', reason: 'Business closed' },
+      },
     ]);
     const shown = root().textContent?.replace(/\s+/g, ' ') ?? '';
     expect(shown).toContain('Policy P-000001 cancelled');
@@ -108,6 +115,37 @@ describe('005:US1 005:FR-007 CancelPolicy, the Cancel policy page', () => {
     expect(root().querySelector('[role="alert"]')?.textContent?.trim()).toBe(
       'Policy P-000001 is not active and cannot be changed.',
     );
+  });
+
+  it('009:US2-AS3 009:FR-002 asks for the reason and shows its server message on the field', async () => {
+    const field = root().querySelector('textarea[name="reason"]');
+    expect(field?.hasAttribute('required')).toBe(true);
+    // No client limit: the server counts after trimming (009:EC-002).
+    expect(field?.hasAttribute('maxlength')).toBe(false);
+    api.result = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 400,
+          error: {
+            status: 400,
+            errors: [
+              {
+                code: 'CANCELLATION_REASON_REQUIRED',
+                field: 'reason',
+                message: 'Enter why the policy is cancelled, in 500 characters or fewer.',
+              },
+            ],
+          },
+        }),
+    );
+
+    await submit();
+
+    expect(api.sent[0].request.reason).toBe('');
+    expect(root().querySelector('[data-testid="reason-error"]')?.textContent?.trim()).toBe(
+      'Enter why the policy is cancelled, in 500 characters or fewer.',
+    );
+    expect(root().querySelector('.errors')).toBeNull();
   });
 
   it('005:FR-006 a failure without a Problem body shows CANCELLATION_FAILED', async () => {

@@ -12,7 +12,7 @@ public sealed record IssuePolicyRequestDto(string? QuoteReference, string? Agent
 
 /// <summary>The body of POST /api/policies/{policyNumber}/endorsements (004 contracts/openapi.yaml).</summary>
 /// <summary>The body of POST /api/policies/{policyNumber}/cancellation (005 contracts/openapi.yaml).</summary>
-public sealed record CancelPolicyRequestDto(string? EffectiveDate, string? AgentName);
+public sealed record CancelPolicyRequestDto(string? EffectiveDate, string? AgentName, string? Reason);
 
 /// <summary>The body of POST /api/policies/{policyNumber}/endorsements (004 contracts/openapi.yaml).</summary>
 public sealed record EndorsePolicyRequestDto(decimal? InsuredValue, string? EffectiveDate, string? AgentName);
@@ -27,6 +27,7 @@ public sealed record PremiumMovementDto(
     decimal Amount,
     string RecordedBy,
     DateTimeOffset RecordedAt,
+    DateOnly RecordedOn,
     string Reason);
 
 /// <summary>An issued policy (contracts/openapi.yaml Policy). Status and types are upper-case codes.</summary>
@@ -74,6 +75,7 @@ public sealed record PolicyDto(
                 movement.Amount,
                 movement.RecordedBy,
                 movement.RecordedAt.ToUniversalTime(),
+                movement.RecordedOn,
                 movement.Reason))]);
     }
 }

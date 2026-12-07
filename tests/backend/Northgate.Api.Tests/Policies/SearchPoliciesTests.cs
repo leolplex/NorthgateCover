@@ -24,7 +24,7 @@ public sealed class SearchPoliciesTests : IDisposable
             Assert.Equal(HttpStatusCode.Created, (await _api.Issue(new { quoteReference = reference, agentName = "Ana Garcia" })).StatusCode);
         }
         _api.SetToday(2027, 7, 15);
-        Assert.Equal(HttpStatusCode.OK, (await _api.Cancel("P-000002", new { effectiveDate = "2027-07-15", agentName = "Ben Ruiz" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _api.Cancel("P-000002", new { effectiveDate = "2027-07-15", agentName = "Ben Ruiz", reason = "Business closed" })).StatusCode);
     }
 
     private async Task<JsonElement> Search(string query)
