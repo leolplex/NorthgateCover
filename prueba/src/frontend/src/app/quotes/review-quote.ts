@@ -9,6 +9,9 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { Quote, ReviewQuoteRequest } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { toFormErrors } from '../core/api/problem-details';
@@ -16,37 +19,66 @@ import { AgentName } from '../core/agent-name';
 import { QuoteApi } from './quote-api';
 
 /**
- * Approve, or decline with a reason, a quote that needs review (008:FR-003). The reviewer is
- * the name in the header, as for issuing; without one nothing is sent. The server checks the
- * reason and the quote; its messages show here, a name error on the header's field.
+ * Approve, or decline with a reason, a quote that needs review (008:FR-003). Decline… first
+ * asks for the reason (011:FR-004). The reviewer is the name in the header, as for issuing;
+ * without one nothing is sent. The server checks the reason and the quote; its messages show
+ * here, a name error on the header's field.
  */
 @Component({
   selector: 'app-review-quote',
+  imports: [MatButtonModule, MatFormFieldModule, MatInputModule],
   template: `
     <section class="review-actions" aria-labelledby="review-heading">
-      <h2 id="review-heading">Review</h2>
-      <label for="review-reason">Reason, to decline</label>
-      <textarea
-        id="review-reason"
-        name="reason"
-        rows="2"
-        [value]="reason()"
-        (input)="reason.set($any($event.target).value)"
-      ></textarea>
-      <div class="buttons">
-        <button type="button" data-testid="approve" [disabled]="busy()" (click)="send('APPROVE')">
-          Approve
-        </button>
-        <button
-          type="button"
-          class="decline"
-          data-testid="decline"
-          [disabled]="busy()"
-          (click)="send('DECLINE')"
-        >
-          Decline
-        </button>
-      </div>
+      <h2 id="review-heading">Review decision</h2>
+      @if (declining()) {
+        <mat-form-field appearance="outline">
+          <mat-label>Reason for declining</mat-label>
+          <textarea
+            matInput
+            name="reason"
+            rows="2"
+            [value]="reason()"
+            (input)="reason.set($any($event.target).value)"
+          ></textarea>
+        </mat-form-field>
+        <div class="buttons">
+          <button
+            mat-stroked-button
+            type="button"
+            class="danger"
+            data-testid="confirm-decline"
+            [disabled]="busy()"
+            (click)="send('DECLINE')"
+          >
+            Decline
+          </button>
+          <button mat-button type="button" [disabled]="busy()" (click)="declining.set(false)">
+            Back
+          </button>
+        </div>
+      } @else {
+        <div class="buttons">
+          <button
+            mat-flat-button
+            type="button"
+            data-testid="approve"
+            [disabled]="busy()"
+            (click)="send('APPROVE')"
+          >
+            Approve
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            class="danger"
+            data-testid="decline"
+            [disabled]="busy()"
+            (click)="declining.set(true)"
+          >
+            Decline…
+          </button>
+        </div>
+      }
       @if (nameMissing() && agentNameValue() === null) {
         <p class="errors" role="alert">{{ nameRequiredMessage }}</p>
       }
@@ -73,37 +105,10 @@ import { QuoteApi } from './quote-api';
       font-weight: 600;
     }
 
-    textarea {
-      padding: 0.5rem 0.75rem;
-      border: 1px solid var(--mat-sys-outline);
-      border-radius: 6px;
-      font: inherit;
-    }
-
     .buttons {
       display: flex;
+      flex-wrap: wrap;
       gap: 0.75rem;
-    }
-
-    button {
-      padding: 0.5rem 1.25rem;
-      border: none;
-      border-radius: 6px;
-      background: #111827;
-      color: #f9fafb;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    button.decline {
-      background: var(--mat-sys-error);
-      color: var(--mat-sys-on-error);
-    }
-
-    button:disabled {
-      opacity: 0.6;
-      cursor: progress;
     }
 
     .errors,
@@ -128,6 +133,8 @@ export class ReviewQuote {
   private readonly agentName = inject(AgentName);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Decline… was chosen: the reason field and the Decline that sends it are shown (011:FR-004). */
+  protected readonly declining = signal(false);
   protected readonly reason = signal('');
   protected readonly busy = signal(false);
   protected readonly errors = signal<string[]>([]);

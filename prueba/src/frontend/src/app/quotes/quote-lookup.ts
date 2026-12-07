@@ -54,19 +54,20 @@ import { ReviewQuote } from './review-quote';
       @if (lookup.blockedBy && lookup.status !== 'ISSUED') {
         <p class="blocked" data-testid="blocked-by">{{ lookup.blockedBy.message }}</p>
       }
-      @if (reviewable()) {
-        <app-review-quote
-          [quoteReference]="lookup.quote.reference"
-          (reviewed)="applyReview($event)"
-          (refused)="refresh(lookup.quote.reference, $event)"
-        />
-      }
       @if (options(); as quoteOptions) {
         <app-quote-result
           [quote]="lookup.quote"
           [options]="quoteOptions"
           [issuable]="lookup.status === 'VALID' && lookup.blockedBy === null"
           (issued)="markIssued($event)"
+        />
+      }
+      <!-- The decision comes after the quote being decided (011:FR-004). -->
+      @if (reviewable()) {
+        <app-review-quote
+          [quoteReference]="lookup.quote.reference"
+          (reviewed)="applyReview($event)"
+          (refused)="refresh(lookup.quote.reference, $event)"
         />
       }
     }

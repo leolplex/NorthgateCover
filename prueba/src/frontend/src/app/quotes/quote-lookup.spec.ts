@@ -342,6 +342,16 @@ describe('003:US3 QuoteLookup, the Find quote page', () => {
       expect(issueAction()).toBeNull();
     });
 
+    it('011:FR-004 the decision comes after the quote being decided', async () => {
+      await find('Q-000001');
+
+      const document = root().querySelector('app-quote-result')!;
+      const decision = root().querySelector('app-review-quote')!;
+      expect(
+        document.compareDocumentPosition(decision) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
     it('008:US2-AS2 Approve sends the header name and shows the quote again', async () => {
       await find('Q-000001');
 
@@ -358,9 +368,10 @@ describe('003:US3 QuoteLookup, the Find quote page', () => {
 
     it('008:US2-AS3 008:EC-003 Decline sends the reason as typed', async () => {
       await find('Q-000001');
+      await click('decline');
       await typeReason('Value not supported');
 
-      await click('decline');
+      await click('confirm-decline');
 
       expect(quotes.reviews[0].request).toEqual({
         decision: 'DECLINE',
@@ -431,8 +442,9 @@ describe('003:US3 QuoteLookup, the Find quote page', () => {
     it('008:FR-005 a review that gets no readable answer shows QUOTE_REVIEW_FAILED', async () => {
       quotes.reviewResult = throwError(() => new HttpErrorResponse({ status: 0 }));
       await find('Q-000001');
-
       await click('decline');
+
+      await click('confirm-decline');
 
       expect(text('review-errors')).toBe(clientErrorMessage('QUOTE_REVIEW_FAILED'));
     });

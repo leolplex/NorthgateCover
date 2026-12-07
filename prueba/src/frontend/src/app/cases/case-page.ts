@@ -13,17 +13,19 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { QuoteOptions } from '../core/api/api-models';
+import { Quote, QuoteOptions } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { toFormErrors } from '../core/api/problem-details';
 import { displayBusinessDate } from '../core/business-date';
+import { formatAmount } from '../core/money';
 import { PolicyTimeline } from '../policies/policy-timeline';
 import { QuoteApi } from '../quotes/quote-api';
 import { QuoteResult } from '../quotes/quote-result';
+import { ReviewQuote } from '../quotes/review-quote';
 import { CaseApi, CaseData } from './case-api';
 import { CaseActivity } from './case-activity';
 import { CaseProgress } from './case-progress';
-import { caseActivity, caseSteps } from './case-state';
+import { caseActivity, caseSteps, nextAction } from './case-state';
 
 /**
  * One case: a quote and, once issued, its policy (011:FR-001). It shows where the case stands,
@@ -32,7 +34,15 @@ import { caseActivity, caseSteps } from './case-state';
  */
 @Component({
   selector: 'app-case-page',
-  imports: [CaseActivity, CaseProgress, MatButtonModule, PolicyTimeline, QuoteResult, RouterLink],
+  imports: [
+    CaseActivity,
+    CaseProgress,
+    MatButtonModule,
+    PolicyTimeline,
+    QuoteResult,
+    ReviewQuote,
+    RouterLink,
+  ],
   template: `
     @if (errors().length > 0) {
       <div class="errors" role="alert" data-testid="case-errors">
@@ -57,8 +67,19 @@ import { caseActivity, caseSteps } from './case-state';
         </div>
       }
 
+      @if (notice().length > 0) {
+        <div class="notice" role="alert" data-testid="case-notice">
+          @for (message of notice(); track $index) {
+            <p>{{ message }}</p>
+          }
+        </div>
+      }
+
       <div class="body">
         <div class="main">
+          @if (reviewWhy(); as why) {
+            <p class="review-why" role="status" data-testid="review-why">{{ why }}</p>
+          }
           @if (found.policy; as policy) {
             <app-policy-timeline [policy]="policy" />
           }
@@ -67,6 +88,13 @@ import { caseActivity, caseSteps } from './case-state';
               [quote]="found.quoteToIssue.quote"
               [options]="quoteOptions"
               [issuable]="false"
+            />
+          }
+          @if (action() === 'review') {
+            <app-review-quote
+              [quoteReference]="found.quoteToIssue.quote.reference"
+              (reviewed)="applyReview($event)"
+              (refused)="load(found.quoteToIssue.quote.reference, $event)"
             />
           }
         </div>
@@ -108,6 +136,23 @@ import { caseActivity, caseSteps } from './case-state';
 
     .errors p {
       margin: 0;
+    }
+
+    .notice {
+      color: var(--mat-sys-error);
+    }
+
+    .notice p {
+      margin: 0;
+    }
+
+    /* Information, not an error (011:FR-004). */
+    .review-why {
+      margin: 0;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
     }
 
     .stopped {
@@ -160,6 +205,8 @@ export class CasePage {
   protected readonly data = signal<CaseData | null>(null);
   protected readonly options = signal<QuoteOptions | null>(null);
   protected readonly errors = signal<string[]>([]);
+  /** A refused action's messages, shown over the reloaded case. */
+  protected readonly notice = signal<string[]>([]);
 
   protected readonly steps = computed(() => {
     const found = this.data();
@@ -173,6 +220,17 @@ export class CasePage {
   protected readonly stopped = computed(
     () => this.steps().find((step) => step.state === 'stopped') ?? null,
   );
+  /** The action the case offers now (011:FR-003). */
+  protected readonly action = computed(() => nextAction(this.steps()));
+  /** Why the quote needs review, shown before the quote while Review is current (011:FR-004). */
+  protected readonly reviewWhy = computed(() => {
+    const quote = this.data()?.quoteToIssue.quote;
+    if (this.action() !== 'review' || !quote) {
+      return null;
+    }
+    const threshold = formatAmount(quote.review.threshold ?? 0);
+    return `Needs review: the insured value ${formatAmount(quote.insuredValue)} is ${threshold} or more.`;
+  });
   protected readonly typeName = computed(() => {
     const quote = this.data()?.quoteToIssue.quote;
     const type = this.options()?.businessTypes.find((t) => t.code === quote?.businessType);
@@ -199,19 +257,38 @@ export class CasePage {
     });
   }
 
-  /** Loads the case; a refusal (not found) shows the server's message, never a blank page. */
-  protected load(reference: string): void {
+  /**
+   * The review was saved: show the returned quote at once, then load the case again for the
+   * server's state (011:FR-006).
+   */
+  protected applyReview(quote: Quote): void {
+    const found = this.data();
+    if (found !== null) {
+      this.data.set({ ...found, quoteToIssue: { ...found.quoteToIssue, quote } });
+    }
+    this.load(quote.reference);
+  }
+
+  /**
+   * Loads the case; a refusal (not found) shows the server's message, never a blank page.
+   * `notice` is an action's refusal to keep showing over the reloaded case (011:EC-003).
+   */
+  protected load(reference: string, notice: string[] = []): void {
     this.loading?.unsubscribe();
     this.errors.set([]);
+    this.notice.set([]);
     this.loading = this.cases
       .loadCase(reference)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (found) => this.data.set(found),
+        next: (found) => {
+          this.data.set(found);
+          this.notice.set(notice);
+        },
         error: (error: unknown) => {
           const { fieldErrors, formErrors } = toFormErrors(error, 'CASE_LOAD_FAILED');
           this.data.set(null);
-          this.errors.set([...Object.values(fieldErrors), ...formErrors]);
+          this.errors.set([...notice, ...Object.values(fieldErrors), ...formErrors]);
         },
       });
   }

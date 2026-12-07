@@ -3,7 +3,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of, throwError } from 'rxjs';
-import { Policy, Quote, QuoteOptions } from '../core/api/api-models';
+import { AgentName } from '../core/agent-name';
+import { Policy, Quote, QuoteOptions, ReviewQuoteRequest } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { APP_FEATURES } from '../core/features';
 import { routes } from '../app.routes';
@@ -105,22 +106,32 @@ class FakeCaseApi {
 }
 
 class FakeQuoteApi {
+  reviews: { reference: string; request: ReviewQuoteRequest }[] = [];
+  reviewResult: Observable<Quote> = of(approved);
+
   getOptions(): Observable<QuoteOptions> {
     return of(options);
+  }
+
+  reviewQuote(reference: string, request: ReviewQuoteRequest): Observable<Quote> {
+    this.reviews.push({ reference, request });
+    return this.reviewResult;
   }
 }
 
 describe('011:FR-001 CasePage, one page per case', () => {
   let fixture: ComponentFixture<CasePage>;
   let api: FakeCaseApi;
+  let quotes: FakeQuoteApi;
 
   beforeEach(() => {
     api = new FakeCaseApi();
+    quotes = new FakeQuoteApi();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: CaseApi, useValue: api },
-        { provide: QuoteApi, useClass: FakeQuoteApi },
+        { provide: QuoteApi, useValue: quotes },
       ],
     });
   });
@@ -244,6 +255,152 @@ describe('011:FR-001 CasePage, one page per case', () => {
     await fixture.whenStable();
 
     expect(api.requested).toEqual(['Q-000028', 'Q-000029']);
+  });
+
+  describe('011:FR-004 review on the case', () => {
+    const atReview: CaseData = {
+      quoteToIssue: {
+        quote,
+        status: 'VALID',
+        policyNumber: null,
+        blockedBy: {
+          code: 'QUOTE_REVIEW_REQUIRED',
+          field: 'quoteReference',
+          message: 'Quote Q-000028 needs review before a policy can be issued.',
+        },
+      },
+      policy: null,
+    };
+    const afterApproval: CaseData = {
+      quoteToIssue: { quote: approved, status: 'VALID', policyNumber: null, blockedBy: null },
+      policy: null,
+    };
+
+    function button(testId: string): HTMLButtonElement | null {
+      return root().querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+    }
+
+    async function click(testId: string): Promise<void> {
+      button(testId)!.click();
+      await fixture.whenStable();
+    }
+
+    function currentStep(): string | null | undefined {
+      return root().querySelector('app-case-progress li[aria-current="step"] .label')?.textContent;
+    }
+
+    beforeEach(() => {
+      localStorage.clear();
+      TestBed.inject(AgentName).set('Ana Garcia');
+      api.result = of(atReview);
+    });
+
+    afterEach(() => TestBed.inject(AgentName).clear());
+
+    it('011:FR-004 011:US2-AS2 shows why review is needed, then the quote, then the decision', async () => {
+      await render();
+
+      const why = root().querySelector('[data-testid="review-why"]')!;
+      const document = root().querySelector('app-quote-result')!;
+      const decision = root().querySelector('app-review-quote')!;
+      expect(why.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'Needs review: the insured value 1,200,000.00 is 1,000,000.00 or more.',
+      );
+      expect(why.compareDocumentPosition(document) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(
+        document.compareDocumentPosition(decision) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(button('approve')?.textContent?.trim()).toBe('Approve');
+      expect(button('decline')?.textContent?.trim()).toBe('Decline…');
+    });
+
+    it('011:FR-004 011:US2-AS2 "needs review" is information, not an error', async () => {
+      await render();
+
+      const why = root().querySelector('[data-testid="review-why"]')!;
+      expect(why.getAttribute('role')).toBe('status');
+      expect(why.closest('[role="alert"]')).toBeNull();
+      expect(root().querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('011:FR-004 Decline… asks for the reason before anything is sent', async () => {
+      await render();
+      expect(root().querySelector('textarea[name="reason"]')).toBeNull();
+
+      await click('decline');
+
+      expect(root().querySelector('textarea[name="reason"]')).not.toBeNull();
+      expect(quotes.reviews).toEqual([]);
+    });
+
+    it('011:FR-014 011:US2-AS2 011:FR-006 Approve posts the 008 review body and the case moves on', async () => {
+      await render();
+      api.result = of(afterApproval);
+
+      await click('approve');
+
+      expect(quotes.reviews).toEqual([
+        {
+          reference: 'Q-000028',
+          request: { decision: 'APPROVE', reviewerName: 'Ana Garcia', reason: null },
+        },
+      ]);
+      expect(api.requested).toEqual(['Q-000028', 'Q-000028']);
+      expect(currentStep()).toBe('Policy');
+      expect(root().querySelector('app-review-quote')).toBeNull();
+    });
+
+    it('011:FR-014 011:US2-AS2 Decline sends the reason as typed', async () => {
+      await render();
+      await click('decline');
+      const field = root().querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!;
+      field.value = 'Kitchen fire risk';
+      field.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+
+      await click('confirm-decline');
+
+      expect(quotes.reviews[0].request).toEqual({
+        decision: 'DECLINE',
+        reviewerName: 'Ana Garcia',
+        reason: 'Kitchen fire risk',
+      });
+    });
+
+    it('011:FR-006 011:EC-003 a refused review reloads the case and keeps the message', async () => {
+      quotes.reviewResult = throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: {
+              status: 409,
+              errors: [
+                {
+                  code: 'QUOTE_ALREADY_REVIEWED',
+                  field: 'quoteReference',
+                  message: 'Quote Q-000028 has already been reviewed.',
+                },
+              ],
+            },
+          }),
+      );
+      await render();
+      api.result = of(afterApproval);
+
+      await click('approve');
+
+      expect(api.requested).toEqual(['Q-000028', 'Q-000028']);
+      expect(text('[data-testid="case-notice"]')).toBe('Quote Q-000028 has already been reviewed.');
+      expect(currentStep()).toBe('Policy');
+    });
+
+    it('011:FR-003 no review decision is offered once the quote is reviewed', async () => {
+      api.result = of(afterApproval);
+      await render();
+
+      expect(root().querySelector('app-review-quote')).toBeNull();
+      expect(root().querySelector('[data-testid="review-why"]')).toBeNull();
+    });
   });
 });
 
