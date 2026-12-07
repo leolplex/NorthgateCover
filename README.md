@@ -158,7 +158,6 @@ Known limits:
 - The production frontend bundle is about 730 kB, over Angular's 500 kB warning budget. Not
   addressed yet. The IBM Plex fonts are self-hosted files outside that figure; the browser
   downloads only the weights and character sets a page uses.
-- The pre-commit hook's worst case is about 11 seconds, just over its 10-second budget.
 - A raw `INSERT OR REPLACE` on Policy's tables gets past the append-only triggers; the
   application never issues one.
 
