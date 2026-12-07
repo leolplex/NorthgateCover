@@ -99,8 +99,8 @@ Directory.Build.props              # nullable, warnings as errors, analyzers (sh
 .editorconfig
 CLAUDE.md                          # conventions the quality loop reads
 .config/dotnet-tools.json          # dotnet-ef local tool
-.githooks/                         # pre-commit, pre-push → scripts/preflight.ps1
-.github/workflows/ci.yml           # runs scripts/preflight.ps1 -Stage ci
+../.githooks/                      # at the git root: pre-commit, pre-push → scripts/preflight.ps1
+../.github/workflows/ci.yml        # at the git root: runs scripts/preflight.ps1 -Stage ci
 scripts/
 ├── preflight.ps1                  # shift-left Policy commands per stage (PowerShell 5.1+ compatible)
 ├── install-hooks.ps1              # git config core.hooksPath .githooks

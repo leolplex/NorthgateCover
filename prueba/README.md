@@ -18,7 +18,8 @@ large quotes before issue (R07). The statement is
 - gitleaks, **required to commit**: the pre-commit hook runs a secrets scan and blocks without
   it. Install with `winget install gitleaks` and check with `gitleaks version`.
 - After cloning, run `./scripts/install-hooks.ps1` once. It points `core.hooksPath` at
-  `.githooks/`, which runs `scripts/preflight.ps1` before each commit and push.
+  `.githooks/` at the git root (one level above `prueba/`), which runs `scripts/preflight.ps1`
+  before each commit and push.
 - No database install: SQLite is embedded and the API creates `northgate.db` on first run.
 
 ## Backend layout
@@ -98,7 +99,7 @@ coverage check and the error catalog check:
 ./scripts/preflight.ps1 -Stage pre-push
 ```
 
-CI (`.github/workflows/ci.yml`) runs `preflight.ps1 -Stage ci`, which adds the vulnerable-package
+CI (`../.github/workflows/ci.yml`, at the git root) runs `preflight.ps1 -Stage ci`, which adds the vulnerable-package
 check, `npm audit` and a flaky-test rerun.
 
 ## Persistence: SQLite through EF Core
