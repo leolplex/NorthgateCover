@@ -40,11 +40,22 @@ namespace Northgate.Quoting.Infrastructure.Persistence.Migrations
                 table: "QuoteReviews",
                 column: "QuoteId",
                 unique: true);
+
+            // A review never changes and is never removed (008:FR-003, constitution Principle IV).
+            migrationBuilder.Sql(
+                "CREATE TRIGGER QuoteReviews_NoUpdate BEFORE UPDATE ON QuoteReviews " +
+                "BEGIN SELECT RAISE(ABORT, 'Quote reviews are immutable'); END;");
+            migrationBuilder.Sql(
+                "CREATE TRIGGER QuoteReviews_NoDelete BEFORE DELETE ON QuoteReviews " +
+                "BEGIN SELECT RAISE(ABORT, 'Quote reviews are immutable'); END;");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("DROP TRIGGER IF EXISTS QuoteReviews_NoDelete;");
+            migrationBuilder.Sql("DROP TRIGGER IF EXISTS QuoteReviews_NoUpdate;");
+
             migrationBuilder.DropTable(
                 name: "QuoteReviews");
         }

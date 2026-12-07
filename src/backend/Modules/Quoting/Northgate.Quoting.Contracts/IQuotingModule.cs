@@ -24,4 +24,11 @@ public interface IQuotingModule
     /// endorsement (004 US2-AS4): the error, or null when the value is valid.
     /// </summary>
     QuoteError? CheckInsuredValue(decimal? insuredValue);
+
+    /// <summary>
+    /// Approves, or declines with a reason, a valid quote that needs review, once (008:FR-003):
+    /// field errors first, then not found, expired or not needing review, then already reviewed
+    /// (also when a concurrent review wins, EC-001). Returns the quote with its review.
+    /// </summary>
+    Task<ReviewQuoteResult> ReviewQuoteAsync(ReviewQuote request, CancellationToken cancellationToken);
 }
