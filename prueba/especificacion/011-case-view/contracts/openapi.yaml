@@ -1,0 +1,64 @@
+openapi: 3.1.0
+info: {title: Northgate Cover — case view (011), version: 0.11.0}
+paths:
+  /api/quotes:
+    get:
+      operationId: searchQuotes
+      tags: [Quotes]
+      parameters:
+        - {name: q, in: query, required: false, schema: {type: string}, description: Quote reference (exact) or part of a business name}
+        - {name: page, in: query, required: false, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: pageSize, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200':
+          description: One page of matches, newest quote first, each with its issue status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, pageSize, totalItems, totalPages]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [reference, businessName, createdOn, annualPremium, reviewNeeded, reviewDecision, issueStatus, policyNumber]
+                      properties:
+                        reference: {type: string, example: Q-000028}
+                        businessName: {type: string, example: Harbour Kitchen}
+                        createdOn: {type: string, format: date}
+                        annualPremium: {type: number, example: 4488.00}
+                        reviewNeeded: {type: boolean}
+                        reviewDecision: {type: [string, 'null'], enum: [APPROVED, DECLINED, null]}
+                        issueStatus: {type: string, enum: [VALID, EXPIRED, ISSUED]}
+                        policyNumber: {type: [string, 'null'], example: P-000009}
+                  page: {type: integer}
+                  pageSize: {type: integer}
+                  totalItems: {type: integer}
+                  totalPages: {type: integer}
+        '400':
+          description: SEARCH_PAGE_INVALID
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+        '500':
+          description: INTERNAL_ERROR
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+components:
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: [string, 'null']}
+        errors:
+          type: array
+          items: {$ref: '#/components/schemas/ProblemError'}
+    ProblemError:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string}
+        field: {type: [string, 'null']}
+        message: {type: string}
