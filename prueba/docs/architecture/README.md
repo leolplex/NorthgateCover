@@ -32,4 +32,4 @@ with dashed borders and arrows: a direction only, with no spec or code yet.
 | — | [Issue a policy](target-dynamic-issue-policy.md) | R02 with a transactional outbox \* feeding the Document Service \* |
 
 Update a diagram in the same change that moves the thing it draws. The diagrams are generated
-with the `c4-architecture` skill (`.claude/skills/c4-architecture/`).
+with the `c4-architecture` skill (`.claude/skills/c4-architecture/`, at the git root).

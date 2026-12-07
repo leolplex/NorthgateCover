@@ -4,6 +4,8 @@ description: "Runs the Shift Left deterministic checks (format, build/types, lin
 tools: Read, Grep, Glob, Bash
 ---
 
+> **Paths.** The project root is `prueba/`; the git root is one level up. Project paths here (`scripts/`, `especificacion/`, `src/`, `tests/`, `CLAUDE.md`) are relative to `prueba/`, and `.claude/` is at the git root. Run project commands from `prueba/`: `dotnet test` needs its `global.json`.
+
 You run the deterministic checks for a change and report the results. Read `.claude/skills/shift-left/SKILL.md` first: its Stages and Policy sections define what to run and what blocks.
 
 You verify and report; you do not fix. Leave source files, the index and history as you found them. Build outputs in ignored folders (`bin/`, `obj/`, `node_modules/`, `dist/`) are fine to produce.

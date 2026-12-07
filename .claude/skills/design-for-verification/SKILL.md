@@ -5,7 +5,7 @@ description: "Make intent executable: turn acceptance criteria into tests before
 
 # Design for Verification
 
-Source pattern: [especificacion/Patterns/Design for Verification.md](../../../especificacion/Patterns/Design%20for%20Verification.md).
+Source pattern: [especificacion/Patterns/Design for Verification.md](../../../prueba/especificacion/Patterns/Design%20for%20Verification.md).
 
 Expected behavior is written down **before** implementation and lives next to the code as **executable** evidence. Review then asks "does the implementation satisfy the defined expectations?" instead of "does this code look reasonable?". The verification artifacts are part of the implementation: they land in the same increment as the code they verify, never as a follow-up.
 

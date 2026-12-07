@@ -191,7 +191,7 @@ Cut, and why:
 
 - **Tool:** Claude Code (VS Code, Claude Opus 5.5) with Spec Kit. Every feature went through
   specify, clarify, plan, tasks and implement.
-- **Guardrails:** the project skills and reviewer agents in `.claude/`, plus the preflight
+- **Guardrails:** the project skills and reviewer agents in `.claude/` at the git root, plus the preflight
   checks on every commit and push. Tests were written first, from the spec IDs.
 - **Corrections to its output:**
   - package versions for the wrong .NET version;

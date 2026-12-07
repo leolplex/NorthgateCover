@@ -5,7 +5,7 @@ description: "Deliver code changes as small, single-purpose increments. Use when
 
 # Small Incremental Changes
 
-Source pattern: [especificacion/Patterns/Small Incremental Changes.md](../../../especificacion/Patterns/Small%20Incremental%20Changes.md).
+Source pattern: [especificacion/Patterns/Small Incremental Changes.md](../../../prueba/especificacion/Patterns/Small%20Incremental%20Changes.md).
 
 Every change ships as a sequence of **increments**. An increment is single-purpose: it has exactly one **kind**, stays within the **thresholds**, leaves the build and tests green, and lands as its own commit. A reviewer (human or agent) can say in one sentence what it does and why it is safe, and can revert or bisect it alone.
 

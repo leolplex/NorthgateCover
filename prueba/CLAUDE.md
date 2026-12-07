@@ -53,11 +53,11 @@ The constitution is `.specify/memory/constitution.md`; feature specs live in
 
 ## Workflow skills
 
-- [small-incremental-changes](.claude/skills/small-incremental-changes/SKILL.md): one kind per
-  commit, within the size thresholds; [split-change](.claude/skills/split-change/SKILL.md).
-- [shift-left](.claude/skills/shift-left/SKILL.md): `scripts/preflight.ps1 -Stage <stage>`;
-  [encode-check](.claude/skills/encode-check/SKILL.md).
-- [design-for-verification](.claude/skills/design-for-verification/SKILL.md): tests first, from
-  the spec IDs; [replay-regression](.claude/skills/replay-regression/SKILL.md).
-- [code-quality-loop](.claude/skills/code-quality-loop/SKILL.md): find → fix → re-check before
-  each commit and push; [tune-quality-loop](.claude/skills/tune-quality-loop/SKILL.md).
+- [small-incremental-changes](../.claude/skills/small-incremental-changes/SKILL.md): one kind per
+  commit, within the size thresholds; [split-change](../.claude/skills/split-change/SKILL.md).
+- [shift-left](../.claude/skills/shift-left/SKILL.md): `scripts/preflight.ps1 -Stage <stage>`;
+  [encode-check](../.claude/skills/encode-check/SKILL.md).
+- [design-for-verification](../.claude/skills/design-for-verification/SKILL.md): tests first, from
+  the spec IDs; [replay-regression](../.claude/skills/replay-regression/SKILL.md).
+- [code-quality-loop](../.claude/skills/code-quality-loop/SKILL.md): find → fix → re-check before
+  each commit and push; [tune-quality-loop](../.claude/skills/tune-quality-loop/SKILL.md).
