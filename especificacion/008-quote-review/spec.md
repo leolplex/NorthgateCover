@@ -73,3 +73,15 @@ with it, so a change applies to quotes created afterwards; existing quotes keep 
 - Anyone can review (no roles or authentication, as for agents today); the reviewer's name is
   typed and trusted. A reviewer may be the agent who priced the quote.
 - No review queue or list; a reviewer finds the quote by its reference.
+- The threshold must be positive with at most 2 decimals, or the API does not start. A threshold
+  above the largest insured value is allowed: no new quote then needs review. That is how review
+  is turned off.
+- A decision is read after trimming spaces, as other text fields are. An approval needs no reason
+  and ignores any reason sent with it; only a decline keeps one.
+- Only expiry stops a review (EC-002). A quote whose start date has passed can still be reviewed,
+  though it cannot be issued (003's `QUOTE_START_DATE_PASSED`). The checks run in this order:
+  the fields, then not found, then expired, then not needed, then already reviewed.
+- 002:FR-005 ("no schema change to an R01 database") is read as "R01's own tables, objects and
+  rows stay unchanged". Later Quoting migrations may add tables to it, as 003 did for Policy.
+- Two reviews at the same time are settled by the database's unique index on the quote's review.
+  The race is proven with a store that saves a winning review just before the losing one.
