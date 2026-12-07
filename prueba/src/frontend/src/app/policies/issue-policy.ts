@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
 import { Policy } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { toFormErrors } from '../core/api/problem-details';
@@ -23,7 +24,7 @@ import { PolicyApi } from './policy-api';
  */
 @Component({
   selector: 'app-issue-policy',
-  imports: [IssuedPolicy],
+  imports: [IssuedPolicy, MatButtonModule],
   template: `
     @if (nameMissing() && agentNameValue() === null) {
       <p class="errors" role="alert">{{ nameRequiredMessage }}</p>
@@ -39,6 +40,7 @@ import { PolicyApi } from './policy-api';
       <app-issued-policy [policy]="issued" />
     } @else {
       <button
+        mat-flat-button
         type="button"
         class="issue"
         data-testid="issue-policy"
@@ -58,19 +60,6 @@ import { PolicyApi } from './policy-api';
 
     .issue {
       align-self: flex-start;
-      padding: 0.5rem 1.25rem;
-      border: none;
-      border-radius: 6px;
-      background: #111827;
-      color: #f9fafb;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .issue:disabled {
-      opacity: 0.6;
-      cursor: progress;
     }
 
     .errors {

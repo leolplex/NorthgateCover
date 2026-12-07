@@ -4,10 +4,17 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { AgentName } from '../core/agent-name';
-import { Policy, Quote, QuoteOptions, ReviewQuoteRequest } from '../core/api/api-models';
+import {
+  IssuePolicyRequest,
+  Policy,
+  Quote,
+  QuoteOptions,
+  ReviewQuoteRequest,
+} from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { APP_FEATURES } from '../core/features';
 import { routes } from '../app.routes';
+import { PolicyApi } from '../policies/policy-api';
 import { QuoteApi } from '../quotes/quote-api';
 import { QuotePage } from '../quotes/quote-page';
 import { CaseApi, CaseData } from './case-api';
@@ -119,22 +126,48 @@ class FakeQuoteApi {
   }
 }
 
+class FakePolicyApi {
+  issued: IssuePolicyRequest[] = [];
+  issueResult: Observable<Policy> = of(policy);
+
+  issuePolicy(request: IssuePolicyRequest): Observable<Policy> {
+    this.issued.push(request);
+    return this.issueResult;
+  }
+}
+
 describe('011:FR-001 CasePage, one page per case', () => {
   let fixture: ComponentFixture<CasePage>;
   let api: FakeCaseApi;
   let quotes: FakeQuoteApi;
+  let policies: FakePolicyApi;
 
   beforeEach(() => {
     api = new FakeCaseApi();
     quotes = new FakeQuoteApi();
+    policies = new FakePolicyApi();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: CaseApi, useValue: api },
         { provide: QuoteApi, useValue: quotes },
+        { provide: PolicyApi, useValue: policies },
       ],
     });
   });
+
+  function button(testId: string): HTMLButtonElement | null {
+    return root().querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+  }
+
+  async function click(testId: string): Promise<void> {
+    button(testId)!.click();
+    await fixture.whenStable();
+  }
+
+  function currentStep(): string | null | undefined {
+    return root().querySelector('app-case-progress li[aria-current="step"] .label')?.textContent;
+  }
 
   async function render(reference = 'Q-000028'): Promise<void> {
     fixture = TestBed.createComponent(CasePage);
@@ -165,14 +198,14 @@ describe('011:FR-001 CasePage, one page per case', () => {
     expect(text('app-case-activity li')).toContain('Quote Q-000028 priced');
   });
 
-  it('011:FR-001 the quote is shown without its own Issue action (actions come with US2)', async () => {
+  it('011:FR-001 the quote document has no Issue action of its own; the case offers it', async () => {
     api.result = of({
       quoteToIssue: { quote: approved, status: 'VALID', policyNumber: null, blockedBy: null },
       policy: null,
     });
     await render();
 
-    expect(root().querySelector('app-issue-policy')).toBeNull();
+    expect(root().querySelector('app-quote-result app-issue-policy')).toBeNull();
   });
 
   it('011:US1-AS3 an issued case shows the policy, its status and its history with the quote', async () => {
@@ -275,19 +308,6 @@ describe('011:FR-001 CasePage, one page per case', () => {
       quoteToIssue: { quote: approved, status: 'VALID', policyNumber: null, blockedBy: null },
       policy: null,
     };
-
-    function button(testId: string): HTMLButtonElement | null {
-      return root().querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
-    }
-
-    async function click(testId: string): Promise<void> {
-      button(testId)!.click();
-      await fixture.whenStable();
-    }
-
-    function currentStep(): string | null | undefined {
-      return root().querySelector('app-case-progress li[aria-current="step"] .label')?.textContent;
-    }
 
     beforeEach(() => {
       localStorage.clear();
@@ -400,6 +420,87 @@ describe('011:FR-001 CasePage, one page per case', () => {
 
       expect(root().querySelector('app-review-quote')).toBeNull();
       expect(root().querySelector('[data-testid="review-why"]')).toBeNull();
+    });
+  });
+
+  describe('011:US2-AS3 issue on the case', () => {
+    const readyToIssue: CaseData = {
+      quoteToIssue: { quote: approved, status: 'VALID', policyNumber: null, blockedBy: null },
+      policy: null,
+    };
+    const issued: CaseData = {
+      quoteToIssue: {
+        quote: approved,
+        status: 'ISSUED',
+        policyNumber: 'P-000010',
+        blockedBy: null,
+      },
+      policy,
+    };
+
+    beforeEach(() => {
+      localStorage.clear();
+      TestBed.inject(AgentName).set('Luis Perez');
+      api.result = of(readyToIssue);
+    });
+
+    afterEach(() => TestBed.inject(AgentName).clear());
+
+    it('011:US2-AS3 a quote ready to issue offers Issue policy', async () => {
+      await render();
+
+      expect(currentStep()).toBe('Policy');
+      expect(button('issue-policy')?.textContent?.trim()).toBe('Issue policy');
+    });
+
+    it('011:FR-014 011:US2-AS3 011:FR-006 Issue posts the 003 body and the case shows the policy on the same page', async () => {
+      await render();
+      api.result = of(issued);
+
+      await click('issue-policy');
+
+      expect(policies.issued).toEqual([{ quoteReference: 'Q-000028', agentName: 'Luis Perez' }]);
+      expect(api.requested).toEqual(['Q-000028', 'Q-000028']);
+      expect(currentStep()).toBe('Changes');
+      expect(text('app-policy-timeline [data-testid="policy-number"]')).toBe('P-000010');
+      expect(root().querySelector('app-issued-policy')).toBeNull();
+      expect(button('issue-policy')).toBeNull();
+    });
+
+    it('011:FR-006 the issued policy shows even when the reload after it fails', async () => {
+      await render();
+      api.result = throwError(() => new HttpErrorResponse({ status: 0 }));
+
+      await click('issue-policy');
+
+      expect(currentStep()).toBe('Changes');
+      expect(text('app-policy-timeline [data-testid="policy-number"]')).toBe('P-000010');
+    });
+
+    it('011:US2-AS6 a refused issue shows the server message on the case', async () => {
+      policies.issueResult = throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 422,
+            error: {
+              status: 422,
+              errors: [
+                {
+                  code: 'QUOTE_EXPIRED',
+                  field: 'quoteReference',
+                  message: 'Quote Q-000028 expired on 2027-01-06. Create a new quote.',
+                },
+              ],
+            },
+          }),
+      );
+      await render();
+
+      await click('issue-policy');
+
+      expect(root().textContent).toContain(
+        'Quote Q-000028 expired on 2027-01-06. Create a new quote.',
+      );
     });
   });
 });

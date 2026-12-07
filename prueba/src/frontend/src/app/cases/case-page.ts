@@ -13,11 +13,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { Quote, QuoteOptions } from '../core/api/api-models';
+import { Policy, Quote, QuoteOptions } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { toFormErrors } from '../core/api/problem-details';
 import { displayBusinessDate } from '../core/business-date';
 import { formatAmount } from '../core/money';
+import { IssuePolicy } from '../policies/issue-policy';
 import { PolicyTimeline } from '../policies/policy-timeline';
 import { QuoteApi } from '../quotes/quote-api';
 import { QuoteResult } from '../quotes/quote-result';
@@ -37,6 +38,7 @@ import { caseActivity, caseSteps, nextAction } from './case-state';
   imports: [
     CaseActivity,
     CaseProgress,
+    IssuePolicy,
     MatButtonModule,
     PolicyTimeline,
     QuoteResult,
@@ -88,6 +90,12 @@ import { caseActivity, caseSteps, nextAction } from './case-state';
               [quote]="found.quoteToIssue.quote"
               [options]="quoteOptions"
               [issuable]="false"
+            />
+          }
+          @if (action() === 'issue') {
+            <app-issue-policy
+              [quoteReference]="found.quoteToIssue.quote.reference"
+              (issued)="applyIssue($event)"
             />
           }
           @if (action() === 'review') {
@@ -270,6 +278,26 @@ export class CasePage {
   }
 
   /**
+   * The policy was issued: the case shows it at once, Policy done and Changes current, in place
+   * of the issue action, then loads again for the server's state (011:US2-AS3).
+   */
+  protected applyIssue(policy: Policy): void {
+    const found = this.data();
+    if (found !== null) {
+      this.data.set({
+        quoteToIssue: {
+          ...found.quoteToIssue,
+          status: 'ISSUED',
+          policyNumber: policy.policyNumber,
+          blockedBy: null,
+        },
+        policy,
+      });
+    }
+    this.load(policy.quoteReference);
+  }
+
+  /**
    * Loads the case; a refusal (not found) shows the server's message, never a blank page.
    * `notice` is an action's refusal to keep showing over the reloaded case (011:EC-003).
    */
@@ -287,8 +315,14 @@ export class CasePage {
         },
         error: (error: unknown) => {
           const { fieldErrors, formErrors } = toFormErrors(error, 'CASE_LOAD_FAILED');
+          const messages = [...notice, ...Object.values(fieldErrors), ...formErrors];
+          if (this.data()?.quoteToIssue.quote.reference === reference) {
+            // Reloading after an action: keep the case as last shown, with the message.
+            this.notice.set(messages);
+            return;
+          }
           this.data.set(null);
-          this.errors.set([...notice, ...Object.values(fieldErrors), ...formErrors]);
+          this.errors.set(messages);
         },
       });
   }
