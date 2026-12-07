@@ -1,6 +1,6 @@
 # Feature Specification: Case view
 
-**Feature Branch**: `feat/ux-ui` | **Created**: 2026-12-07 | **Status**: Draft
+**Feature Branch**: `feat/ux-ui` | **Created**: 2026-12-07 | **Status**: Implemented
 
 **Input**: "UX/UI option C: case view with a lifecycle stepper. Keep it simple." Design reference:
 the Option C artboard of the canvas "Northgate Cover — three UX/UI options". Tests qualify IDs

@@ -8,10 +8,11 @@ An Angular app on a .NET Web API for Northgate's agents. They can:
 - read its history (R05) and search policies (R06);
 - review large quotes before issue (R07).
 
-Every premium movement records who, when and why (NFR1).
+Every premium movement records who, when and why (NFR1). Each business case (a quote and, once
+issued, its policy) is worked on one page, found from the header search (feature 011).
 
 The brief is [ENUNCIADO.md](ENUNCIADO.md). The specifications, written before the code, are in
-[especificacion/](especificacion/), one folder per feature (001–009). Each has a spec, a plan,
+[especificacion/](especificacion/), one folder per feature (001–011). Each has a spec, a plan,
 tasks and a `quickstart.md` with manual checks.
 
 ## Prerequisites
@@ -75,9 +76,9 @@ From a clean checkout, with the prerequisites installed:
    npm start
    ```
 
-4. Open http://localhost:4200 and enter your name in the header. From there you can create a
-   quote and issue it, or use Find quote, Endorse policy, Cancel policy, Policy history and
-   Search policies.
+4. Open http://localhost:4200 and enter your name in the header. Price a quote under New quote:
+   its case opens, and the next step (review, issue, endorse or cancel) is on that page. Use the
+   header search to find a case again.
 
 5. To stop, press Ctrl+C in each terminal. To start again with no data, delete
    `src/backend/Northgate.Api/northgate.db`.
@@ -169,6 +170,22 @@ Built, kept minimal from R03 on:
 - **R07**: quotes of 1,000,000.00 or more need a reviewer to approve them before issue. Set the
   threshold with `Review:InsuredValueThreshold`.
 
+Case view (feature 011): one page per business case.
+
+- **A case** is a quote and, once issued, its policy, at `/cases/{Q- or P- number}`. A stepper
+  shows Quote → Review → Policy → Changes, and only the current step's action is offered: the
+  review decision (after why review is needed and the quote), Issue, or Endorse and Cancel with
+  the current values and the dates allowed. Below it, the case's activity: who did what, when.
+- **Search**: the header box opens a case from a Q- or P- number, or lists the quotes whose
+  business name contains the text at `/cases?q=`, from `GET /api/quotes?q=&page=`. Its errors
+  keep the Problem format and the catalogued codes.
+- **Old addresses**: `/quotes/find`, `/policies/history`, `/policies/endorse`,
+  `/policies/cancel` and `/policies/search` now open the case or the case search.
+- **No new rules**: the case sends the same requests as the pages it replaced.
+- Proof: the specs in `src/frontend/src/app/cases/` (`case-page.spec.ts` for the steps and
+  actions, `controls.spec.ts` for one set of buttons, fields and dates), `app.spec.ts` for the
+  old addresses, and `SearchQuotesTests` and `CaseViewContractTests` for the quote search.
+
 NFR1 (feature 009): traceability of premium movements.
 
 - Every movement records the agent's name, the moment in UTC with its Madrid business date
@@ -182,7 +199,7 @@ NFR1 (feature 009): traceability of premium movements.
 Cut, and why:
 
 - **Login and roles**: the agent types their name and it is trusted.
-- **Searching quotes and a review queue**: you find a quote by its reference.
+- **A review queue**: a quote that needs review is found by its reference or business name.
 - **Rate changes and currencies other than euros**: out of scope.
 - **Known limits**: the frontend bundle is over Angular's 500 kB warning budget. A raw
   `INSERT OR REPLACE` would get past the triggers, but the app never issues one.

@@ -84,7 +84,7 @@ its case (quickstart 1 and 4).
 
 ## Phase 8: Polish
 
-- [ ] T026 (docs) README: a "Case view (feature 011)" section (what a case is, the routes, the quote search, which tests prove it); spec Status Implemented; tasks ticked
+- [X] T026 (docs) README: a "Case view (feature 011)" section (what a case is, the routes, the quote search, which tests prove it); spec Status Implemented; tasks ticked
 - [ ] T027 (test) When feature 010 is on main: add `searchQuotes GET /api/quotes?page=0 → 400` to `ErrorContractSweepTests.Refusals` (plan Notes)
 - [ ] T028 Run quickstart.md by hand against the running app, including step 6 at 390 × 844 on every remaining page (SC-003); then the pre-push preflight, `increment-reviewer` and `verification-reviewer` before the PR
 
