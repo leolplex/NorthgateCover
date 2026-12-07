@@ -1,6 +1,7 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, of, switchMap } from 'rxjs';
-import { Policy, QuoteToIssue } from '../core/api/api-models';
+import { Policy, QuoteSearchPage, QuoteToIssue } from '../core/api/api-models';
 import { PolicyApi } from '../policies/policy-api';
 
 /** What a case page reads: the quote with its issue status, and its policy once issued. */
@@ -15,6 +16,7 @@ export interface CaseData {
  */
 @Injectable({ providedIn: 'root' })
 export class CaseApi {
+  private readonly http = inject(HttpClient);
   private readonly policies = inject(PolicyApi);
 
   loadCase(reference: string): Observable<CaseData> {
@@ -29,5 +31,14 @@ export class CaseApi {
             : of<CaseData>({ quoteToIssue, policy: null }),
         ),
       );
+  }
+
+  /** One page of quotes matching the text, newest first; empty text lists every quote (011:FR-009). */
+  searchQuotes(q: string, page: number): Observable<QuoteSearchPage> {
+    let params = new HttpParams().set('page', page);
+    if (q.trim().length > 0) {
+      params = params.set('q', q.trim());
+    }
+    return this.http.get<QuoteSearchPage>('/api/quotes', { params });
   }
 }

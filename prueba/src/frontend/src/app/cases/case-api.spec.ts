@@ -86,4 +86,23 @@ describe('011:FR-001 CaseApi, a case loaded from the quote and its policy (resea
     expect(error).toBeInstanceOf(HttpErrorResponse);
     expect((error as HttpErrorResponse).status).toBe(404);
   });
+
+  it('011:FR-009 searchQuotes sends the trimmed text and the page', async () => {
+    const page = { items: [], page: 2, pageSize: 20, totalItems: 0, totalPages: 0 };
+    const found = firstValueFrom(api.searchQuotes('  harbour ', 2));
+    const request = http.expectOne((r) => r.url === '/api/quotes');
+    expect(request.request.params.get('q')).toBe('harbour');
+    expect(request.request.params.get('page')).toBe('2');
+    request.flush(page);
+
+    expect(await found).toEqual(page);
+  });
+
+  it('011:FR-009 empty text is not sent, so every quote is listed', async () => {
+    const found = firstValueFrom(api.searchQuotes('   ', 1));
+    const request = http.expectOne((r) => r.url === '/api/quotes');
+    expect(request.request.params.has('q')).toBe(false);
+    request.flush({ items: [], page: 1, pageSize: 20, totalItems: 0, totalPages: 0 });
+    await found;
+  });
 });

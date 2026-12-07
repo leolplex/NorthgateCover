@@ -27,6 +27,7 @@ import { CaseApi, CaseData } from './case-api';
 import { CaseActivity } from './case-activity';
 import { CaseCancel } from './case-cancel';
 import { CaseEndorse } from './case-endorse';
+import { CaseSearchBox } from './case-search-box';
 import { CaseProgress } from './case-progress';
 import { caseActivity, caseSteps, nextAction } from './case-state';
 
@@ -42,6 +43,7 @@ import { caseActivity, caseSteps, nextAction } from './case-state';
     CaseCancel,
     CaseEndorse,
     CaseProgress,
+    CaseSearchBox,
     IssuePolicy,
     MatButtonModule,
     PolicyTimeline,
@@ -56,7 +58,10 @@ import { caseActivity, caseSteps, nextAction } from './case-state';
           <p>{{ message }}</p>
         }
       </div>
-      <a mat-stroked-button routerLink="/">New quote</a>
+      <div class="not-found">
+        <app-case-search-box />
+        <a mat-stroked-button routerLink="/">New quote</a>
+      </div>
     }
     @if (data(); as found) {
       <header class="case-head">
@@ -208,6 +213,18 @@ import { caseActivity, caseSteps, nextAction } from './case-state';
       border-radius: 8px;
       background: var(--mat-sys-tertiary-container);
       color: var(--mat-sys-on-tertiary-container);
+    }
+
+    .not-found {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.75rem;
+      max-width: 32rem;
+    }
+
+    .not-found app-case-search-box {
+      align-self: stretch;
     }
 
     .changes {

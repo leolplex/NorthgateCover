@@ -271,7 +271,7 @@ describe('011:FR-001 CasePage, one page per case', () => {
     expect(link?.getAttribute('href')).toBe('/');
   });
 
-  it('011:EC-001 a reference no quote has shows the server message, never a blank page', async () => {
+  it('011:EC-001 a reference no quote has shows the server message and the search, never a blank page', async () => {
     api.result = throwError(
       () =>
         new HttpErrorResponse({
@@ -291,6 +291,7 @@ describe('011:FR-001 CasePage, one page per case', () => {
     expect(text('[role="alert"]')).toBe('No quote has this reference.');
     expect(root().querySelector('app-case-progress')).toBeNull();
     expect(text('a[href="/"]')).toBe('New quote');
+    expect(root().querySelector('app-case-search-box input[name="q"]')).not.toBeNull();
   });
 
   it('011:FR-001 when the server cannot be reached, says the case could not be loaded', async () => {
