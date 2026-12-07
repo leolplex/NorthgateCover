@@ -267,6 +267,10 @@ public sealed partial class IssuePolicyTests : IAsyncDisposable
             }
             return inner.FindPolicyNumberAsync(quoteReference, cancellationToken);
         }
+
+        public Task<IReadOnlyDictionary<string, string>> FindPolicyNumbersAsync(
+            IReadOnlyCollection<string> quoteReferences, CancellationToken cancellationToken) =>
+            inner.FindPolicyNumbersAsync(quoteReferences, cancellationToken);
     }
 
     [Fact]

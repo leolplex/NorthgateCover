@@ -287,18 +287,57 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
             return new QuoteCheck(created, null, number, IssueRules.QuoteAlreadyIssued(created.Reference, number), IssueFailure.AlreadyIssued);
         }
 
-        var quote = new IssuableQuote(
-            created.Reference,
-            created.BusinessName,
-            created.BusinessType,
-            created.InsuredValue,
-            created.StartDate,
-            created.TermEndDate,
-            created.Breakdown,
-            created.ValidUntil,
-            ReviewStateOf(created.Review));
+        var quote = ToIssuable(created);
         var ruleError = IssueRules.CheckQuote(quote, today);
         return new QuoteCheck(created, quote, null, ruleError, ruleError is null ? null : IssueFailure.NotIssuable);
+    }
+
+    private static IssuableQuote ToIssuable(CreatedQuote created) => new(
+        created.Reference,
+        created.BusinessName,
+        created.BusinessType,
+        created.InsuredValue,
+        created.StartDate,
+        created.TermEndDate,
+        created.Breakdown,
+        created.ValidUntil,
+        ReviewStateOf(created.Review));
+
+    public async Task<QuoteSearchItemResult> SearchQuotesAsync(QuoteSearch request, CancellationToken cancellationToken)
+    {
+        var found = await quoting.SearchQuotesAsync(request, cancellationToken).ConfigureAwait(false);
+        if (found.Page is not { } page)
+        {
+            return QuoteSearchItemResult.Rejected(
+                found.Errors.Select(error => new PolicyError(error.Code, error.Field, error.Message)).ToArray());
+        }
+
+        var today = calendar.BusinessDateOf(calendar.Now);
+        var numbers = await store.FindPolicyNumbersAsync(
+            page.Items.Select(quote => quote.Reference).ToArray(), cancellationToken).ConfigureAwait(false);
+        return QuoteSearchItemResult.Found(new QuoteSearchItemPage(
+            page.Items.Select(quote =>
+            {
+                var number = numbers.GetValueOrDefault(quote.Reference);
+                // As FindQuoteToIssueAsync: issued, else expired when an issue would be refused as
+                // expired today, else valid.
+                var status = number is not null ? QuoteIssueStatus.Issued
+                    : IssueRules.CheckQuote(ToIssuable(quote), today)?.Code == PolicyErrorCode.QuoteExpired ? QuoteIssueStatus.Expired
+                    : QuoteIssueStatus.Valid;
+                return new QuoteSearchItem(
+                    quote.Reference,
+                    quote.BusinessName,
+                    quote.CreatedOn,
+                    quote.Breakdown.AnnualPremium,
+                    quote.Review.Needed,
+                    quote.Review.Decision,
+                    status,
+                    number);
+            }).ToArray(),
+            page.Page,
+            page.PageSize,
+            page.TotalItems,
+            page.TotalPages));
     }
 
     // Amounts always carry 2 decimals.
