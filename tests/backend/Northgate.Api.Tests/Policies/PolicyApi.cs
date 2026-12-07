@@ -46,6 +46,9 @@ public sealed class PolicyApi : IDisposable
     /// <summary>Moves the business clock to an exact instant, for the midnight edge (EC-001).</summary>
     public void SetNow(DateTimeOffset instant) => _factory.Clock.SetUtcNow(instant);
 
+    public Task<HttpResponseMessage> Get(string path) =>
+        _client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+
     public Task<HttpResponseMessage> Issue(object body) =>
         _client.PostAsJsonAsync(new Uri("/api/policies", UriKind.Relative), body, TestContext.Current.CancellationToken);
 

@@ -70,6 +70,14 @@ public static class ProblemResults
         };
     }
 
+    /// <summary>404 for a lookup that finds no quote; field null (003 error-codes.md QUOTE_NOT_FOUND).</summary>
+    public static IResult QuoteNotFound() => Problem(new ProblemBody(
+        TypeBase + "quote-not-found",
+        "Quote not found.",
+        StatusCodes.Status404NotFound,
+        null,
+        [new ProblemError(PolicyErrorCode.QuoteNotFound, null, PolicyErrorCode.Messages.QuoteNotFound)]));
+
     /// <summary>400 for a body that cannot be read; the only error, field null (EC-015).</summary>
     public static IResult Malformed() => Problem(new ProblemBody(
         TypeBase + "malformed",

@@ -18,8 +18,12 @@ public partial class OpenApiContractTests
         var contract = Operations(await Contract003());
         var generated = Operations(await Generated());
 
-        // getQuoteToIssue arrives with US3 (T017).
-        string[] published = ["GET /api/policy-options getPolicyOptions 200", "POST /api/policies issuePolicy 201,400,409,422,500"];
+        string[] published =
+        [
+            "GET /api/policy-options getPolicyOptions 200",
+            "GET /api/quotes/{reference} getQuoteToIssue 200,404,500",
+            "POST /api/policies issuePolicy 201,400,409,422,500",
+        ];
         Assert.All(published, operation => Assert.Contains(operation, contract));
         Assert.All(published, operation => Assert.Contains(operation, generated));
     }
@@ -32,6 +36,15 @@ public partial class OpenApiContractTests
         var generated = await Generated();
 
         AssertSameShape("PolicyOptions", ResponseSchema(contract, "getPolicyOptions", "200"), ResponseSchema(generated, "getPolicyOptions", "200"));
+
+        var contractLookup = ResponseSchema(contract, "getQuoteToIssue", "200");
+        var generatedLookup = ResponseSchema(generated, "getQuoteToIssue", "200");
+        AssertSameShape("QuoteToIssue", contractLookup, generatedLookup);
+        AssertSameShape("Quote", contractLookup.Properties!["quote"], generatedLookup.Properties!["quote"]);
+        foreach (var status in new[] { "404", "500" })
+        {
+            AssertSameShape($"Problem ({status})", ResponseSchema(contract, "getQuoteToIssue", status), ResponseSchema(generated, "getQuoteToIssue", status));
+        }
 
         var contractPolicy = ResponseSchema(contract, "issuePolicy", "201");
         var generatedPolicy = ResponseSchema(generated, "issuePolicy", "201");

@@ -49,6 +49,7 @@ app.UseNorthgateErrorHandling();
 app.MapOpenApi();
 app.MapQuoteOptions();
 app.MapCreateQuote();
+app.MapQuoteToIssue();
 app.MapPolicyOptions();
 app.MapIssuePolicy();
 
