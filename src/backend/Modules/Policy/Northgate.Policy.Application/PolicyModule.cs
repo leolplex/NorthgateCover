@@ -179,7 +179,9 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
     public Task<EndorsePolicyResult> CancelPolicyAsync(CancelPolicy request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        // The reason is a field like the date and name: all their errors are listed together (009:EC-003).
+        // The reason is a field like the date and name: all their errors are listed together
+        // (009:EC-003). ChangeAsync returns before the change runs when reasonError is set, so
+        // the change only ever sees a checked reason.
         var (reason, reasonError) = EndorseRules.CheckReason(request.Reason);
         return ChangeAsync(
             request.PolicyNumber, request.EffectiveDate, request.AgentName, [],

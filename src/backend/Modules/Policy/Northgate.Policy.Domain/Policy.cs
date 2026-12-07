@@ -177,7 +177,12 @@ public sealed class Policy
     public PolicyError? Cancel(DateOnly effectiveDate, string agentName, string reason, DateTimeOffset now, BusinessCalendar calendar)
     {
         ArgumentNullException.ThrowIfNull(calendar);
-        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        // The domain keeps its own rule (009:FR-002): trimmed, 1–500. Callers check it first.
+        var (checkedReason, reasonError) = EndorseRules.CheckReason(reason);
+        if (reasonError is not null)
+        {
+            throw new ArgumentException(reasonError.Message, nameof(reason));
+        }
         var current = LatestVersion;
         var error = EndorseRules.CheckChange(this, current, effectiveDate, calendar.BusinessDateOf(now));
         if (error is not null)
@@ -192,7 +197,7 @@ public sealed class Policy
             EndorseRules.ProratedAmount(current.AnnualPremium, 0.00m, effectiveDate, StartDate, TermEndDate),
             agentName,
             now,
-            reason));
+            checkedReason!));
         return null;
     }
 

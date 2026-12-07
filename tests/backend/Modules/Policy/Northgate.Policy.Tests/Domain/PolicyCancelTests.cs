@@ -89,6 +89,20 @@ public sealed class PolicyCancelTests
     }
 
     [Fact]
+    [Trait("Spec", "009:FR-002")]
+    public void Policy_Cancel_keeps_the_reason_rule_itself()
+    {
+        var now = IssueCases.AtTenInMadrid(_july15);
+
+        Assert.Throws<ArgumentException>(() => Issued().Cancel(_july15, "Ben Ruiz", "   ", now, IssueCases.Calendar));
+        Assert.Throws<ArgumentException>(() => Issued().Cancel(_july15, "Ben Ruiz", new string('r', 501), now, IssueCases.Calendar));
+
+        var policy = Issued();
+        Assert.Null(policy.Cancel(_july15, "Ben Ruiz", " Business closed ", now, IssueCases.Calendar));
+        Assert.Equal("Business closed", policy.Movements[^1].Reason);
+    }
+
+    [Fact]
     [Trait("Spec", "005:US1-AS4")]
     [Trait("Spec", "009:US2-AS1")]
     public void The_movement_records_who_when_and_why()
