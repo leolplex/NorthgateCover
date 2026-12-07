@@ -24,11 +24,42 @@ pre-commit (find → fix → re-check) and `scripts/preflight.ps1 -Stage pre-com
   - docs/architecture/c4-dynamic-issue-policy.md shows the review check before the policy is saved;
   - the architecture guidance tests (tests/backend/Northgate.ArchitectureTests) still pass.
   Status Implemented; tasks [X].
-- [ ] T007 Run the reviewers on the branch and fix or justify each finding in its own increment:
+- [X] T007 Run the reviewers on the branch and fix or justify each finding in its own increment:
   - `increment-reviewer` (kinds and sizes of every 008 commit);
   - `verification-reviewer` (every 008 ID has a test; contract and error catalogue match);
   - `quality-reviewer` via `code-quality-loop` pre-push (conventions, module boundaries AR-1..AR-5, append-only, security);
   - `preflight` pre-push (12 checks) last; record fixed and justified findings under this task.
+
+  Fixed:
+  - quality F1: the review threshold and the review state are required parameters (refactor).
+  - quality F2: Find quote applies the reviewed quote and looks it up again after a 409 or 422
+    refusal, so stale Approve and Decline go (behavior).
+  - verification: FR-006 restart test; SC-001 tags; EC-003 100-character name and 1-character
+    reason; REQUEST_MALFORMED on the review; an expired quote has no review actions; the check
+    order (expired before already reviewed); `QuoteApi.reviewQuote` spec; the trigger test has its
+    own host (tests).
+  - verification contract: the 008 contract lists REQUEST_MALFORMED, says reason is ignored when
+    approving, and notes the issue refusals; the reviewQuote request and 200 shapes are compared.
+  - verification: every server code in the 008 catalogue is a module constant again, in .NET.
+  - increment: wrong `Size:` counts and stale hashes in three unpushed commit messages reworded
+    (the trees are unchanged).
+
+  Justified:
+  - quality F3, F4 and verification's unspecified behavior 1–5 and questions 1–3 and 5: recorded
+    as spec Assumptions. These cover the threshold rule and turning review off, the trimmed
+    decision, the reason ignored on approval, reviewing a quote whose start date has passed, the
+    order of checks, how 002:FR-005 is read, and how EC-001 is proven.
+  - verification question 4 (whoever priced a quote may approve it): already in the spec's
+    Assumptions; there are no roles yet.
+  - increment, splitting commits over the thresholds (T001, T003, T005, T002's 11 files) and moving
+    `QuoteReview.Create` out of the generated commit: each commit builds and passes its tests, and
+    the branch is squash-merged, so `main` gets 008 as one change. Rebuilding about 20 commits
+    adds risk and changes nothing that ships.
+  - increment, no feature flag: commits in the middle of the branch block issuing quotes of
+    1,000,000.00 or more before Approve exists. They never reach `main` on their own (squash
+    merge), so no user sees that state.
+
+  Preflight pre-push: 12 checks, 0 failed.
 
 Order: T001 → T003 → T004 (backend), T002 after T001, T005 after T003–T004, then T006 and T007.
 MVP: T001–T004 (rule, review and issue block over the API).
