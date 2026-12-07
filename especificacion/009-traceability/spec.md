@@ -85,7 +85,9 @@ and why, with no blanks.
   `CANCELLATION_REASON_REQUIRED`. The Cancel policy page asks for it.
 - **FR-003** A saved movement is never changed or deleted. The store refuses it, and the
   application has no path that tries.
-- **FR-004** Policy history shows who, when and why for every movement (as 006 does today).
+- **FR-004** Policy history shows who, when and why for every movement. "When" is the business
+  date the movement was recorded (Europe/Madrid), given by the server for every movement, with
+  the exact instant kept alongside it.
 - **FR-005** The README states how NFR1 is met and which tests prove it.
 - **FR-006** Every refusal uses the single error format (NFR2), with codes from the error
   catalogue.
@@ -108,5 +110,9 @@ and why, with no blanks.
   insured values) already say why, and stay as they are.
 - Movements already saved keep the reason they were recorded with, including "Policy cancelled".
   Nothing is rewritten.
+- The 500-character limit counts UTF-16 code units after trimming, as the other text limits do,
+  so a character outside the basic range counts as 2. Line breaks are allowed in a reason.
+- The README section (FR-005) is checked by review, not by a test.
+- This Angular app is the only client of the API, so making `reason` required breaks no one else.
 - The cancellation request gains one field, `reason`. A client that does not send it is refused
   with `CANCELLATION_REASON_REQUIRED`, which is the intended change to 005's contract.

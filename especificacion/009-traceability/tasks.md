@@ -22,9 +22,9 @@ each commit, run `code-quality-loop` pre-commit (find → fix → re-check) and
     passed on by src/backend/Northgate.Api/Policies/CancelPolicyEndpoint.cs.
   - **Existing tests**: add `reason` to the cancellation calls in
     tests/backend/Northgate.Api.Tests/Policies/CancelPolicyTests.cs and in
-    tests/backend/Modules/Policy/Northgate.Policy.Tests/Domain/PolicyCancelTests.cs. The contract
-    test for 005 accepts the `reason` that 009 adds (the `added` parameter, read from
-    especificacion/009-traceability/contracts/openapi.yaml).
+    tests/backend/Modules/Policy/Northgate.Policy.Tests/Domain/PolicyCancelTests.cs. No contract
+    test compared 005's request, so none changed here. T007 adds
+    `Feature_009_cancelPolicy_request_matches_the_contract`.
   - **New tests**:
     - Domain: the reason is recorded and trimmed; empty, spaces only and 501 characters are
       refused; exactly 500 is accepted (009:FR-002, EC-002).

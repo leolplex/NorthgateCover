@@ -185,16 +185,18 @@ R07 (feature 008, kept minimal): review of quotes.
 NFR1 (feature 009): traceability of premium movements.
 
 - **Who, when, why.** Every premium movement (issue, endorsement, cancellation) records the
-  agent's name, the moment in UTC, and a reason. None can be empty. The reasons are "Issued from
+  agent's name, the moment in UTC with its Madrid business date (`recordedOn`, given by the
+  server), and a reason. None can be empty. The reasons are "Issued from
   quote Q-…", "Insured value changed from … to …", and for a cancellation the reason the agent
-  types (`CANCELLATION_REASON_REQUIRED` without one). Policy history shows all three for every
-  movement.
+  types (`CANCELLATION_REASON_REQUIRED` without one). Policy history shows "Recorded by
+  <name> on <date>" and the reason for every movement.
 - **Never altered.** `BEFORE UPDATE` and `BEFORE DELETE` triggers on `PremiumMovements` refuse
   any change, and the code has no update or delete path: a correction is always a new movement.
 - **Proof.** `TraceabilityTests` takes one policy through issue, endorsement and cancellation. It
   checks who, when and why for each movement, the exact instants either side of midnight, and
   that UPDATE and DELETE are refused for each type. `PremiumMovementImmutabilityTests` checks
-  that the code offers no setter or update method. Cancellations saved before 009 keep their
+  that the code offers no setter or update method, and scans the Policy module for EF calls or
+  SQL that would change or remove rows. Cancellations saved before 009 keep their
   original reason, "Policy cancelled".
 
 Cut, and why:
