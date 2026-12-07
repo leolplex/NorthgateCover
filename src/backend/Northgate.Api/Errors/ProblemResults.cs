@@ -109,6 +109,34 @@ public static class ProblemResults
         };
     }
 
+    /// <summary>
+    /// A refused review (008 error-codes.md): field errors 400, unknown quote 404 (as the
+    /// lookup), already reviewed 409, expired or not needing review 422.
+    /// </summary>
+    public static IResult ForReview(ReviewFailure failure, IReadOnlyList<QuoteError> errors)
+    {
+        ArgumentNullException.ThrowIfNull(errors);
+        var problems = errors.Select(e => new ProblemError(e.Code, e.Field, e.Message)).ToArray();
+        return failure switch
+        {
+            ReviewFailure.Invalid => Validation(errors),
+            ReviewFailure.QuoteNotFound => QuoteNotFound(),
+            ReviewFailure.AlreadyReviewed => Problem(new ProblemBody(
+                TypeBase + "quote-already-reviewed",
+                "The quote has already been reviewed.",
+                StatusCodes.Status409Conflict,
+                null,
+                problems)),
+            ReviewFailure.NotReviewable => Problem(new ProblemBody(
+                TypeBase + "quote-not-reviewable",
+                "The quote cannot be reviewed.",
+                StatusCodes.Status422UnprocessableEntity,
+                null,
+                problems)),
+            _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, "Unknown review failure."),
+        };
+    }
+
     /// <summary>400 for invalid search parameters (007), every one listed.</summary>
     public static IResult SearchInvalid(IReadOnlyList<PolicyError> errors)
     {

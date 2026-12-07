@@ -68,6 +68,25 @@ public sealed class PolicyApi : IDisposable
         SetToday(2027, 7, 15);
     }
 
+    /// <summary>POST /api/quotes/{reference}/review (008).</summary>
+    public Task<HttpResponseMessage> Review(string quoteReference, object body) =>
+        _client.PostAsJsonAsync(new Uri($"/api/quotes/{quoteReference}/review", UriKind.Relative), body, TestContext.Current.CancellationToken);
+
+    /// <summary>POST /api/quotes/{reference}/review with a raw body, for unreadable JSON (008).</summary>
+    public Task<HttpResponseMessage> ReviewRaw(string quoteReference, string json) =>
+        _client.PostAsync(
+            new Uri($"/api/quotes/{quoteReference}/review", UriKind.Relative),
+            new StringContent(json, Encoding.UTF8, "application/json"),
+            TestContext.Current.CancellationToken);
+
+    /// <summary>Runs plain SQL on the host's database, for append-only checks.</summary>
+    public int Execute(string sql)
+    {
+        using var command = _factory.Connection.CreateCommand();
+        command.CommandText = sql;
+        return command.ExecuteNonQuery();
+    }
+
     public Task<HttpResponseMessage> IssueRaw(string json) =>
         _client.PostAsync(
             new Uri("/api/policies", UriKind.Relative),

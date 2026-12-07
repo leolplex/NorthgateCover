@@ -31,7 +31,7 @@ public sealed class QuoteLookupTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(
             """
-            {"quote":{"reference":"Q-000001","businessName":"Corner Books","businessType":"RETAIL_SHOP","insuredValue":200000.00,"startDate":"2027-01-15","termEndDate":"2028-01-14","breakdown":{"basePremium":420.00,"largeValueLoading":0.00,"minimumAdjustment":0.00,"annualPremium":420.00},"createdOn":"2026-12-05","validUntil":"2027-01-04"},"status":"VALID","policyNumber":null,"blockedBy":null}
+            {"quote":{"reference":"Q-000001","businessName":"Corner Books","businessType":"RETAIL_SHOP","insuredValue":200000.00,"startDate":"2027-01-15","termEndDate":"2028-01-14","breakdown":{"basePremium":420.00,"largeValueLoading":0.00,"minimumAdjustment":0.00,"annualPremium":420.00},"createdOn":"2026-12-05","validUntil":"2027-01-04","review":{"needed":false,"threshold":null,"decision":null,"reviewerName":null,"reviewedOn":null,"reason":null}},"status":"VALID","policyNumber":null,"blockedBy":null}
             """,
             await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }

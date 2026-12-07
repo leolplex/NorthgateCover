@@ -23,6 +23,7 @@ const options: QuoteOptions = {
     { code: 'WORKSHOP', name: 'Workshop', ratePerThousand: 4.5 },
   ],
   rating: { largeValueThreshold: 500000, largeValueLoadingPercent: 10, minimumPremium: 150 },
+  reviewThreshold: 1000000,
 };
 
 describe('QuoteForm', () => {
@@ -68,6 +69,18 @@ describe('QuoteForm', () => {
         root().querySelector('[tabindex]:not([tabindex="0"]):not([tabindex="-1"])'),
       ).toBeNull();
     });
+  });
+
+  it('008:FR-002 008:US1-AS1 shows the review threshold from the options before submitting', async () => {
+    fixture.componentRef.setInput('options', { ...options, reviewThreshold: 500000 });
+    await fixture.whenStable();
+
+    const hint = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="review-hint"]',
+    );
+    expect(hint?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Quotes of €500,000.00 or more need review before a policy can be issued.',
+    );
   });
 
   it('FR-004 lists the business types from the options', async () => {

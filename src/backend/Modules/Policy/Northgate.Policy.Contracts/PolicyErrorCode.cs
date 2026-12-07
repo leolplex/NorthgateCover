@@ -17,6 +17,8 @@ public static class PolicyErrorCode
     public const string QuoteAlreadyIssued = "QUOTE_ALREADY_ISSUED";
     public const string QuoteExpired = "QUOTE_EXPIRED";
     public const string QuoteStartDatePassed = "QUOTE_START_DATE_PASSED";
+    public const string QuoteReviewRequired = "QUOTE_REVIEW_REQUIRED";
+    public const string QuoteReviewDeclined = "QUOTE_REVIEW_DECLINED";
     public const string EffectiveDateRequired = "EFFECTIVE_DATE_REQUIRED";
     public const string PolicyNotFound = "POLICY_NOT_FOUND";
     public const string PolicyNotActive = "POLICY_NOT_ACTIVE";
@@ -36,6 +38,8 @@ public static class PolicyErrorCode
         public const string QuoteAlreadyIssued = "Quote {quoteReference} has already been issued as policy {policyNumber}.";
         public const string QuoteExpired = "Quote {quoteReference} expired on {validUntil}. Create a new quote.";
         public const string QuoteStartDatePassed = "The start date of quote {quoteReference}, {startDate}, has passed. Create a new quote.";
+        public const string QuoteReviewRequired = "Quote {quoteReference} needs review before a policy can be issued.";
+        public const string QuoteReviewDeclined = "Quote {quoteReference} was declined in review and cannot be issued.";
         public const string EffectiveDateRequired = "Enter the effective date.";
         public const string PolicyNotFound = "No policy has this number.";
         public const string PolicyNotActive = "Policy {policyNumber} is not active and cannot be changed.";

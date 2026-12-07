@@ -29,6 +29,7 @@ describe('QuoteApi', () => {
       businessNameMaxLength: 200,
       businessTypes: [{ code: 'OFFICE', name: 'Office', ratePerThousand: 1.2 }],
       rating: { largeValueThreshold: 500000, largeValueLoadingPercent: 10, minimumPremium: 150 },
+      reviewThreshold: 1000000,
     };
 
     const result = firstValueFrom(api.getOptions());
@@ -61,6 +62,14 @@ describe('QuoteApi', () => {
       },
       createdOn: '2026-12-05',
       validUntil: '2027-01-04',
+      review: {
+        needed: false,
+        threshold: null,
+        decision: null,
+        reviewerName: null,
+        reviewedOn: null,
+        reason: null,
+      },
     };
 
     const result = firstValueFrom(api.createQuote(request));
@@ -70,5 +79,18 @@ describe('QuoteApi', () => {
     req.flush(quote, { status: 201, statusText: 'Created' });
 
     expect(await result).toEqual(quote);
+  });
+
+  it('008:FR-003 reviewQuote() posts the request to the encoded reference and returns the quote', async () => {
+    const request = { decision: 'DECLINE' as const, reviewerName: 'Ana Garcia', reason: 'No' };
+    const reviewed = { reference: 'Q-000001' } as Quote;
+
+    const result = firstValueFrom(api.reviewQuote('Q 1/2', request));
+    const req = http.expectOne('/api/quotes/Q%201%2F2/review');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(request);
+    req.flush(reviewed);
+
+    expect(await result).toEqual(reviewed);
   });
 });

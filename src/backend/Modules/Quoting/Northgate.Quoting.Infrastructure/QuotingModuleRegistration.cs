@@ -18,7 +18,8 @@ public static class QuotingModuleRegistration
 {
     /// <summary>
     /// Registers IQuotingModule with the business calendar (section BusinessCalendar), the
-    /// validator, and QuotingDbContext on connection string Northgate (001 research R-05).
+    /// review threshold (section Review), the validator, and QuotingDbContext on connection
+    /// string Northgate (001 research R-05).
     /// </summary>
     public static IServiceCollection AddQuotingModule(this IServiceCollection services, IConfiguration configuration)
     {
@@ -28,6 +29,13 @@ public static class QuotingModuleRegistration
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<IOptions<BusinessCalendarOptions>>().Value));
         services.AddSingleton<QuoteRequestValidator>();
+
+        // Review:InsuredValueThreshold, checked when the host starts (008:FR-006).
+        services.AddOptions<ReviewOptions>()
+            .Bind(configuration.GetSection("Review"))
+            .Validate(options => options.IsValid(), "Review:InsuredValueThreshold must be a positive amount with at most 2 decimals.")
+            .ValidateOnStart();
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<ReviewOptions>>().Value);
 
         services.AddDbContext<QuotingDbContext>(options =>
             options.UseSqlite(configuration.GetConnectionString("Northgate")));

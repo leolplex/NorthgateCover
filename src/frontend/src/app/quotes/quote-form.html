@@ -24,6 +24,10 @@
   <mat-form-field appearance="outline" class="field-value">
     <mat-label>Insured value (€)</mat-label>
     <input matInput class="amount" type="number" step="0.01" formControlName="insuredValue" />
+    <mat-hint data-testid="review-hint"
+      >Quotes of {{ euro(options().reviewThreshold) }} or more need review before a policy can be
+      issued.</mat-hint
+    >
     <mat-error>{{ errorFor('insuredValue') }}</mat-error>
   </mat-form-field>
 

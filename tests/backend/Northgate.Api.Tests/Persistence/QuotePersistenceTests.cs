@@ -52,7 +52,7 @@ public sealed class QuotePersistenceTests : IDisposable
     {
         // Created on 2028-01-15, so a 29 February start is inside the 60-day window (FR-006).
         var createdAt = new DateTimeOffset(2028, 1, 15, 10, 0, 0, TimeSpan.FromHours(1));
-        var original = Quote.Create("Big Workshop", BusinessType.Workshop, 500_000.01m, new DateOnly(2028, 2, 29), _calendar, createdAt);
+        var original = Quote.Create("Big Workshop", BusinessType.Workshop, 500_000.01m, new DateOnly(2028, 2, 29), _calendar, createdAt, Quote.DefaultReviewThreshold);
         var id = Save(original);
 
         using var db = NewContext();

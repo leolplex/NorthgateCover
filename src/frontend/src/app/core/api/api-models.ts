@@ -1,5 +1,5 @@
 // Types for the frontend-backend contract: especificacion/001-quote/contracts/openapi.yaml and
-// especificacion/003-issue-policy/contracts/openapi.yaml.
+// especificacion/003-issue-policy/contracts/openapi.yaml, with 008's review of quotes.
 
 export type BusinessTypeCode = 'OFFICE' | 'RETAIL_SHOP' | 'RESTAURANT' | 'WORKSHOP';
 
@@ -28,6 +28,8 @@ export interface QuoteOptions {
   businessNameMaxLength: number;
   businessTypes: BusinessTypeOption[];
   rating: RatingParameters;
+  /** Quotes at or above this insured value need review before issue (008:FR-002). */
+  reviewThreshold: number;
 }
 
 export interface CreateQuoteRequest {
@@ -54,6 +56,25 @@ export interface Quote {
   breakdown: PremiumBreakdown;
   createdOn: BusinessDate;
   validUntil: BusinessDate;
+  review: QuoteReview;
+}
+
+/** Whether a quote needs review and why, and once reviewed who decided what (008). */
+export interface QuoteReview {
+  needed: boolean;
+  /** The threshold when the quote was created, if it needed review. */
+  threshold: number | null;
+  decision: 'APPROVED' | 'DECLINED' | null;
+  reviewerName: string | null;
+  reviewedOn: BusinessDate | null;
+  reason: string | null;
+}
+
+/** The body of POST /api/quotes/{reference}/review (008). */
+export interface ReviewQuoteRequest {
+  decision: 'APPROVE' | 'DECLINE';
+  reviewerName: string | null;
+  reason: string | null;
 }
 
 /** Limits the issue form needs (003 PolicyOptions). */

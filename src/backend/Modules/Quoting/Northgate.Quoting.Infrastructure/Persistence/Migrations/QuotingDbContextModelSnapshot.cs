@@ -66,6 +66,77 @@ namespace Northgate.Quoting.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Quotes", (string)null);
                 });
+
+            modelBuilder.Entity("Northgate.Quoting.Domain.QuoteReview", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("QuoteId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("ReviewedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("ReviewedOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReviewerName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuoteId")
+                        .IsUnique();
+
+                    b.ToTable("QuoteReviews", (string)null);
+                });
+
+            modelBuilder.Entity("Northgate.Quoting.Domain.Quote", b =>
+                {
+                    b.OwnsOne("Northgate.Quoting.Domain.ReviewRequirement", "ReviewRequirement", b1 =>
+                        {
+                            b1.Property<int>("QuoteId")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<long>("Threshold")
+                                .HasColumnType("INTEGER");
+
+                            b1.HasKey("QuoteId");
+
+                            b1.ToTable("QuoteReviewRequirements", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("QuoteId");
+                        });
+
+                    b.Navigation("ReviewRequirement");
+                });
+
+            modelBuilder.Entity("Northgate.Quoting.Domain.QuoteReview", b =>
+                {
+                    b.HasOne("Northgate.Quoting.Domain.Quote", null)
+                        .WithOne("Review")
+                        .HasForeignKey("Northgate.Quoting.Domain.QuoteReview", "QuoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Northgate.Quoting.Domain.Quote", b =>
+                {
+                    b.Navigation("Review");
+                });
 #pragma warning restore 612, 618
         }
     }

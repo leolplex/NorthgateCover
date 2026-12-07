@@ -163,6 +163,28 @@
   }
 }
 
+.review {
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: 8px;
+  font-weight: 500;
+
+  &.needed {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+
+  &.approved {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+
+  &.declined {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+}
+
 .timeline {
   display: flex;
   align-items: center;
