@@ -23,11 +23,9 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $FrontendRoot = Join-Path $RepoRoot 'src/frontend'
 $Solution = Join-Path $RepoRoot 'Northgate.slnx'
 $PreCommitBudgetSeconds = 10
-# npx.cmd avoids the npx.ps1 shim, whose stderr Windows PowerShell reports as errors.
-$Npx = 'npx'
+# npm.cmd avoids the npm.ps1 shim, whose stderr Windows PowerShell reports as errors.
 $Npm = 'npm'
 if ($env:OS -eq 'Windows_NT') {
-    $Npx = 'npx.cmd'
     $Npm = 'npm.cmd'
 }
 
@@ -89,6 +87,18 @@ function Get-FrontendRelative {
     return @($Paths | ForEach-Object { $_ -replace '^src/frontend/', '' })
 }
 
+# Runs a frontend tool from node_modules/.bin. Going through npx starts npm first, which costs
+# about half a second per call: two of the pre-commit budget's ten.
+function Invoke-FrontendTool {
+    param(
+        [Parameter(Mandatory)] [string]$Tool,
+        [string[]]$Arguments = @()
+    )
+    $launcher = Join-Path $FrontendRoot "node_modules/.bin/$Tool"
+    if ($env:OS -eq 'Windows_NT') { $launcher += '.cmd' }
+    & $launcher @Arguments
+}
+
 function Assert-NodeModules {
     if (-not (Test-Path (Join-Path $FrontendRoot 'node_modules'))) {
         throw "src/frontend/node_modules is missing. Run: cd src/frontend; npm ci"
@@ -144,7 +154,7 @@ function Invoke-PreCommit {
         Invoke-Check 'prettier --check (staged)' {
             Assert-NodeModules
             Push-Location $FrontendRoot
-            try { & $Npx prettier --check (Get-FrontendRelative $prettierable) }
+            try { Invoke-FrontendTool prettier (@('--check') + (Get-FrontendRelative $prettierable)) }
             finally { Pop-Location }
         }
     }
@@ -154,7 +164,7 @@ function Invoke-PreCommit {
         Invoke-Check 'eslint (staged)' {
             Assert-NodeModules
             Push-Location $FrontendRoot
-            try { & $Npx eslint (Get-FrontendRelative $lintable) }
+            try { Invoke-FrontendTool eslint (Get-FrontendRelative $lintable) }
             finally { Pop-Location }
         }
     }
@@ -165,8 +175,8 @@ function Invoke-PreCommit {
             Assert-NodeModules
             Push-Location $FrontendRoot
             try {
-                & $Npx tsc --noEmit -p tsconfig.app.json
-                if ($LASTEXITCODE -eq 0) { & $Npx tsc --noEmit -p tsconfig.spec.json }
+                Invoke-FrontendTool tsc @('--noEmit', '-p', 'tsconfig.app.json')
+                if ($LASTEXITCODE -eq 0) { Invoke-FrontendTool tsc @('--noEmit', '-p', 'tsconfig.spec.json') }
             }
             finally { Pop-Location }
         }
@@ -215,21 +225,21 @@ function Invoke-AllFileChecks {
     Invoke-Check 'prettier --check (all)' {
         Assert-NodeModules
         Push-Location $FrontendRoot
-        try { & $Npx prettier --check . }
+        try { Invoke-FrontendTool prettier @('--check', '.') }
         finally { Pop-Location }
     }
     Invoke-Check 'ng lint (all)' {
         Assert-NodeModules
         Push-Location $FrontendRoot
-        try { & $Npx ng lint }
+        try { Invoke-FrontendTool ng @('lint') }
         finally { Pop-Location }
     }
     Invoke-Check 'tsc --noEmit' {
         Assert-NodeModules
         Push-Location $FrontendRoot
         try {
-            & $Npx tsc --noEmit -p tsconfig.app.json
-            if ($LASTEXITCODE -eq 0) { & $Npx tsc --noEmit -p tsconfig.spec.json }
+            Invoke-FrontendTool tsc @('--noEmit', '-p', 'tsconfig.app.json')
+            if ($LASTEXITCODE -eq 0) { Invoke-FrontendTool tsc @('--noEmit', '-p', 'tsconfig.spec.json') }
         }
         finally { Pop-Location }
     }
@@ -254,7 +264,7 @@ function Invoke-BackendTests {
 function Invoke-FrontendTests {
     Assert-NodeModules
     Push-Location $FrontendRoot
-    try { & $Npx ng test --watch=false }
+    try { Invoke-FrontendTool ng @('test', '--watch=false') }
     finally { Pop-Location }
 }
 
