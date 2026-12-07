@@ -132,7 +132,7 @@ describe('006:US1 006:FR-004 PolicyHistory, the Policy history page', () => {
     expect(root().querySelector('app-issued-policy')).toBeNull();
   });
 
-  it('006:FR-004 a network failure shows POLICY_LOAD_FAILED', async () => {
+  it('006:FR-002 a network failure shows POLICY_LOAD_FAILED', async () => {
     api.result = throwError(() => new HttpErrorResponse({ status: 0 }));
 
     await open('P-000001');

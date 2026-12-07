@@ -45,6 +45,15 @@ public sealed class GetPolicyTests : IDisposable
                 m.GetProperty("type").GetString(),
                 m.GetProperty("effectiveDate").GetString(),
                 m.GetProperty("amount").GetRawText())));
+        Assert.Equal(
+            [
+                ("Ana Garcia", "Issued from quote Q-000001"),
+                ("Ben Ruiz", "Insured value changed from 200,000.00 to 300,000.00"),
+                ("Ben Ruiz", "Policy cancelled"),
+            ],
+            policy.GetProperty("movements").EnumerateArray().Select(m => (
+                m.GetProperty("recordedBy").GetString(),
+                m.GetProperty("reason").GetString())));
         Assert.Equal(rows, _api.PolicyRows());
     }
 
