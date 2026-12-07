@@ -80,7 +80,7 @@ export interface IssuePolicyRequest {
 }
 
 /** R04 adds CANCELLED, R06 EXPIRED. */
-export type PolicyStatus = 'ACTIVE' | 'CANCELLED';
+export type PolicyStatus = 'ACTIVE' | 'CANCELLED' | 'EXPIRED';
 
 export type PremiumMovementType = 'ISSUE' | 'ENDORSEMENT' | 'CANCELLATION';
 

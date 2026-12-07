@@ -80,7 +80,7 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
             // stopped this one (FR-004, research P-04). Answer as if the check had seen it.
             return await LostRaceAsync(policy.QuoteReference, cancellationToken).ConfigureAwait(false);
         }
-        return IssuePolicyResult.Issued(ToIssued(policy));
+        return IssuePolicyResult.Issued(ToIssued(policy, today));
     }
 
     public Task<EndorsePolicyResult> EndorsePolicyAsync(EndorsePolicy request, CancellationToken cancellationToken)
@@ -102,7 +102,7 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
         var policy = Domain.Policy.TryParseNumber(policyNumber, out var id)
             ? await store.FindAsync(id, cancellationToken).ConfigureAwait(false)
             : null;
-        return policy is null ? null : ToIssued(policy);
+        return policy is null ? null : ToIssued(policy, calendar.BusinessDateOf(calendar.Now));
     }
 
     public Task<EndorsePolicyResult> CancelPolicyAsync(CancelPolicy request, CancellationToken cancellationToken)
@@ -163,7 +163,7 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
             return EndorsePolicyResult.Rejected(EndorseFailure.ChangedConcurrently,
                 [new PolicyError(PolicyErrorCode.PolicyChangedConcurrently, null, PolicyErrorCode.Messages.PolicyChangedConcurrently)]);
         }
-        return EndorsePolicyResult.Endorsed(ToIssued(policy));
+        return EndorsePolicyResult.Endorsed(ToIssued(policy, calendar.BusinessDateOf(now)));
     }
 
     private async Task<IssuePolicyResult> LostRaceAsync(string quoteReference, CancellationToken cancellationToken)
@@ -210,7 +210,7 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
     }
 
     // Amounts always carry 2 decimals.
-    private static IssuedPolicy ToIssued(Domain.Policy policy) => new(
+    private static IssuedPolicy ToIssued(Domain.Policy policy, DateOnly today) => new(
         policy.Number ?? throw new InvalidOperationException("Only a saved policy has a number."),
         policy.QuoteReference,
         policy.BusinessName,
@@ -218,8 +218,8 @@ internal sealed class PolicyModule(BusinessCalendar calendar, IQuotingModule quo
         Money.WithCents(policy.InsuredValue),
         policy.StartDate,
         policy.TermEndDate,
-        policy.Status,
-        Money.WithCents(policy.PremiumInForce),
+        policy.StatusOn(today),
+        Money.WithCents(policy.PremiumInForceOn(today)),
         policy.IssuedOn,
         [.. policy.Versions.Select(version => new PolicyVersionView(
             version.Number,

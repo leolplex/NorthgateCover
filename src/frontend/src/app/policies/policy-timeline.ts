@@ -26,7 +26,7 @@ interface TimelineEvent {
         </h2>
         <span
           class="badge"
-          [class.cancelled]="cancelledOn() !== null"
+          [class.cancelled]="policy().status !== 'ACTIVE'"
           data-testid="policy-status"
           >{{ statusText() }}</span
         >
@@ -276,7 +276,12 @@ export class PolicyTimeline {
 
   protected readonly statusText = computed(() => {
     const cancelledOn = this.cancelledOn();
-    return cancelledOn === null ? 'Active' : `Cancelled from ${displayBusinessDate(cancelledOn)}`;
+    if (cancelledOn !== null) {
+      return `Cancelled from ${displayBusinessDate(cancelledOn)}`;
+    }
+    return this.policy().status === 'EXPIRED'
+      ? `Expired after ${displayBusinessDate(this.policy().termEndDate)}`
+      : 'Active';
   });
 
   /** Summed in cents, so the total is exact. */

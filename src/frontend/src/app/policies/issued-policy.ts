@@ -6,6 +6,7 @@ import { formatEuro } from '../core/money';
 const STATUS_NAMES: Readonly<Record<PolicyStatus, string>> = {
   ACTIVE: 'Active',
   CANCELLED: 'Cancelled',
+  EXPIRED: 'Expired',
 };
 const MOVEMENT_NAMES: Readonly<Record<PremiumMovementType, string>> = {
   ISSUE: 'Issue',
