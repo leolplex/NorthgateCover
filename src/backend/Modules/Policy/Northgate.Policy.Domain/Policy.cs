@@ -110,6 +110,37 @@ public sealed class Policy
         return new IssueDecision(policy, []);
     }
 
+    /// <summary>
+    /// Endorses the policy (004): rates <paramref name="insuredValue"/> for the policy's business
+    /// type and appends version N+1 and one ENDORSEMENT movement with the prorated difference.
+    /// The value and the name are already valid; returns the first rule error, or null when
+    /// endorsed. Nothing earlier changes.
+    /// </summary>
+    public PolicyError? Endorse(decimal insuredValue, DateOnly effectiveDate, string agentName, DateTimeOffset now, BusinessCalendar calendar)
+    {
+        ArgumentNullException.ThrowIfNull(calendar);
+        var current = LatestVersion;
+        var error = EndorseRules.Check(this, current, insuredValue, effectiveDate, calendar.BusinessDateOf(now));
+        if (error is not null)
+        {
+            return error;
+        }
+
+        var breakdown = PremiumCalculator.Calculate(BusinessType, insuredValue);
+        var number = current.Number + 1;
+        _versions.Add(new PolicyVersion(number, effectiveDate, insuredValue, breakdown));
+        _movements.Add(new PremiumMovement(
+            PremiumMovementType.Endorsement,
+            number,
+            effectiveDate,
+            EndorseRules.ProratedAmount(current.AnnualPremium, breakdown.AnnualPremium, effectiveDate, StartDate, TermEndDate),
+            agentName,
+            now,
+            EndorseRules.Reason(current.InsuredValue, insuredValue)));
+        AssertInvariants();
+        return null;
+    }
+
     private void AssertInvariants()
     {
         foreach (var version in _versions)
