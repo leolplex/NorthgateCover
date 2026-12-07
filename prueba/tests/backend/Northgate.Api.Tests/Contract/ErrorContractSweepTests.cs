@@ -9,17 +9,19 @@ using Northgate.Tests.Shared;
 namespace Northgate.Api.Tests.Contract;
 
 /// <summary>
-/// NFR2 for every request (010): every operation that declares a 4xx refuses in the one Problem
-/// format, with catalogued codes and messages, and every contract, the feature contracts and
-/// the generated document, declares its error responses as a Problem.
+/// NFR2 for every request (010): every operation that can refuse (all but those in
+/// <see cref="CannotRefuse"/>) refuses in the one Problem format, with catalogued codes and
+/// messages. Every contract, the feature contracts and the generated document, declares its
+/// error responses as a Problem.
 /// </summary>
 public sealed partial class ErrorContractSweepTests(NorthgateApiFactory factory) : IClassFixture<NorthgateApiFactory>
 {
     private const string ProblemContentType = "application/problem+json";
 
     /// <summary>
-    /// One refusal or more per operation that declares a 4xx: operationId, method, path, JSON
-    /// body (or none), expected status. None needs data set up first.
+    /// One refusal or more per operation that can refuse (every operation not in
+    /// <see cref="CannotRefuse"/>): operationId, method, path, JSON body (or none), expected
+    /// status. None needs data set up first.
     /// </summary>
     public static TheoryData<string, string, string, string?, int> Refusals => new()
     {
