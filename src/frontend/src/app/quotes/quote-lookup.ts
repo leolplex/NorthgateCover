@@ -13,6 +13,7 @@ import { toFormErrors } from '../core/api/problem-details';
 import { PolicyApi } from '../policies/policy-api';
 import { QuoteApi } from './quote-api';
 import { QuoteResult } from './quote-result';
+import { ReviewQuote } from './review-quote';
 
 /**
  * Find a quote by its reference (003 US3, FR-015): the quote as priced, its status, why it
@@ -21,7 +22,7 @@ import { QuoteResult } from './quote-result';
  */
 @Component({
   selector: 'app-quote-lookup',
-  imports: [QuoteResult],
+  imports: [QuoteResult, ReviewQuote],
   template: `
     <h1>Find quote</h1>
     <form class="lookup" (submit)="find($event)" novalidate>
@@ -52,6 +53,12 @@ import { QuoteResult } from './quote-result';
       <p class="status" data-testid="quote-status">{{ statusText() }}</p>
       @if (lookup.blockedBy && lookup.status !== 'ISSUED') {
         <p class="blocked" data-testid="blocked-by">{{ lookup.blockedBy.message }}</p>
+      }
+      @if (reviewable()) {
+        <app-review-quote
+          [quoteReference]="lookup.quote.reference"
+          (reviewed)="refresh(lookup.quote.reference)"
+        />
       }
       @if (options(); as quoteOptions) {
         <app-quote-result
@@ -148,6 +155,16 @@ export class QuoteLookup {
     }
   });
 
+  /** A valid quote that needs review and has none can be approved or declined here (008). */
+  protected readonly reviewable = computed(() => {
+    const lookup = this.found();
+    return (
+      lookup?.status === 'VALID' &&
+      lookup.quote.review.needed &&
+      lookup.quote.review.decision === null
+    );
+  });
+
   constructor() {
     // The quote document shows type names and rates from the options, as on the New quote page.
     this.quotes
@@ -180,7 +197,11 @@ export class QuoteLookup {
       this.errors.set([clientErrorMessage('QUOTE_REFERENCE_REQUIRED')]);
       return;
     }
+    this.refresh(reference);
+  }
 
+  /** Looks the quote up again, after a review, so its status and blockedBy are the server's. */
+  protected refresh(reference: string): void {
     this.errors.set([]);
     this.busy.set(true);
     this.policies

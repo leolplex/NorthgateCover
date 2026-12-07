@@ -1,7 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
-import { Policy, Quote, QuoteOptions, QuoteToIssue } from '../core/api/api-models';
+import {
+  Policy,
+  Quote,
+  QuoteOptions,
+  QuoteToIssue,
+  ReviewQuoteRequest,
+} from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { AgentName } from '../core/agent-name';
 import { PolicyApi } from '../policies/policy-api';
@@ -62,6 +68,13 @@ class FakePolicyApi {
 
 class FakeQuoteApi {
   optionsResult: Observable<QuoteOptions> = of(options);
+  reviews: { reference: string; request: ReviewQuoteRequest }[] = [];
+  reviewResult: Observable<Quote> = of(quote);
+
+  reviewQuote(reference: string, request: ReviewQuoteRequest): Observable<Quote> {
+    this.reviews.push({ reference, request });
+    return this.reviewResult;
+  }
 
   getOptions(): Observable<QuoteOptions> {
     return this.optionsResult;
@@ -262,5 +275,150 @@ describe('003:US3 QuoteLookup, the Find quote page', () => {
     expect(text('quote-status')).toBe('Issued as policy P-000001');
     expect(text('blocked-by')).toBeUndefined();
     localStorage.clear();
+  });
+
+  describe('008:FR-003 review from Find quote', () => {
+    const needsReview: QuoteToIssue = {
+      quote: {
+        ...quote,
+        insuredValue: 1200000,
+        review: { ...quote.review, needed: true, threshold: 1000000 },
+      },
+      status: 'VALID',
+      policyNumber: null,
+      blockedBy: {
+        code: 'QUOTE_REVIEW_REQUIRED',
+        field: 'quoteReference',
+        message: 'Quote Q-000001 needs review before a policy can be issued.',
+      },
+    };
+
+    function button(testId: string): HTMLButtonElement | null {
+      return root().querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+    }
+
+    async function click(testId: string): Promise<void> {
+      button(testId)!.click();
+      await fixture.whenStable();
+    }
+
+    async function typeReason(reason: string): Promise<void> {
+      const field = root().querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!;
+      field.value = reason;
+      field.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    }
+
+    beforeEach(() => {
+      TestBed.inject(AgentName).set('Ana Garcia');
+      policies.lookupResult = of(needsReview);
+    });
+
+    afterEach(() => TestBed.inject(AgentName).clear());
+
+    it('008:US2-AS1 008:FR-002 a valid quote that needs review offers Approve and Decline, not Issue', async () => {
+      await find('Q-000001');
+
+      expect(text('blocked-by')).toBe('Quote Q-000001 needs review before a policy can be issued.');
+      expect(text('review')).toBe(
+        'Needs review: the insured value 1,200,000.00 is 1,000,000.00 or more.',
+      );
+      expect(button('approve')).not.toBeNull();
+      expect(button('decline')).not.toBeNull();
+      expect(issueAction()).toBeNull();
+    });
+
+    it('008:US2-AS2 Approve sends the header name and shows the quote again', async () => {
+      await find('Q-000001');
+
+      await click('approve');
+
+      expect(quotes.reviews).toEqual([
+        {
+          reference: 'Q-000001',
+          request: { decision: 'APPROVE', reviewerName: 'Ana Garcia', reason: null },
+        },
+      ]);
+      expect(policies.lookedUp).toEqual(['Q-000001', 'Q-000001']);
+    });
+
+    it('008:US2-AS3 008:EC-003 Decline sends the reason as typed', async () => {
+      await find('Q-000001');
+      await typeReason('Value not supported');
+
+      await click('decline');
+
+      expect(quotes.reviews[0].request).toEqual({
+        decision: 'DECLINE',
+        reviewerName: 'Ana Garcia',
+        reason: 'Value not supported',
+      });
+    });
+
+    it('008:FR-003 without a name in the header nothing is sent', async () => {
+      TestBed.inject(AgentName).clear();
+      await find('Q-000001');
+
+      await click('approve');
+
+      expect(quotes.reviews).toEqual([]);
+      expect(root().textContent).toContain(clientErrorMessage('AGENT_NAME_REQUIRED'));
+    });
+
+    it('008:FR-005 008:US2-AS4 a refusal shows the server message', async () => {
+      quotes.reviewResult = throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: {
+              status: 409,
+              errors: [
+                {
+                  code: 'QUOTE_ALREADY_REVIEWED',
+                  field: 'quoteReference',
+                  message: 'Quote Q-000001 has already been reviewed.',
+                },
+              ],
+            },
+          }),
+      );
+      await find('Q-000001');
+
+      await click('approve');
+
+      expect(text('review-errors')).toBe('Quote Q-000001 has already been reviewed.');
+    });
+
+    it('008:FR-005 a review that gets no readable answer shows QUOTE_REVIEW_FAILED', async () => {
+      quotes.reviewResult = throwError(() => new HttpErrorResponse({ status: 0 }));
+      await find('Q-000001');
+
+      await click('decline');
+
+      expect(text('review-errors')).toBe(clientErrorMessage('QUOTE_REVIEW_FAILED'));
+    });
+
+    it('008:US2-AS4 a reviewed quote or one that does not need review has no review actions', async () => {
+      policies.lookupResult = of({
+        ...needsReview,
+        quote: {
+          ...needsReview.quote,
+          review: {
+            ...needsReview.quote.review,
+            decision: 'APPROVED',
+            reviewerName: 'Ana Garcia',
+            reviewedOn: '2026-12-05',
+          },
+        },
+        blockedBy: null,
+      });
+      await find('Q-000001');
+      expect(button('approve')).toBeNull();
+      expect(text('review')).toBe('Approved by Ana Garcia on 05 Dec 2026');
+
+      policies.lookupResult = of(valid);
+      await find('Q-000001');
+      expect(button('approve')).toBeNull();
+    });
   });
 });
