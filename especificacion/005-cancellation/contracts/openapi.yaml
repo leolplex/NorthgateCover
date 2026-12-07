@@ -1,0 +1,29 @@
+openapi: 3.1.0
+info: {title: Northgate Cover — cancellation (005), version: 0.5.0}
+paths:
+  /api/policies/{policyNumber}/cancellation:
+    post:
+      operationId: cancelPolicy
+      tags: [Policies]
+      parameters:
+        - {name: policyNumber, in: path, required: true, schema: {type: string, example: P-000001}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CancelPolicyRequest'}
+      responses:
+        '200': {description: Cancelled; the 003 Policy schema with status CANCELLED, content: {application/json: {}}}
+        '400': {description: Invalid fields, content: {application/problem+json: {}}}
+        '404': {description: POLICY_NOT_FOUND, content: {application/problem+json: {}}}
+        '409': {description: POLICY_CHANGED_CONCURRENTLY, content: {application/problem+json: {}}}
+        '422': {description: POLICY_NOT_ACTIVE or a date rule, content: {application/problem+json: {}}}
+        '500': {description: INTERNAL_ERROR, content: {application/problem+json: {}}}
+components:
+  schemas:
+    CancelPolicyRequest:
+      type: object
+      required: [effectiveDate, agentName]
+      properties:
+        effectiveDate: {type: string, format: date}
+        agentName: {type: string}
