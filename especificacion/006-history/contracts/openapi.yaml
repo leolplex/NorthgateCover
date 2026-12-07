@@ -1,0 +1,13 @@
+openapi: 3.1.0
+info: {title: Northgate Cover — policy history (006), version: 0.6.0}
+paths:
+  /api/policies/{policyNumber}:
+    get:
+      operationId: getPolicy
+      tags: [Policies]
+      parameters:
+        - {name: policyNumber, in: path, required: true, schema: {type: string, example: P-000001}}
+      responses:
+        '200': {description: The 003 Policy schema, content: {application/json: {}}}
+        '404': {description: POLICY_NOT_FOUND, content: {application/problem+json: {}}}
+        '500': {description: INTERNAL_ERROR, content: {application/problem+json: {}}}

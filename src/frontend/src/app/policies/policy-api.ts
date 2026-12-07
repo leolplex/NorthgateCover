@@ -27,6 +27,10 @@ export class PolicyApi {
     return this.http.post<Policy>('/api/policies', request);
   }
 
+  getPolicy(policyNumber: string): Observable<Policy> {
+    return this.http.get<Policy>(`/api/policies/${encodeURIComponent(policyNumber)}`);
+  }
+
   cancelPolicy(policyNumber: string, request: CancelPolicyRequest): Observable<Policy> {
     return this.http.post<Policy>(
       `/api/policies/${encodeURIComponent(policyNumber)}/cancellation`,
