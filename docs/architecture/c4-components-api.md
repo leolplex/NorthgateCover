@@ -1,10 +1,10 @@
-# Components — Quote API (as built, feature 002)
+# Components — Quote API (as built, feature 003)
 
 What is inside the Quote API container. It is one deployable built as a modular monolith
-(constitution Principle IX): a **host** with no business logic, the **Quoting module** as a
-vertical slice, and pure **building blocks**. The host reaches the module only through
-`IQuotingModule` in `Northgate.Quoting.Contracts`; the architecture tests (AR-1..AR-5) fail the
-build if that changes.
+(constitution Principle IX): a **host** with no business logic, the **Quoting** and **Policy**
+modules as vertical slices, and pure **building blocks**. The host reaches each module only
+through its contract (`IQuotingModule`, `IPolicyModule`), and Policy reads quotes only through
+`IQuotingModule`; the architecture tests (AR-1..AR-5) fail the build if that changes.
 
 ```mermaid
 flowchart LR
@@ -17,6 +17,9 @@ flowchart LR
       direction TB
       optionsEndpoint["<b>QuoteOptionsEndpoint</b><br/><i>[Minimal API]</i><br/>GET /api/quote-options"]
       createEndpoint["<b>CreateQuoteEndpoint</b><br/><i>[Minimal API]</i><br/>POST /api/quotes"]
+      lookupEndpoint["<b>QuoteToIssueEndpoint</b><br/><i>[Minimal API]</i><br/>GET /api/quotes/{reference}"]
+      policyOptionsEndpoint["<b>PolicyOptionsEndpoint</b><br/><i>[Minimal API]</i><br/>GET /api/policy-options"]
+      issueEndpoint["<b>IssuePolicyEndpoint</b><br/><i>[Minimal API]</i><br/>POST /api/policies"]
       errors["<b>ProblemResults</b><br/><i>[Middleware + helpers]</i><br/>Every error as Problem Details"]
     end
 
@@ -28,6 +31,16 @@ flowchart LR
       quote["<b>Quote</b><br/><i>[Quoting.Domain, aggregate]</i><br/>Immutable priced offer"]
       store["<b>QuoteStore</b><br/><i>[Quoting.Infrastructure]</i><br/>Implements IQuoteStore"]
       dbContext["<b>QuotingDbContext</b><br/><i>[Quoting.Infrastructure, EF Core]</i><br/>Owns the Quotes table"]
+    end
+
+    subgraph policy["Policy module"]
+      direction TB
+      policyContracts["<b>IPolicyModule</b><br/><i>[Policy.Contracts]</i><br/>Options, look up a quote to issue,<br/>issue a policy; results and error codes"]
+      policyModule["<b>PolicyModule</b><br/><i>[Policy.Application]</i><br/>Reads the clock once, checks the quote<br/>and the name, issues, saves"]
+      issueRules["<b>IssueRules</b><br/><i>[Policy.Domain]</i><br/>Agent name, expiry, start date"]
+      policyAggregate["<b>Policy</b><br/><i>[Policy.Domain, aggregate]</i><br/>Version 1 and the issue movement"]
+      policyStore["<b>PolicyStore</b><br/><i>[Policy.Infrastructure]</i><br/>Implements IPolicyStore;<br/>duplicate quote → DuplicateQuoteException"]
+      policyDbContext["<b>PolicyDbContext</b><br/><i>[Policy.Infrastructure, EF Core]</i><br/>Owns Policies, PolicyVersions,<br/>PremiumMovements"]
     end
 
     subgraph blocks["Building blocks — Northgate.BuildingBlocks, pure"]
@@ -46,6 +59,13 @@ flowchart LR
   optionsEndpoint -- "GetQuoteOptions" --> contracts
   createEndpoint -- "CreateQuoteAsync" --> contracts
   createEndpoint -- "rejections via" --> errors
+  webApp -- "Finds a quote, issues a policy" --> lookupEndpoint
+  webApp -- "Reads the name limit" --> policyOptionsEndpoint
+  webApp -- "Issues" --> issueEndpoint
+  lookupEndpoint -- "FindQuoteToIssueAsync" --> policyContracts
+  policyOptionsEndpoint -- "GetPolicyOptions" --> policyContracts
+  issueEndpoint -- "IssuePolicyAsync" --> policyContracts
+  issueEndpoint -- "refusals via" --> errors
 
   contracts -- "implemented by" --> module
   module -- "validates" --> validator
@@ -54,6 +74,15 @@ flowchart LR
   store --> dbContext
   dbContext -- "INSERT" --> db
 
+  policyContracts -- "implemented by" --> policyModule
+  policyModule -- "FindQuoteAsync" --> contracts
+  policyModule -- "checks with" --> issueRules
+  policyModule -- "issues" --> policyAggregate
+  policyModule -- "saves via" --> policyStore
+  policyStore --> policyDbContext
+  policyDbContext -- "INSERT" --> db
+  policyModule -- "Now, once" --> calendar
+
   module -- "Now, once" --> calendar
   quote -- "prices with" --> calculator
   calculator --> rateTable
@@ -61,10 +90,12 @@ flowchart LR
   classDef container fill:#438dd5,stroke:#2e6295,color:#fff
   classDef component fill:#85bbf0,stroke:#5d82a8,color:#000
   class webApp,db container
-  class optionsEndpoint,createEndpoint,errors,contracts,module,validator,quote,store,dbContext,calendar,calculator,rateTable component
+  class optionsEndpoint,createEndpoint,lookupEndpoint,policyOptionsEndpoint,issueEndpoint,errors,contracts,module,validator,quote,store,dbContext,calendar,calculator,rateTable component
+  class policyContracts,policyModule,issueRules,policyAggregate,policyStore,policyDbContext component
   style api fill:none,stroke:#666,stroke-dasharray:5 5
   style host fill:none,stroke:#888,stroke-dasharray:3 3
   style quoting fill:#f3f8fd,stroke:#2e6295
+  style policy fill:#f3f8fd,stroke:#2e6295
   style blocks fill:#f3f8fd,stroke:#2e6295,stroke-dasharray:3 3
 ```
 
@@ -89,5 +120,15 @@ flowchart LR
   the building blocks. The reference (`Q-000001`) and the breakdown are derived, never stored.
   The migration also creates the `Quotes_NoUpdate` trigger, and the host applies migrations at
   startup through `MigrateQuotingDatabase`.
-- **Pure parts.** `Quoting.Domain` and the building blocks reference no ASP.NET Core, EF Core or
+- **Policy reads quotes through Quoting's contract.** `PolicyModule` asks `IQuotingModule` for a
+  quote and never maps the `Quotes` table (AR-3, AR-5). One shared quote check (not found,
+  already issued, then `IssueRules`) answers both the issue and the lookup, so the lookup's
+  `blockedBy` is exactly the error an issue would get.
+- **Policy's persistence.** `PolicyDbContext` maps only Policy's three tables, with its own
+  history table `__EFMigrationsHistory_Policy`. Its migration adds `BEFORE UPDATE` and
+  `BEFORE DELETE` triggers on all three, and a unique index on `Policies.QuoteReference`. When two
+  requests race, the second save fails on that index; `PolicyStore` raises
+  `DuplicateQuoteException` and `PolicyModule` answers `QUOTE_ALREADY_ISSUED` with the winner's
+  number. The policy number (`P-000001`) and the status are derived, never stored.
+- **Pure parts.** `Quoting.Domain`, `Policy.Domain` and the building blocks reference no ASP.NET Core, EF Core or
   NuGet package (AR-2).

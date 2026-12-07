@@ -11,8 +11,9 @@ used: its layout is experimental and draws labels on top of boxes and each other
 |---|---|---|
 | 1 | [System context](c4-context.md) | The agent, the customer, and Northgate Cover |
 | 2 | [Containers](c4-containers.md) | Angular app → Quote API → SQLite |
-| 3 | [API components](c4-components-api.md) | Endpoints, error handling, persistence, and the pure domain |
+| 3 | [API components](c4-components-api.md) | Endpoints, error handling, the Quoting and Policy modules, persistence, and the pure domains |
 | — | [Create a quote](c4-dynamic-create-quote.md) | One `POST /api/quotes`, step by step |
+| — | [Issue a policy](c4-dynamic-issue-policy.md) | One `POST /api/policies`, step by step, including the concurrent race |
 
 There is no deployment diagram: R01 defines no production hosting yet.
 
