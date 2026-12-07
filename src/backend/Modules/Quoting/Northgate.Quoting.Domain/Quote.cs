@@ -37,6 +37,9 @@ public sealed class Quote
     /// <summary>Present when the quote needed review at creation (008:FR-001), else null.</summary>
     public ReviewRequirement? ReviewRequirement { get; private set; }
 
+    /// <summary>The review, once the quote has one (008:FR-003); loaded with the quote.</summary>
+    public QuoteReview? Review { get; private set; }
+
     // A property, not a public const: AR-4 forbids consts that callers would copy.
     private const decimal DefaultThreshold = 1_000_000.00m;
 

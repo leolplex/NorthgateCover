@@ -46,10 +46,10 @@ public sealed class UpgradeFromR01Tests
             TestContext.Current.CancellationToken);
 
         // US2-AS1: the host started on the R01 database and left R01's objects as they were;
-        // it added only the later Quoting tables (008: QuoteReviewRequirements).
+        // it added only the later Quoting tables (008: QuoteReviewRequirements, QuoteReviews).
         Assert.Equal(GoldenFiles.Read("r01-quotes-schema.sql"), SchemaSnapshotTests.Snapshot(connection));
         Assert.Equal(
-            "20261205212006_InitialQuotes|10.0.15\n20261207123227_QuoteReviewRequirements|10.0.15",
+            "20261205212006_InitialQuotes|10.0.15\n20261207123227_QuoteReviewRequirements|10.0.15\n20261207124517_QuoteReviews|10.0.15",
             Rows(connection, "SELECT * FROM __EFMigrationsHistory ORDER BY MigrationId"));
 
         // US2-AS2: the reference sequence continues after R01's quotes.

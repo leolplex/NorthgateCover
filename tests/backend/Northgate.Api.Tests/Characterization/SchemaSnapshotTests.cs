@@ -42,7 +42,7 @@ public sealed class SchemaSnapshotTests
         var tables = new List<string>();
         while (reader.Read()) { tables.Add(reader.GetString(0)); }
 
-        Assert.Equal(["Policies", "PolicyVersions", "PremiumMovements", "QuoteReviewRequirements", "__EFMigrationsHistory_Policy"], tables);
+        Assert.Equal(["Policies", "PolicyVersions", "PremiumMovements", "QuoteReviewRequirements", "QuoteReviews", "__EFMigrationsHistory_Policy"], tables);
     }
 
     // The tables R01 created; their objects are the snapshot.

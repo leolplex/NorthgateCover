@@ -52,7 +52,7 @@ public sealed class ProductionArchitectureTests
             new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
             {
                 ["Northgate.Policy.Infrastructure.Persistence.PolicyDbContext"] = ["Policies", "PolicyVersions", "PremiumMovements"],
-                ["Northgate.Quoting.Infrastructure.Persistence.QuotingDbContext"] = ["QuoteReviewRequirements", "Quotes"],
+                ["Northgate.Quoting.Infrastructure.Persistence.QuotingDbContext"] = ["QuoteReviewRequirements", "QuoteReviews", "Quotes"],
             },
             contexts);
     }
