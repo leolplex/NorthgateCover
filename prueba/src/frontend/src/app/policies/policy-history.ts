@@ -138,8 +138,8 @@ export class PolicyHistory implements OnInit {
           this.busy.set(false);
         },
         error: (error: unknown) => {
-          const { fieldErrors, formErrors } = toFormErrors(error, 'POLICY_LOAD_FAILED');
-          this.errors.set([...Object.values(fieldErrors), ...formErrors]);
+          const { formErrors } = toFormErrors(error, 'POLICY_LOAD_FAILED', []);
+          this.errors.set(formErrors);
           this.busy.set(false);
         },
       });

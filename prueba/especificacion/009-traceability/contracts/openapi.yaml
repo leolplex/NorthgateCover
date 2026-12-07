@@ -21,13 +21,32 @@ paths:
             schema: {$ref: '#/components/schemas/CancelPolicyRequest'}
       responses:
         '200': {description: Cancelled; the 003 Policy schema with status CANCELLED, content: {application/json: {}}}
-        '400': {description: 'Invalid fields, including CANCELLATION_REASON_REQUIRED', content: {application/problem+json: {}}}
-        '404': {description: POLICY_NOT_FOUND, content: {application/problem+json: {}}}
-        '409': {description: POLICY_CHANGED_CONCURRENTLY, content: {application/problem+json: {}}}
-        '422': {description: POLICY_NOT_ACTIVE or a date rule, content: {application/problem+json: {}}}
-        '500': {description: INTERNAL_ERROR, content: {application/problem+json: {}}}
+        '400': {description: 'Invalid fields, including CANCELLATION_REASON_REQUIRED', content: {application/problem+json: {schema: {$ref: "#/components/schemas/Problem"}}}}
+        '404': {description: POLICY_NOT_FOUND, content: {application/problem+json: {schema: {$ref: "#/components/schemas/Problem"}}}}
+        '409': {description: POLICY_CHANGED_CONCURRENTLY, content: {application/problem+json: {schema: {$ref: "#/components/schemas/Problem"}}}}
+        '422': {description: POLICY_NOT_ACTIVE or a date rule, content: {application/problem+json: {schema: {$ref: "#/components/schemas/Problem"}}}}
+        '500': {description: INTERNAL_ERROR, content: {application/problem+json: {schema: {$ref: "#/components/schemas/Problem"}}}}
 components:
   schemas:
+    ProblemError:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, description: "Stable code from error-codes.md." }
+        field: { type: [string, "null"] }
+        message: { type: string }
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details with an errors extension (constitution Principle V).
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: array
+          items: { $ref: "#/components/schemas/ProblemError" }
     CancelPolicyRequest:
       type: object
       required: [effectiveDate, agentName, reason]

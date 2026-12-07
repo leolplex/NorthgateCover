@@ -158,12 +158,14 @@ export class ReviewQuote {
           this.reviewed.emit(quote);
         },
         error: (error: unknown) => {
-          const { fieldErrors, formErrors } = toFormErrors(error, 'QUOTE_REVIEW_FAILED');
-          const { reviewerName: nameError, ...otherErrors } = fieldErrors;
+          const { fieldErrors, formErrors } = toFormErrors(error, 'QUOTE_REVIEW_FAILED', [
+            'reviewerName',
+          ]);
+          const { reviewerName: nameError } = fieldErrors;
           if (nameError !== undefined) {
             this.agentName.reportProblem(nameError);
           }
-          const messages = [...Object.values(otherErrors), ...formErrors];
+          const messages = formErrors;
           this.busy.set(false);
           if (
             error instanceof HttpErrorResponse &&

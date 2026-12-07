@@ -79,6 +79,8 @@ public sealed class ErrorFormatTests : IAsyncLifetime
     [Theory]
     [Trait("Spec", "EC-015")]
     [Trait("Spec", "FR-011")]
+    [Trait("Spec", "010:FR-004")]
+    [Trait("Spec", "010:US1-AS3")]
     [InlineData("{\"value\":\"abc\"}")]
     [InlineData("{\"value\":")]
     [InlineData("not json")]
@@ -99,6 +101,8 @@ public sealed class ErrorFormatTests : IAsyncLifetime
 
     [Theory]
     [Trait("Spec", "US2-AS4")]
+    [Trait("Spec", "010:FR-004")]
+    [Trait("Spec", "010:US1-AS3")]
     [InlineData("GET", "/test/nowhere", 404, "NOT_FOUND", "The requested address does not exist.")]
     [InlineData("DELETE", "/test/body", 405, "METHOD_NOT_ALLOWED", "This action is not supported at this address.")]
     public async Task US2AS4_an_unknown_path_or_method_is_problem_details_too(string method, string path, int status, string code, string message)
@@ -118,6 +122,8 @@ public sealed class ErrorFormatTests : IAsyncLifetime
 
     [Fact]
     [Trait("Spec", "US2-AS4")]
+    [Trait("Spec", "010:FR-004")]
+    [Trait("Spec", "010:US1-AS3")]
     public async Task US2AS4_an_unexpected_exception_is_a_generic_500_without_internal_detail()
     {
         var response = await Client.GetAsync(new Uri("/test/throw", UriKind.Relative), TestContext.Current.CancellationToken);
