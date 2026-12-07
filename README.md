@@ -117,7 +117,7 @@ the vulnerable-package and `npm audit` checks.
 
 Known limits of your solution, what you would do with more time, and anything else the reader should know.
 
-Wokking in UX, apply Cross Cutting Concerns, follow the target architecture explained in docs/architecture.
+Wokking in UX, apply Cross Cutting Concerns, follow the target architecture explained in docs/architecture. Complete NFR2 — Errors
 
 Cross Cutting Concerns:
 * Authentication and Authorization
