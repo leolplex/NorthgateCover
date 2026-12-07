@@ -83,6 +83,25 @@ describe('QuoteForm', () => {
     );
   });
 
+  it('011:US4-AS4 011:FR-011 the review hint is a line of the form card, under the fields, and describes the value', async () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const form = root.querySelector('form')!;
+    const hint = root.querySelector('[data-testid="review-hint"]')!;
+
+    expect(hint.parentElement).toBe(form);
+    expect(hint.closest('mat-form-field')).toBeNull();
+    expect(form.lastElementChild).toBe(hint);
+    expect(
+      root.querySelector('input[formControlName="insuredValue"]')?.getAttribute('aria-describedby'),
+    ).toContain(hint.id);
+  });
+
+  it('011:FR-011 Get quote is the main button', () => {
+    const submit = (fixture.nativeElement as HTMLElement).querySelector('button[type="submit"]');
+
+    expect(submit?.hasAttribute('mat-flat-button')).toBe(true);
+  });
+
   it('FR-004 lists the business types from the options', async () => {
     const select = await loader.getHarness(MatSelectHarness);
     await select.open();
