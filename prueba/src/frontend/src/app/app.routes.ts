@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { CasePage } from './cases/case-page';
+import { caseViewOn } from './core/features';
 import { CancelPolicy } from './policies/cancel-policy';
 import { EndorsePolicy } from './policies/endorse-policy';
 import { PolicyHistory } from './policies/policy-history';
@@ -16,6 +18,12 @@ export const routes: Routes = [
     path: 'policies/search',
     component: SearchPolicies,
     title: 'Search policies · Northgate Cover',
+  },
+  {
+    path: 'cases/:reference',
+    component: CasePage,
+    canMatch: [caseViewOn],
+    title: 'Case · Northgate Cover',
   },
   { path: '**', redirectTo: '' },
 ];

@@ -1,4 +1,5 @@
-import { InjectionToken } from '@angular/core';
+import { InjectionToken, inject } from '@angular/core';
+import { CanMatchFn } from '@angular/router';
 
 /** Switches for user-visible work that is built but not yet turned on (constitution II). */
 export interface AppFeatures {
@@ -11,3 +12,6 @@ export const APP_FEATURES = new InjectionToken<AppFeatures>('APP_FEATURES', {
   providedIn: 'root',
   factory: () => ({ caseView: false }),
 });
+
+/** A case route matches only while the case view is on; off, its address falls through. */
+export const caseViewOn: CanMatchFn = () => inject(APP_FEATURES).caseView;

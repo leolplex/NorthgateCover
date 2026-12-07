@@ -1,0 +1,272 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { Observable, of, throwError } from 'rxjs';
+import { Policy, Quote, QuoteOptions } from '../core/api/api-models';
+import { clientErrorMessage } from '../core/api/error-messages';
+import { APP_FEATURES } from '../core/features';
+import { routes } from '../app.routes';
+import { QuoteApi } from '../quotes/quote-api';
+import { QuotePage } from '../quotes/quote-page';
+import { CaseApi, CaseData } from './case-api';
+import { CasePage } from './case-page';
+
+const options: QuoteOptions = {
+  today: '2026-12-07',
+  startDateMin: '2026-12-07',
+  startDateMax: '2027-02-05',
+  insuredValueMin: 10000,
+  insuredValueMax: 2000000,
+  businessNameMaxLength: 200,
+  businessTypes: [
+    { code: 'OFFICE', name: 'Office', ratePerThousand: 1.2 },
+    { code: 'RETAIL_SHOP', name: 'Retail shop', ratePerThousand: 2.1 },
+    { code: 'RESTAURANT', name: 'Restaurant', ratePerThousand: 3.4 },
+    { code: 'WORKSHOP', name: 'Workshop', ratePerThousand: 4.5 },
+  ],
+  rating: { largeValueThreshold: 500000, largeValueLoadingPercent: 10, minimumPremium: 150 },
+  reviewThreshold: 1000000,
+};
+
+const quote: Quote = {
+  reference: 'Q-000028',
+  businessName: 'Harbour Kitchen',
+  businessType: 'RESTAURANT',
+  insuredValue: 1200000,
+  startDate: '2027-01-20',
+  termEndDate: '2028-01-19',
+  breakdown: {
+    basePremium: 4080,
+    largeValueLoading: 408,
+    minimumAdjustment: 0,
+    annualPremium: 4488,
+  },
+  createdOn: '2026-12-07',
+  validUntil: '2027-01-06',
+  review: {
+    needed: true,
+    threshold: 1000000,
+    decision: null,
+    reviewerName: null,
+    reviewedOn: null,
+    reason: null,
+  },
+};
+
+const approved: Quote = {
+  ...quote,
+  review: {
+    ...quote.review,
+    decision: 'APPROVED',
+    reviewerName: 'Ana Garcia',
+    reviewedOn: '2026-12-08',
+  },
+};
+
+const policy: Policy = {
+  policyNumber: 'P-000010',
+  quoteReference: 'Q-000028',
+  businessName: 'Harbour Kitchen',
+  businessType: 'RESTAURANT',
+  insuredValue: 1200000,
+  startDate: '2027-01-20',
+  termEndDate: '2028-01-19',
+  status: 'ACTIVE',
+  premiumInForce: 4488,
+  issuedOn: '2026-12-09',
+  versions: [
+    { number: 1, effectiveDate: '2027-01-20', insuredValue: 1200000, breakdown: quote.breakdown },
+  ],
+  movements: [
+    {
+      type: 'ISSUE',
+      effectiveDate: '2027-01-20',
+      amount: 4488,
+      recordedBy: 'Luis Perez',
+      recordedAt: '2026-12-09T09:00:00+00:00',
+      recordedOn: '2026-12-09',
+      reason: 'Issued from quote Q-000028',
+    },
+  ],
+};
+
+class FakeCaseApi {
+  requested: string[] = [];
+  result: Observable<CaseData> = of({
+    quoteToIssue: { quote, status: 'VALID', policyNumber: null, blockedBy: null },
+    policy: null,
+  });
+
+  loadCase(reference: string): Observable<CaseData> {
+    this.requested.push(reference);
+    return this.result;
+  }
+}
+
+class FakeQuoteApi {
+  getOptions(): Observable<QuoteOptions> {
+    return of(options);
+  }
+}
+
+describe('011:FR-001 CasePage, one page per case', () => {
+  let fixture: ComponentFixture<CasePage>;
+  let api: FakeCaseApi;
+
+  beforeEach(() => {
+    api = new FakeCaseApi();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: CaseApi, useValue: api },
+        { provide: QuoteApi, useClass: FakeQuoteApi },
+      ],
+    });
+  });
+
+  async function render(reference = 'Q-000028'): Promise<void> {
+    fixture = TestBed.createComponent(CasePage);
+    fixture.componentRef.setInput('reference', reference);
+    await fixture.whenStable();
+  }
+
+  function root(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function text(selector: string): string | undefined {
+    return root().querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
+  }
+
+  it('011:FR-001 011:US1-AS1 shows the business, where the case stands, the quote and the activity', async () => {
+    await render();
+
+    expect(api.requested).toEqual(['Q-000028']);
+    expect(text('h1')).toBe('Harbour Kitchen');
+    expect(text('.meta')).toBe('Restaurant · case opened 07 Dec 2026');
+    expect(root().querySelectorAll('app-case-progress li').length).toBe(4);
+    expect(
+      root().querySelector('app-case-progress li[aria-current="step"] .label')?.textContent,
+    ).toBe('Review');
+    expect(text('app-quote-result [data-testid="reference"]')).toBe('Q-000028');
+    expect(text('app-quote-result [data-testid="annual-premium"]')).toBe('€4,488.00');
+    expect(text('app-case-activity li')).toContain('Quote Q-000028 priced');
+  });
+
+  it('011:FR-001 the quote is shown without its own Issue action (actions come with US2)', async () => {
+    api.result = of({
+      quoteToIssue: { quote: approved, status: 'VALID', policyNumber: null, blockedBy: null },
+      policy: null,
+    });
+    await render();
+
+    expect(root().querySelector('app-issue-policy')).toBeNull();
+  });
+
+  it('011:US1-AS3 an issued case shows the policy, its status and its history with the quote', async () => {
+    api.result = of({
+      quoteToIssue: {
+        quote: approved,
+        status: 'ISSUED',
+        policyNumber: 'P-000010',
+        blockedBy: null,
+      },
+      policy,
+    });
+    await render();
+
+    expect(text('app-policy-timeline [data-testid="policy-number"]')).toBe('P-000010');
+    expect(text('app-quote-result [data-testid="reference"]')).toBe('Q-000028');
+    expect(
+      root().querySelector('app-case-progress li[aria-current="step"] .label')?.textContent,
+    ).toBe('Changes');
+    expect(text('app-case-activity')).toContain('Policy P-000010 issued');
+  });
+
+  it('011:US1-AS4 a case that cannot go on says why and offers a new quote', async () => {
+    const declined: Quote = {
+      ...quote,
+      review: {
+        ...quote.review,
+        decision: 'DECLINED',
+        reviewerName: 'Ana Garcia',
+        reviewedOn: '2026-12-08',
+        reason: 'Kitchen fire risk',
+      },
+    };
+    api.result = of({
+      quoteToIssue: { quote: declined, status: 'VALID', policyNumber: null, blockedBy: null },
+      policy: null,
+    });
+    await render();
+
+    expect(text('[data-testid="case-stopped"] p')).toBe(
+      'Declined by Ana Garcia: Kitchen fire risk',
+    );
+    const link = root().querySelector('[data-testid="case-stopped"] a');
+    expect(link?.textContent?.trim()).toBe('New quote');
+    expect(link?.getAttribute('href')).toBe('/');
+  });
+
+  it('011:EC-001 a reference no quote has shows the server message, never a blank page', async () => {
+    api.result = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 404,
+          error: {
+            type: 'https://northgate.example/problems/quote-not-found',
+            title: 'Quote not found.',
+            status: 404,
+            errors: [
+              { code: 'QUOTE_NOT_FOUND', field: null, message: 'No quote has this reference.' },
+            ],
+          },
+        }),
+    );
+    await render('Q-999999');
+
+    expect(text('[role="alert"]')).toBe('No quote has this reference.');
+    expect(root().querySelector('app-case-progress')).toBeNull();
+    expect(text('a[href="/"]')).toBe('New quote');
+  });
+
+  it('011:FR-001 when the server cannot be reached, says the case could not be loaded', async () => {
+    api.result = throwError(() => new HttpErrorResponse({ status: 0 }));
+    await render();
+
+    expect(text('[role="alert"]')).toBe(clientErrorMessage('CASE_LOAD_FAILED'));
+  });
+
+  it('011:FR-001 opening another reference loads that case', async () => {
+    await render('Q-000028');
+    fixture.componentRef.setInput('reference', 'Q-000029');
+    await fixture.whenStable();
+
+    expect(api.requested).toEqual(['Q-000028', 'Q-000029']);
+  });
+});
+
+describe('011 research R-7 the case route is behind the caseView flag', () => {
+  async function landOn(caseView: boolean): Promise<unknown> {
+    TestBed.configureTestingModule({
+      providers: [
+        // As app.config.ts: route parameters bind to component inputs.
+        provideRouter(routes, withComponentInputBinding()),
+        { provide: APP_FEATURES, useValue: { caseView } },
+        { provide: CaseApi, useClass: FakeCaseApi },
+        { provide: QuoteApi, useClass: FakeQuoteApi },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    return harness.navigateByUrl('/cases/Q-000028');
+  }
+
+  it('011:FR-001 off, /cases/Q-… does not match and falls through to New quote', async () => {
+    expect(await landOn(false)).toBeInstanceOf(QuotePage);
+  });
+
+  it('011:FR-001 on, /cases/Q-… opens the case page', async () => {
+    expect(await landOn(true)).toBeInstanceOf(CasePage);
+  });
+});
