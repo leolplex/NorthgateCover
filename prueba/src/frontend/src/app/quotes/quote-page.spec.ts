@@ -2,9 +2,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { Router, provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { CreateQuoteRequest, Quote, QuoteOptions } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
+import { APP_FEATURES } from '../core/features';
 import { QuoteApi } from './quote-api';
 import { QuoteForm } from './quote-form';
 import { QuotePage } from './quote-page';
@@ -65,7 +67,7 @@ class FakeQuoteApi {
   }
 }
 
-describe('QuotePage', () => {
+describe('QuotePage, with the case view off', () => {
   let fixture: ComponentFixture<QuotePage>;
   let api: FakeQuoteApi;
 
@@ -74,6 +76,8 @@ describe('QuotePage', () => {
     await TestBed.configureTestingModule({
       imports: [QuotePage],
       providers: [
+        provideRouter([]),
+        { provide: APP_FEATURES, useValue: { caseView: false } },
         { provide: QuoteApi, useValue: api },
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -229,5 +233,53 @@ describe('QuotePage', () => {
     expect(root().querySelector('[role="alert"]')?.textContent).toContain(
       'The request could not be read. Check the values and try again.',
     );
+  });
+});
+
+describe('011:US2-AS1 QuotePage, with the case view on', () => {
+  let fixture: ComponentFixture<QuotePage>;
+  let api: FakeQuoteApi;
+  let navigated: unknown[];
+
+  beforeEach(async () => {
+    api = new FakeQuoteApi();
+    await TestBed.configureTestingModule({
+      imports: [QuotePage],
+      providers: [
+        provideRouter([]),
+        { provide: QuoteApi, useValue: api },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+    navigated = [];
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation((commands) => {
+      navigated.push(commands);
+      return Promise.resolve(true);
+    });
+    fixture = TestBed.createComponent(QuotePage);
+    await fixture.whenStable();
+  });
+
+  async function submit(): Promise<void> {
+    const form = fixture.debugElement.query(By.directive(QuoteForm)).componentInstance as QuoteForm;
+    form.submitted.emit(request);
+    await fixture.whenStable();
+  }
+
+  it('011:US2-AS1 011:FR-006 pricing opens the new quote case', async () => {
+    await submit();
+
+    expect(api.created).toEqual([request]);
+    expect(navigated).toEqual([['/cases', 'Q-000001']]);
+  });
+
+  it('011:FR-014 a refused quote stays on the form with its messages', async () => {
+    api.createResult = throwError(() => new HttpErrorResponse({ status: 0 }));
+
+    await submit();
+
+    expect(navigated).toEqual([]);
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).not.toBeNull();
   });
 });

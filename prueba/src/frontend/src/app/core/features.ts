@@ -7,10 +7,10 @@ export interface AppFeatures {
   readonly caseView: boolean;
 }
 
-/** The app's feature switches, all off until their feature is complete (011 research R-7). */
+/** The app's feature switches, each off until its feature is complete (011 research R-7). */
 export const APP_FEATURES = new InjectionToken<AppFeatures>('APP_FEATURES', {
   providedIn: 'root',
-  factory: () => ({ caseView: false }),
+  factory: () => ({ caseView: true }),
 });
 
 /** A case route matches only while the case view is on; off, its address falls through. */
