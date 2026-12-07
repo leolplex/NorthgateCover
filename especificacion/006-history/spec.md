@@ -30,7 +30,11 @@ amount) and the premium currently in force.
   effective date, amount, who, why) and premium in force.
 - **FR-002** An unknown number gives `POLICY_NOT_FOUND` in the single error format.
 - **FR-003** Opening a policy changes nothing.
-- **FR-004** A "Policy history" page from the navigation shows it.
+- **FR-004** A "Policy history" page from the navigation shows it as a summary (status, with the
+  cancellation date when cancelled; premium in force; current insured value; term; net premium
+  charged, the sum of the movements) and a timeline of the movements, oldest first, each with its
+  version's insured value and annual premium (before → after for an endorsement), who, why and
+  the signed amount.
 
 ## Success Criteria
 
