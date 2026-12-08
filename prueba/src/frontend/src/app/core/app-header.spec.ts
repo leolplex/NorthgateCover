@@ -2,7 +2,7 @@ import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { App } from '../app';
 import { CaseActivity } from '../cases/case-activity';
 import { CaseCancel } from '../cases/case-cancel';
@@ -58,6 +58,37 @@ describe('011:FR-008 AppHeader, the header of the case view', () => {
       '/cases',
       '/',
     ]);
+  });
+});
+
+describe('011:US3-AS3 the header search keeps the text of the case search', () => {
+  async function at(url: string): Promise<string> {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'cases', children: [] },
+          { path: '**', children: [] },
+        ]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    const fixture = TestBed.createComponent(AppHeader);
+    await TestBed.inject(Router).navigateByUrl(url);
+    await fixture.whenStable();
+    return (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      'app-case-search-box input',
+    )!.value;
+  }
+
+  it('011:US3-AS3 on the Cases page the box shows the text searched', async () => {
+    expect(await at('/cases?q=harbour&status=ACTIVE')).toBe('harbour');
+  });
+
+  it('011:US3-AS3 elsewhere the box starts empty', async () => {
+    expect(await at('/cases')).toBe('');
+    TestBed.resetTestingModule();
+    expect(await at('/cases/Q-000028?q=harbour')).toBe('');
   });
 });
 

@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { CaseSearchBox } from '../cases/case-search-box';
 import { AgentNameField } from './agent-name-field';
 
@@ -17,7 +19,7 @@ import { AgentNameField } from './agent-name-field';
       <div class="inner">
         <span class="brand">Northgate Cover</span>
         <div class="search">
-          <app-case-search-box />
+          <app-case-search-box [query]="searchText()" />
         </div>
         <nav class="menu" aria-label="Main">
           <a routerLink="/cases" routerLinkActive="active" data-testid="cases-menu">Cases</a>
@@ -114,4 +116,24 @@ import { AgentNameField } from './agent-name-field';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AppHeader {}
+export class AppHeader {
+  private readonly router = inject(Router);
+
+  /**
+   * The text of the case search on the Cases page, so the one search box keeps it (011:US3-AS3);
+   * empty on every other page.
+   */
+  protected readonly searchText = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.casesText()),
+    ),
+    { initialValue: this.casesText() },
+  );
+
+  private casesText(): string {
+    const tree = this.router.parseUrl(this.router.url);
+    const path = tree.root.children['primary']?.segments.map((s) => s.path).join('/') ?? '';
+    return path === 'cases' ? (tree.queryParamMap.get('q') ?? '') : '';
+  }
+}

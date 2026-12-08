@@ -164,10 +164,32 @@ describe('011:US3-AS2 CaseSearch, the cases matching a search', () => {
     expect(rows()).toHaveLength(2);
   });
 
-  it('011:US3-AS2 with search text the heading says it is a search', async () => {
+  it('011:US3-AS2 with search text it is still Cases, saying what it matches, with one search box: the header one', async () => {
     await render('harbour');
 
-    expect(root().querySelector('h1')?.textContent?.trim()).toBe('Find a case');
+    expect(root().querySelector('h1')?.textContent?.trim()).toBe('Cases');
+    expect(
+      root().querySelector('[data-testid="matching"]')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('Matching “harbour” · clear search');
+    expect(root().querySelector('app-case-search-box')).toBeNull();
+  });
+
+  it('011:US3-AS2 clear search lists every case again, keeping the status', async () => {
+    await render('harbour');
+    expect(root().querySelector('[data-testid="clear-search"]')?.getAttribute('href')).toBe(
+      '/cases',
+    );
+
+    await render('harbour', undefined, 'ACTIVE');
+    expect(root().querySelector('[data-testid="clear-search"]')?.getAttribute('href')).toBe(
+      '/cases?status=ACTIVE',
+    );
+  });
+
+  it('011:FR-008 with no search text there is nothing to clear', async () => {
+    await render('');
+
+    expect(root().querySelector('[data-testid="matching"]')).toBeNull();
   });
 
   it('011:US3-AS3 no match says so and keeps the search text', async () => {
@@ -176,8 +198,8 @@ describe('011:US3-AS2 CaseSearch, the cases matching a search', () => {
     expect(root().querySelector('[data-testid="no-match"]')?.textContent?.trim()).toBe(
       NO_CASE_MATCHES,
     );
-    expect(root().querySelector<HTMLInputElement>('app-case-search-box input')!.value).toBe(
-      'nothing like this',
+    expect(root().querySelector('[data-testid="matching"]')?.textContent).toContain(
+      '“nothing like this”',
     );
   });
 

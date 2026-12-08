@@ -24,7 +24,6 @@ import { displayBusinessDate } from '../core/business-date';
 import { formatEuro } from '../core/money';
 import { PolicyApi } from '../policies/policy-api';
 import { CaseApi } from './case-api';
-import { CaseSearchBox } from './case-search-box';
 import { NO_CASE_MATCHES } from './case-search-rule';
 
 /** One row of the list: a case, found through its quote or its policy. */
@@ -121,17 +120,30 @@ function standing(item: QuoteSearchItem): string {
 
 /**
  * The cases matching a search (011:US3-AS2), at `cases?q=&page=`: one row per case, newest first,
- * in pages, each opening its case. The search box above keeps the text (US3-AS3). With no text it
+ * in pages, each opening its case. The header's search box keeps the text, and a line here says
+ * what it matches, with a way to clear it (US3-AS3). With no text it
  * is the Cases page of the header menu: every case (011:FR-008). A status chip narrows it to
  * the policies in that status, through the policy search (007, 011:FR-015), each row with its
  * term and premium in force.
  */
 @Component({
   selector: 'app-case-search',
-  imports: [CaseSearchBox, MatButtonModule, RouterLink],
+  imports: [MatButtonModule, RouterLink],
   template: `
-    <h1>{{ text().trim() === '' ? 'Cases' : 'Find a case' }}</h1>
-    <app-case-search-box [query]="text()" />
+    <div class="heading">
+      <h1>Cases</h1>
+      @if (textParam(); as searched) {
+        <p class="matching" data-testid="matching">
+          Matching “{{ searched }}” ·
+          <a
+            data-testid="clear-search"
+            routerLink="/cases"
+            [queryParams]="{ status: statusParam() }"
+            >clear search</a
+          >
+        </p>
+      }
+    </div>
     <nav class="chips" aria-label="Status">
       @for (choice of statusChoices; track choice.value) {
         @if (choice.value === statusFilter()) {
@@ -229,6 +241,23 @@ function standing(item: QuoteSearchItem): string {
       display: flex;
       flex-direction: column;
       gap: 1rem;
+    }
+
+    .heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.25rem 1rem;
+    }
+
+    .matching {
+      color: var(--mat-sys-on-surface-variant);
+      overflow-wrap: anywhere;
+    }
+
+    .matching a {
+      color: var(--mat-sys-primary);
     }
 
     h1 {
