@@ -1,11 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of, throwError } from 'rxjs';
-import { QuoteSearchItem, QuoteSearchPage } from '../core/api/api-models';
+import {
+  PolicySearchPage,
+  PolicySearchQuery,
+  PolicySummary,
+  QuoteSearchItem,
+  QuoteSearchPage,
+} from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
 import { routes } from '../app.routes';
+import { PolicyApi } from '../policies/policy-api';
 import { QuoteApi } from '../quotes/quote-api';
 import { CaseApi } from './case-api';
 import { CaseSearch } from './case-search';
@@ -39,24 +46,65 @@ class FakeCaseApi {
   }
 }
 
+function policy(overrides: Partial<PolicySummary>): PolicySummary {
+  return {
+    policyNumber: 'P-000010',
+    businessName: 'Harbour Kitchen',
+    status: 'ACTIVE',
+    startDate: '2027-01-20',
+    termEndDate: '2028-01-19',
+    premiumInForce: 4488,
+    ...overrides,
+  };
+}
+
+class FakePolicyApi {
+  searched: PolicySearchQuery[] = [];
+  result: Observable<PolicySearchPage> = of({
+    items: [],
+    page: 1,
+    pageSize: 20,
+    totalItems: 0,
+    totalPages: 0,
+  });
+
+  searchPolicies(query: PolicySearchQuery): Observable<PolicySearchPage> {
+    this.searched.push(query);
+    return this.result;
+  }
+}
+
 describe('011:US3-AS2 CaseSearch, the cases matching a search', () => {
   let fixture: ComponentFixture<CaseSearch>;
   let api: FakeCaseApi;
+  let policies: FakePolicyApi;
 
   beforeEach(() => {
     api = new FakeCaseApi();
+    policies = new FakePolicyApi();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: CaseApi, useValue: api }],
+      providers: [
+        provideRouter([]),
+        { provide: CaseApi, useValue: api },
+        { provide: PolicyApi, useValue: policies },
+      ],
     });
   });
 
-  async function render(q = 'harbour', pageNumber?: string): Promise<void> {
+  async function render(q = 'harbour', pageNumber?: string, status?: string): Promise<void> {
     fixture = TestBed.createComponent(CaseSearch);
     fixture.componentRef.setInput('q', q);
     if (pageNumber !== undefined) {
       fixture.componentRef.setInput('page', pageNumber);
     }
+    if (status !== undefined) {
+      fixture.componentRef.setInput('status', status);
+    }
     await fixture.whenStable();
+  }
+
+  function statusField(): HTMLSelectElement {
+    return root().querySelector<HTMLSelectElement>('select[name="status"]')!;
   }
 
   function root(): HTMLElement {
@@ -157,6 +205,106 @@ describe('011:US3-AS2 CaseSearch, the cases matching a search', () => {
     await render('harbour', 'x');
 
     expect(api.searched).toEqual([{ q: 'harbour', page: 1 }]);
+  });
+
+  describe('011:FR-015 007:FR-007 the status filter', () => {
+    it('011:FR-015 offers every case or the policies of one status, every case by default', async () => {
+      await render();
+
+      expect(
+        Array.from(statusField().options).map((o) => [o.value, o.textContent?.trim()]),
+      ).toEqual([
+        ['', 'All cases'],
+        ['ACTIVE', 'Active policies'],
+        ['CANCELLED', 'Cancelled policies'],
+        ['EXPIRED', 'Expired policies'],
+      ]);
+      expect(statusField().value).toBe('');
+      expect(statusField().closest('mat-form-field')?.classList).toContain(
+        'mat-form-field-appearance-outline',
+      );
+      expect(policies.searched).toEqual([]);
+    });
+
+    it('011:FR-015 007:FR-007 a status lists its policies with the text and the page, each opening its case', async () => {
+      policies.result = of({
+        items: [
+          policy({ policyNumber: 'P-000012', businessName: 'Harbour Books', status: 'CANCELLED' }),
+          policy({ status: 'CANCELLED' }),
+        ],
+        page: 2,
+        pageSize: 20,
+        totalItems: 45,
+        totalPages: 3,
+      });
+
+      await render('harbour', '2', 'CANCELLED');
+
+      expect(policies.searched).toEqual([{ q: 'harbour', status: 'CANCELLED', page: 2 }]);
+      expect(api.searched).toEqual([]);
+      expect(statusField().value).toBe('CANCELLED');
+      expect(rows()).toEqual([
+        'Harbour Books | P-000012 | Cancelled',
+        'Harbour Kitchen | P-000010 | Cancelled',
+      ]);
+      expect(
+        Array.from(root().querySelectorAll('.results a')).map((a) => a.getAttribute('href')),
+      ).toEqual(['/cases/P-000012', '/cases/P-000010']);
+      expect(root().querySelector('a[data-testid="next"]')?.getAttribute('href')).toBe(
+        '/cases?q=harbour&page=3&status=CANCELLED',
+      );
+    });
+
+    it('011:FR-015 Active and Expired read as such', async () => {
+      policies.result = of({
+        items: [
+          policy({ status: 'ACTIVE' }),
+          policy({ policyNumber: 'P-000011', status: 'EXPIRED' }),
+        ],
+        page: 1,
+        pageSize: 20,
+        totalItems: 2,
+        totalPages: 1,
+      });
+
+      await render('', undefined, 'ACTIVE');
+
+      expect(rows()).toEqual([
+        'Harbour Kitchen | P-000010 | Active',
+        'Harbour Kitchen | P-000011 | Expired',
+      ]);
+    });
+
+    it('011:FR-015 choosing a status searches again from page 1, keeping the text', async () => {
+      await render('harbour', '3');
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      statusField().value = 'EXPIRED';
+      statusField().dispatchEvent(new Event('change'));
+      statusField().value = '';
+      statusField().dispatchEvent(new Event('change'));
+
+      expect(navigate.mock.calls).toEqual([
+        [['/cases'], { queryParams: { q: 'harbour', status: 'EXPIRED' } }],
+        [['/cases'], { queryParams: { q: 'harbour', status: null } }],
+      ]);
+    });
+
+    it('011:FR-015 a status no policy can have lists every case', async () => {
+      await render('harbour', undefined, 'LAPSED');
+
+      expect(api.searched).toEqual([{ q: 'harbour', page: 1 }]);
+      expect(policies.searched).toEqual([]);
+      expect(statusField().value).toBe('');
+    });
+
+    it('011:FR-015 no policy in that status says no case matches', async () => {
+      await render('harbour', undefined, 'ACTIVE');
+
+      expect(root().querySelector('[data-testid="no-match"]')?.textContent?.trim()).toBe(
+        NO_CASE_MATCHES,
+      );
+    });
   });
 
   it('011:FR-009 a refusal shows the server message', async () => {

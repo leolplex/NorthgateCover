@@ -178,7 +178,9 @@ Case view (feature 011): one page per business case.
   the current values and the dates allowed. Below it, the case's activity: who did what, when.
 - **Search**: the header box opens a case from a Q- or P- number, or lists the quotes whose
   business name contains the text at `/cases?q=`, from `GET /api/quotes?q=&page=`. Its errors
-  keep the Problem format and the catalogued codes.
+  keep the Problem format and the catalogued codes. The header's Cases link lists every case;
+  its Status filter narrows the list to Active, Cancelled or Expired policies (`&status=`,
+  through 007's policy search).
 - **Old addresses**: `/quotes/find`, `/policies/history`, `/policies/endorse`,
   `/policies/cancel` and `/policies/search` now open the case or the case search.
 - **No new rules**: the case sends the same requests as the pages it replaced.

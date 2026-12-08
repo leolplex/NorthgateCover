@@ -180,6 +180,8 @@ dates and the header.
 - **FR-013** The old page addresses keep working and lead to the case or the search.
 - **FR-014** Pricing, review, issue, endorsement and cancellation behave as features 001–008
   define; this feature changes where they are done, not what they allow.
+- **FR-015** The Cases page can be narrowed to the policies of one status (Active, Cancelled,
+  Expired), with the search text and in pages, as 007's search does; each opens its case.
 
 ### Key Entities
 

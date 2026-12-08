@@ -29,6 +29,9 @@ describe('011:FR-013 011:EC-004 the old page addresses lead to the case or the s
     getQuoteToIssue() {
       return of();
     }
+    searchPolicies() {
+      return of(emptyPage);
+    }
   }
 
   let policies: FakePolicyApi;
@@ -92,5 +95,11 @@ describe('011:FR-013 011:EC-004 the old page addresses lead to the case or the s
 
     expect(landed.url).toBe('/cases?q=harbour');
     expect(landed.page).toBeInstanceOf(CaseSearch);
+  });
+
+  it('011:EC-004 011:FR-015 Search policies keeps its status too', async () => {
+    expect((await land('/policies/search?q=harbour&status=CANCELLED')).url).toBe(
+      '/cases?q=harbour&status=CANCELLED',
+    );
   });
 });

@@ -43,8 +43,9 @@ export const policyHistoryToCase: CanActivateFn = (route): Observable<UrlTree> |
 /** `/policies/endorse` and `/policies/cancel`: the action starts from a case, so the search. */
 export const toCaseSearch: CanActivateFn = () => inject(Router).createUrlTree(['/cases']);
 
-/** `/policies/search?q=` keeps its text in the case search. */
+/** `/policies/search?q=&status=` keeps its text and status in the case search (011:FR-015). */
 export const policySearchToCases: CanActivateFn = (route) => {
-  const q = param(route, 'q');
-  return inject(Router).createUrlTree(['/cases'], q === null ? {} : { queryParams: { q } });
+  return inject(Router).createUrlTree(['/cases'], {
+    queryParams: { q: param(route, 'q'), status: param(route, 'status') },
+  });
 };
