@@ -199,6 +199,12 @@ describe('011:FR-001 CasePage, one page per case', () => {
     return root().querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
   }
 
+  function texts(selector: string): string[] {
+    return Array.from(root().querySelectorAll(selector)).map(
+      (element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    );
+  }
+
   it('011:FR-001 011:US1-AS1 shows the business, where the case stands, the quote and the activity', async () => {
     await render();
 
@@ -537,6 +543,7 @@ describe('011:FR-001 CasePage, one page per case', () => {
     const endorsed: Policy = {
       ...policy,
       insuredValue: 1500000,
+      premiumInForce: 5308.5,
       versions: [
         ...policy.versions,
         {
@@ -563,6 +570,7 @@ describe('011:FR-001 CasePage, one page per case', () => {
     const cancelled: Policy = {
       ...policy,
       status: 'CANCELLED',
+      premiumInForce: 788,
       movements: [
         ...policy.movements,
         {
@@ -625,7 +633,7 @@ describe('011:FR-001 CasePage, one page per case', () => {
       expect(button('start-endorse')).not.toBeNull();
     });
 
-    it('011:US2-AS4 011:FR-006 after an endorsement the case shows the new state and history entry', async () => {
+    it('011:US2-AS4 011:FR-006 004:FR-007 after an endorsement the case shows the new state and history entry', async () => {
       policies.endorseResult = of(endorsed);
       await render();
       await click('start-endorse');
@@ -642,9 +650,22 @@ describe('011:FR-001 CasePage, one page per case', () => {
       expect(api.requested).toEqual(['Q-000028', 'Q-000028']);
       expect(root().querySelector('app-case-endorse')).toBeNull();
       expect(text('app-case-activity')).toContain('Endorsed from 15 Feb 2027');
+      // 004:FR-007, now on the case page (011): the new version, the movement, the premium.
+      expect(texts('app-policy-timeline [data-testid="event-title"]')).toEqual([
+        'Issued · version 1',
+        'Endorsed · version 2',
+      ]);
+      expect(text('app-policy-timeline [data-testid="current-insured-value"]')).toBe(
+        '€1,500,000.00',
+      );
+      expect(texts('app-policy-timeline [data-testid="event-amount"]')).toEqual([
+        '+€4,488.00',
+        '+€820.50',
+      ]);
+      expect(text('app-policy-timeline [data-testid="premium-in-force"]')).toBe('€5,308.50');
     });
 
-    it('011:US2-AS4 011:US2-AS5 after a cancellation the case is done and offers no change', async () => {
+    it('011:US2-AS4 011:US2-AS5 005:FR-007 after a cancellation the case is done and offers no change', async () => {
       policies.cancelResult = of(cancelled);
       await render();
       await click('start-cancel');
@@ -663,6 +684,18 @@ describe('011:FR-001 CasePage, one page per case', () => {
       expect(text('app-case-activity')).toContain('Cancelled from 01 Mar 2027: Business closed');
       expect(button('start-endorse')).toBeNull();
       expect(button('start-cancel')).toBeNull();
+      // 005:FR-007, now on the case page (011): the cancelled policy with its movements.
+      expect(text('app-policy-timeline [data-testid="policy-status"]')).toBe(
+        'Cancelled from 01 Mar 2027',
+      );
+      expect(texts('app-policy-timeline [data-testid="event-title"]')).toEqual([
+        'Issued · version 1',
+        'Cancelled',
+      ]);
+      expect(texts('app-policy-timeline [data-testid="event-amount"]')).toEqual([
+        '+€4,488.00',
+        '-€3,700.00',
+      ]);
     });
 
     it('011:US2-AS5 a cancelled or expired policy offers neither change', async () => {
