@@ -68,6 +68,20 @@ describe('011:FR-001 CaseApi, a case loaded from the quote and its policy (resea
     expect(await loaded).toEqual({ quoteToIssue: toIssue, policy });
   });
 
+  it('011:FR-001 a policy number opens the case of its quote, reading the policy once', async () => {
+    const loaded = firstValueFrom(api.loadCase(' p-000010 '));
+    const toIssue: QuoteToIssue = {
+      quote,
+      status: 'ISSUED',
+      policyNumber: 'P-000010',
+      blockedBy: null,
+    };
+    http.expectOne('/api/policies/P-000010').flush(policy);
+    http.expectOne('/api/quotes/Q-000028').flush(toIssue);
+
+    expect(await loaded).toEqual({ quoteToIssue: toIssue, policy });
+  });
+
   it('011:FR-001 the reference is encoded into the address', async () => {
     const loaded = firstValueFrom(api.loadCase('Q 1/2'));
     http

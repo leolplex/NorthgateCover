@@ -272,7 +272,7 @@ import { caseActivity, caseSteps, nextAction } from './case-state';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CasePage {
-  /** The case's quote reference, from the route `cases/:reference`. */
+  /** The case's quote reference or policy number, from the route `cases/:reference`. */
   readonly reference = input.required<string>();
 
   private readonly cases = inject(CaseApi);

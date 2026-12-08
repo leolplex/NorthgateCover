@@ -4,6 +4,8 @@ import { Observable, map, of, switchMap } from 'rxjs';
 import { Policy, QuoteSearchPage, QuoteToIssue } from '../core/api/api-models';
 import { PolicyApi } from '../policies/policy-api';
 
+const POLICY_NUMBER = /^P-\d+$/;
+
 /** What a case page reads: the quote with its issue status, and its policy once issued. */
 export interface CaseData {
   readonly quoteToIssue: QuoteToIssue;
@@ -19,7 +21,20 @@ export class CaseApi {
   private readonly http = inject(HttpClient);
   private readonly policies = inject(PolicyApi);
 
+  /** Loads a case from its quote reference, or from the number of the policy issued from it. */
   loadCase(reference: string): Observable<CaseData> {
+    const policyNumber = reference.trim().toUpperCase();
+    if (POLICY_NUMBER.test(policyNumber)) {
+      return this.policies
+        .getPolicy(policyNumber)
+        .pipe(
+          switchMap((policy) =>
+            this.policies
+              .getQuoteToIssue(policy.quoteReference)
+              .pipe(map((quoteToIssue): CaseData => ({ quoteToIssue, policy }))),
+          ),
+        );
+    }
     return this.policies
       .getQuoteToIssue(reference)
       .pipe(
