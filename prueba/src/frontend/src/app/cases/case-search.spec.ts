@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of, throwError } from 'rxjs';
 import {
@@ -103,8 +103,14 @@ describe('011:US3-AS2 CaseSearch, the cases matching a search', () => {
     await fixture.whenStable();
   }
 
-  function statusField(): HTMLSelectElement {
-    return root().querySelector<HTMLSelectElement>('select[name="status"]')!;
+  /** Each status chip: its text, its link, whether it is the chosen one, and its button kind. */
+  function chips(): { text: string; href: string | null; chosen: boolean; main: boolean }[] {
+    return Array.from(root().querySelectorAll('nav[aria-label="Status"] a')).map((a) => ({
+      text: a.textContent?.trim() ?? '',
+      href: a.getAttribute('href'),
+      chosen: a.getAttribute('aria-current') === 'true',
+      main: a.hasAttribute('mat-flat-button'),
+    }));
   }
 
   function root(): HTMLElement {
@@ -113,7 +119,7 @@ describe('011:US3-AS2 CaseSearch, the cases matching a search', () => {
 
   function rows(): string[] {
     return Array.from(root().querySelectorAll('.results li')).map((li) =>
-      Array.from(li.querySelectorAll('.business, .refs, .stands'))
+      Array.from(li.querySelectorAll('.business, .refs, .term, .premium, .stands'))
         .map((part) => part.textContent?.replace(/\s+/g, ' ').trim())
         .join(' | '),
     );
@@ -207,30 +213,48 @@ describe('011:US3-AS2 CaseSearch, the cases matching a search', () => {
     expect(api.searched).toEqual([{ q: 'harbour', page: 1 }]);
   });
 
-  describe('011:FR-015 007:FR-007 the status filter', () => {
-    it('011:FR-015 offers every case or the policies of one status, every case by default', async () => {
+  describe('011:FR-015 007:FR-007 the status chips', () => {
+    it('011:FR-015 offers every case or the policies of one status as chips, every case by default', async () => {
       await render();
 
-      expect(
-        Array.from(statusField().options).map((o) => [o.value, o.textContent?.trim()]),
-      ).toEqual([
-        ['', 'All cases'],
-        ['ACTIVE', 'Active policies'],
-        ['CANCELLED', 'Cancelled policies'],
-        ['EXPIRED', 'Expired policies'],
+      expect(chips()).toEqual([
+        { text: 'All cases', href: '/cases?q=harbour', chosen: true, main: true },
+        { text: 'Active', href: '/cases?q=harbour&status=ACTIVE', chosen: false, main: false },
+        {
+          text: 'Cancelled',
+          href: '/cases?q=harbour&status=CANCELLED',
+          chosen: false,
+          main: false,
+        },
+        { text: 'Expired', href: '/cases?q=harbour&status=EXPIRED', chosen: false, main: false },
       ]);
-      expect(statusField().value).toBe('');
-      expect(statusField().closest('mat-form-field')?.classList).toContain(
-        'mat-form-field-appearance-outline',
-      );
+      expect(root().querySelector('nav[aria-label="Status"] a[aria-current] svg')).not.toBeNull();
       expect(policies.searched).toEqual([]);
+    });
+
+    it('011:FR-015 a chip starts again from page 1, keeping the text; with no text it sends none', async () => {
+      await render('harbour', '3', 'ACTIVE');
+      expect(chips().map((chip) => [chip.href, chip.chosen])).toEqual([
+        ['/cases?q=harbour', false],
+        ['/cases?q=harbour&status=ACTIVE', true],
+        ['/cases?q=harbour&status=CANCELLED', false],
+        ['/cases?q=harbour&status=EXPIRED', false],
+      ]);
+
+      await render('');
+      expect(chips()[1].href).toBe('/cases?status=ACTIVE');
     });
 
     it('011:FR-015 007:FR-007 a status lists its policies with the text and the page, each opening its case', async () => {
       policies.result = of({
         items: [
-          policy({ policyNumber: 'P-000012', businessName: 'Harbour Books', status: 'CANCELLED' }),
-          policy({ status: 'CANCELLED' }),
+          policy({
+            policyNumber: 'P-000012',
+            businessName: 'Harbour Books',
+            status: 'CANCELLED',
+            premiumInForce: 0,
+          }),
+          policy({ status: 'CANCELLED', premiumInForce: 0 }),
         ],
         page: 2,
         pageSize: 20,
@@ -242,10 +266,9 @@ describe('011:US3-AS2 CaseSearch, the cases matching a search', () => {
 
       expect(policies.searched).toEqual([{ q: 'harbour', status: 'CANCELLED', page: 2 }]);
       expect(api.searched).toEqual([]);
-      expect(statusField().value).toBe('CANCELLED');
       expect(rows()).toEqual([
-        'Harbour Books | P-000012 | Cancelled',
-        'Harbour Kitchen | P-000010 | Cancelled',
+        'Harbour Books | P-000012 | 20 Jan 2027 – 19 Jan 2028 | €0.00 | Cancelled',
+        'Harbour Kitchen | P-000010 | 20 Jan 2027 – 19 Jan 2028 | €0.00 | Cancelled',
       ]);
       expect(
         Array.from(root().querySelectorAll('.results a')).map((a) => a.getAttribute('href')),
@@ -253,6 +276,24 @@ describe('011:US3-AS2 CaseSearch, the cases matching a search', () => {
       expect(root().querySelector('a[data-testid="next"]')?.getAttribute('href')).toBe(
         '/cases?q=harbour&page=3&status=CANCELLED',
       );
+    });
+
+    it('011:FR-015 policy rows have column headings for term and premium in force', async () => {
+      policies.result = of({
+        items: [policy({})],
+        page: 1,
+        pageSize: 20,
+        totalItems: 1,
+        totalPages: 1,
+      });
+
+      await render('', undefined, 'ACTIVE');
+
+      expect(
+        Array.from(root().querySelectorAll('.columns span')).map((span) =>
+          span.textContent?.trim(),
+        ),
+      ).toEqual(['Business · policy', 'Term', 'Premium in force', 'Status']);
     });
 
     it('011:FR-015 Active and Expired read as such', async () => {
@@ -270,24 +311,23 @@ describe('011:US3-AS2 CaseSearch, the cases matching a search', () => {
       await render('', undefined, 'ACTIVE');
 
       expect(rows()).toEqual([
-        'Harbour Kitchen | P-000010 | Active',
-        'Harbour Kitchen | P-000011 | Expired',
+        'Harbour Kitchen | P-000010 | 20 Jan 2027 – 19 Jan 2028 | €4,488.00 | Active',
+        'Harbour Kitchen | P-000011 | 20 Jan 2027 – 19 Jan 2028 | €4,488.00 | Expired',
       ]);
+      // In force reads as good news, ended as stopped (design B).
+      expect(
+        Array.from(root().querySelectorAll('.results .stands')).map((pill) =>
+          ['ok', 'stopped'].filter((tone) => pill.classList.contains(tone)),
+        ),
+      ).toEqual([['ok'], ['stopped']]);
     });
 
-    it('011:FR-015 choosing a status searches again from page 1, keeping the text', async () => {
-      await render('harbour', '3');
-      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    it('011:FR-015 quote rows keep no column headings', async () => {
+      api.result = of(page([item({})]));
 
-      statusField().value = 'EXPIRED';
-      statusField().dispatchEvent(new Event('change'));
-      statusField().value = '';
-      statusField().dispatchEvent(new Event('change'));
+      await render();
 
-      expect(navigate.mock.calls).toEqual([
-        [['/cases'], { queryParams: { q: 'harbour', status: 'EXPIRED' } }],
-        [['/cases'], { queryParams: { q: 'harbour', status: null } }],
-      ]);
+      expect(root().querySelector('.columns')).toBeNull();
     });
 
     it('011:FR-015 a status no policy can have lists every case', async () => {
@@ -295,7 +335,7 @@ describe('011:US3-AS2 CaseSearch, the cases matching a search', () => {
 
       expect(api.searched).toEqual([{ q: 'harbour', page: 1 }]);
       expect(policies.searched).toEqual([]);
-      expect(statusField().value).toBe('');
+      expect(chips()[0].chosen).toBe(true);
     });
 
     it('011:FR-015 no policy in that status says no case matches', async () => {

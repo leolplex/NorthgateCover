@@ -11,9 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { Observable, Subscription, map } from 'rxjs';
 import {
   PolicySearchPage,
@@ -21,8 +19,10 @@ import {
   QuoteSearchItem,
   QuoteSearchPage,
 } from '../core/api/api-models';
-import { PolicyApi } from '../policies/policy-api';
 import { toFormErrors } from '../core/api/problem-details';
+import { displayBusinessDate } from '../core/business-date';
+import { formatEuro } from '../core/money';
+import { PolicyApi } from '../policies/policy-api';
 import { CaseApi } from './case-api';
 import { CaseSearchBox } from './case-search-box';
 import { NO_CASE_MATCHES } from './case-search-rule';
@@ -34,21 +34,26 @@ interface CaseRow {
   readonly businessName: string;
   readonly refs: string;
   readonly stands: string;
-  readonly tone: '' | 'attention' | 'stopped';
+  readonly tone: '' | 'ok' | 'attention' | 'stopped';
+  /** A policy's term and premium in force; a quote row has neither. */
+  readonly term?: string;
+  readonly premium?: string;
 }
 
 interface CaseListing {
+  /** Policy rows, with their term and premium columns, or quote rows. */
+  readonly policies: boolean;
   readonly rows: CaseRow[];
   readonly page: number;
   readonly totalPages: number;
 }
 
-/** The choices of the status filter: every case, or the policies of one status (011:FR-015). */
+/** The status chips: every case, or the policies of one status (011:FR-015). */
 const STATUS_CHOICES: readonly { value: PolicyStatus | ''; label: string }[] = [
   { value: '', label: 'All cases' },
-  { value: 'ACTIVE', label: 'Active policies' },
-  { value: 'CANCELLED', label: 'Cancelled policies' },
-  { value: 'EXPIRED', label: 'Expired policies' },
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+  { value: 'EXPIRED', label: 'Expired' },
 ];
 
 const POLICY_STANDING: Record<PolicyStatus, string> = {
@@ -74,17 +79,25 @@ function quoteRow(item: QuoteSearchItem): CaseRow {
 }
 
 function quoteListing(found: QuoteSearchPage): CaseListing {
-  return { rows: found.items.map(quoteRow), page: found.page, totalPages: found.totalPages };
+  return {
+    policies: false,
+    rows: found.items.map(quoteRow),
+    page: found.page,
+    totalPages: found.totalPages,
+  };
 }
 
 function policyListing(found: PolicySearchPage): CaseListing {
   return {
+    policies: true,
     rows: found.items.map((policy) => ({
       reference: policy.policyNumber,
       businessName: policy.businessName,
       refs: policy.policyNumber,
       stands: POLICY_STANDING[policy.status],
-      tone: policy.status === 'ACTIVE' ? '' : 'stopped',
+      tone: policy.status === 'ACTIVE' ? 'ok' : 'stopped',
+      term: `${displayBusinessDate(policy.startDate)} – ${displayBusinessDate(policy.termEndDate)}`,
+      premium: formatEuro(policy.premiumInForce),
     })),
     page: found.page,
     totalPages: found.totalPages,
@@ -109,25 +122,48 @@ function standing(item: QuoteSearchItem): string {
 /**
  * The cases matching a search (011:US3-AS2), at `cases?q=&page=`: one row per case, newest first,
  * in pages, each opening its case. The search box above keeps the text (US3-AS3). With no text it
- * is the Cases page of the header menu: every case (011:FR-008). A status narrows it to the
- * policies in that status, through the policy search (007, 011:FR-015).
+ * is the Cases page of the header menu: every case (011:FR-008). A status chip narrows it to
+ * the policies in that status, through the policy search (007, 011:FR-015), each row with its
+ * term and premium in force.
  */
 @Component({
   selector: 'app-case-search',
-  imports: [CaseSearchBox, MatButtonModule, MatFormFieldModule, MatInputModule, RouterLink],
+  imports: [CaseSearchBox, MatButtonModule, RouterLink],
   template: `
     <h1>{{ text().trim() === '' ? 'Cases' : 'Find a case' }}</h1>
     <app-case-search-box [query]="text()" />
-    <mat-form-field appearance="outline" class="status">
-      <mat-label>Status</mat-label>
-      <select matNativeControl name="status" (change)="chooseStatus($any($event.target).value)">
-        @for (choice of statusChoices; track choice.value) {
-          <option [value]="choice.value" [selected]="choice.value === statusFilter()">
-            {{ choice.label }}
-          </option>
+    <nav class="chips" aria-label="Status">
+      @for (choice of statusChoices; track choice.value) {
+        @if (choice.value === statusFilter()) {
+          <a
+            mat-flat-button
+            class="chip"
+            aria-current="true"
+            routerLink="/cases"
+            [queryParams]="{ q: textParam(), status: choice.value || null }"
+            ><svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              aria-hidden="true"
+            >
+              <path d="M5 12l5 5 9-10"></path></svg
+            >{{ choice.label }}</a
+          >
+        } @else {
+          <a
+            mat-stroked-button
+            class="chip"
+            routerLink="/cases"
+            [queryParams]="{ q: textParam(), status: choice.value || null }"
+            >{{ choice.label }}</a
+          >
         }
-      </select>
-    </mat-form-field>
+      }
+    </nav>
 
     @if (errors().length > 0) {
       <div class="errors" role="alert">
@@ -141,12 +177,22 @@ function standing(item: QuoteSearchItem): string {
       @if (result.rows.length === 0) {
         <p data-testid="no-match">{{ noMatch }}</p>
       } @else {
+        @if (result.policies) {
+          <div class="columns" aria-hidden="true">
+            <span>Business · policy</span><span>Term</span><span>Premium in force</span
+            ><span>Status</span>
+          </div>
+        }
         <ol class="results">
           @for (row of result.rows; track row.reference) {
             <li>
-              <a [routerLink]="['/cases', row.reference]">
+              <a [routerLink]="['/cases', row.reference]" [class.policy]="result.policies">
                 <span class="business">{{ row.businessName }}</span>
                 <span class="refs mono">{{ row.refs }}</span>
+                @if (row.term) {
+                  <span class="term">{{ row.term }}</span>
+                  <span class="premium">{{ row.premium }}</span>
+                }
                 <span [class]="'stands ' + row.tone">{{ row.stands }}</span>
               </a>
             </li>
@@ -195,8 +241,58 @@ function standing(item: QuoteSearchItem): string {
       margin: 0;
     }
 
-    .status {
-      max-width: 16rem;
+    /* The status chips: Material buttons drawn as pills (research R-5 kinds, main = chosen). */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      --mat-button-filled-container-shape: 999px;
+      --mat-button-outlined-container-shape: 999px;
+    }
+
+    .chip svg {
+      margin-right: 0.375rem;
+      vertical-align: -3px;
+    }
+
+    .columns,
+    .results a.policy {
+      /* A fixed Status column, so the rows line up under their headings whatever the pill. */
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 6.5rem;
+    }
+
+    .columns {
+      display: grid;
+      gap: 0 1rem;
+      /* The rows have a 1px border. */
+      padding: 0 calc(1rem + 1px);
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-label-medium);
+    }
+
+    .results a.policy .term,
+    .results a.policy .premium {
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+
+    .results a.policy .term {
+      grid-column: 2;
+    }
+
+    .results a.policy .premium {
+      grid-column: 3;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .results a.policy .stands {
+      grid-column: 4;
+      justify-self: end;
+    }
+
+    .columns span:last-child {
+      text-align: right;
     }
 
     .errors {
@@ -249,6 +345,11 @@ function standing(item: QuoteSearchItem): string {
       background: var(--mat-sys-surface-container-high);
     }
 
+    .stands.ok {
+      background: #e3f1e6;
+      color: #1e5b2c;
+    }
+
     .stands.attention {
       background: #fdf0dc;
       color: #b45309;
@@ -268,6 +369,49 @@ function standing(item: QuoteSearchItem): string {
       align-items: center;
       gap: 0.75rem;
     }
+
+    /* On a phone the chips scroll sideways and a policy row stacks: name and status, number,
+       then term and premium. */
+    @media (max-width: 600px) {
+      .chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 0.25rem;
+      }
+
+      .chip {
+        flex: none;
+      }
+
+      .columns {
+        display: none;
+      }
+
+      .results a.policy {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+
+      .results a.policy .stands {
+        grid-column: 2;
+        grid-row: 1;
+      }
+
+      .results a.policy .refs {
+        grid-column: 1 / span 2;
+      }
+
+      .results a.policy .term {
+        grid-column: 1;
+        grid-row: 3;
+        color: var(--mat-sys-on-surface-variant);
+      }
+
+      .results a.policy .premium {
+        grid-column: 2;
+        grid-row: 3;
+        justify-self: end;
+      }
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -281,7 +425,6 @@ export class CaseSearch {
 
   private readonly cases = inject(CaseApi);
   private readonly policies = inject(PolicyApi);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private searching?: Subscription;
 
@@ -292,6 +435,9 @@ export class CaseSearch {
 
   /** The search text; absent from the address means empty. */
   protected readonly text = computed(() => this.q() ?? '');
+
+  /** The text as a chip's query parameter; none when empty. */
+  protected readonly textParam = computed(() => (this.text().trim() === '' ? null : this.text()));
 
   /** The chosen status, or '' for every case. */
   protected readonly statusFilter = computed((): PolicyStatus | '' => {
@@ -315,13 +461,6 @@ export class CaseSearch {
       const page = this.pageNumber();
       const status = this.statusFilter();
       untracked(() => this.search(q, page, status));
-    });
-  }
-
-  /** A new status starts again from page 1 and keeps the text. */
-  protected chooseStatus(status: string): void {
-    void this.router.navigate(['/cases'], {
-      queryParams: { q: this.text() === '' ? null : this.text(), status: status || null },
     });
   }
 
