@@ -127,4 +127,21 @@ public sealed class PolicyStore(PolicyDbContext db) : IPolicyStore
             .ConfigureAwait(false);
         return ids.Count == 0 ? null : Domain.Policy.NumberFor(ids[0]);
     }
+
+    public async Task<IReadOnlyDictionary<string, string>> FindPolicyNumbersAsync(
+        IReadOnlyCollection<string> quoteReferences, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(quoteReferences);
+        if (quoteReferences.Count == 0)
+        {
+            return new Dictionary<string, string>(StringComparer.Ordinal);
+        }
+        // The unique index makes each reference at most one row.
+        var rows = await db.Policies
+            .Where(policy => quoteReferences.Contains(policy.QuoteReference))
+            .Select(policy => new { policy.QuoteReference, policy.Id })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return rows.ToDictionary(row => row.QuoteReference, row => Domain.Policy.NumberFor(row.Id), StringComparer.Ordinal);
+    }
 }

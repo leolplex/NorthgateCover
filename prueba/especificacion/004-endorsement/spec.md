@@ -76,7 +76,9 @@ additional or return premium of the rest of the term, and shows the result.
   the frontend shows the server's message.
 - **FR-007** The frontend has an "Endorse policy" page reached from the navigation: policy
   number, new insured value, effective date; it shows the new version, the movement and the
-  premium in force.
+  premium in force. *Since feature 011 the action lives on the policy's case page (reached from
+  the header search or the Cases list), not on a page of its own; `/policies/endorse` leads to
+  the Cases list. The rest of this requirement stands.*
 
 ### Key Entities
 

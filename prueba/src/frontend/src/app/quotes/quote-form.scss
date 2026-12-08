@@ -37,6 +37,13 @@
   padding-inline: 1.375rem;
 }
 
+.review-hint {
+  flex: 1 1 100%;
+  margin: 0 0 1rem;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
 @media (max-width: 600px) {
   .quote-form {
     padding-inline: 1rem;

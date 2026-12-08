@@ -170,6 +170,28 @@ export interface PolicySearchQuery {
 
 export type QuoteIssueStatus = 'VALID' | 'EXPIRED' | 'ISSUED';
 
+/** One quote in a case search (011 searchQuotes). */
+export interface QuoteSearchItem {
+  reference: string;
+  businessName: string;
+  createdOn: BusinessDate;
+  annualPremium: number;
+  reviewNeeded: boolean;
+  reviewDecision: 'APPROVED' | 'DECLINED' | null;
+  issueStatus: QuoteIssueStatus;
+  /** Set when issueStatus is ISSUED. */
+  policyNumber: string | null;
+}
+
+/** A page of quotes, newest first (011 searchQuotes). */
+export interface QuoteSearchPage {
+  items: QuoteSearchItem[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+}
+
 /** A quote with its issue status (003 QuoteToIssue). */
 export interface QuoteToIssue {
   quote: Quote;

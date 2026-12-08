@@ -56,7 +56,9 @@ CANCELLATION movement records the refund of the premium in force for the days re
 - **FR-005** A Cancelled policy cannot be endorsed or cancelled again (`POLICY_NOT_ACTIVE`).
 - **FR-006** Refusals use the single error format; the frontend shows the server's message.
 - **FR-007** A "Cancel policy" page from the navigation: policy number and effective date;
-  shows the cancelled policy with its movements.
+  shows the cancelled policy with its movements. *Since feature 011 the action lives on the
+  policy's case page (reached from the header search or the Cases list), not on a page of its
+  own; `/policies/cancel` leads to the Cases list. The rest of this requirement stands.*
 
 ## Success Criteria
 

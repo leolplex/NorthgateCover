@@ -45,6 +45,13 @@ public interface IPolicyStore
     /// "already issued" check.
     /// </summary>
     Task<string?> FindPolicyNumberAsync(string quoteReference, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The numbers of the policies issued from these quotes, by quote reference; a quote never
+    /// issued has no entry. Reads only the keys, in one query (011:FR-009).
+    /// </summary>
+    Task<IReadOnlyDictionary<string, string>> FindPolicyNumbersAsync(
+        IReadOnlyCollection<string> quoteReferences, CancellationToken cancellationToken);
 }
 
 /// <summary>

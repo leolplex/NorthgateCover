@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { Router, provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { CreateQuoteRequest, Quote, QuoteOptions } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
@@ -65,7 +66,7 @@ class FakeQuoteApi {
   }
 }
 
-describe('QuotePage', () => {
+describe('QuotePage, the New quote form', () => {
   let fixture: ComponentFixture<QuotePage>;
   let api: FakeQuoteApi;
 
@@ -74,6 +75,7 @@ describe('QuotePage', () => {
     await TestBed.configureTestingModule({
       imports: [QuotePage],
       providers: [
+        provideRouter([]),
         { provide: QuoteApi, useValue: api },
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -112,38 +114,6 @@ describe('QuotePage', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it('FR-001 US1-AS1 a submit creates the quote and shows the priced result', async () => {
-    await submit();
-
-    expect(api.created).toEqual([request]);
-    expect(root().querySelector('[data-testid="reference"]')?.textContent?.trim()).toBe('Q-000001');
-    expect(root().querySelector('[role="alert"]')).toBeNull();
-  });
-
-  it('FR-006 EC-008 reloads the options after each quote, so a page left open past midnight moves on', async () => {
-    api.optionsResult = of({ ...options, today: '2026-12-06', startDateMin: '2026-12-06' });
-
-    await submit();
-
-    expect(api.getOptionsCalls).toBe(2);
-    expect(root().querySelector('[data-testid="today"]')?.textContent?.trim()).toBe(
-      'Today 06 Dec 2026',
-    );
-    expect(root().querySelector('[data-testid="reference"]')?.textContent?.trim()).toBe('Q-000001');
-  });
-
-  it('FR-006 a failed refresh after a quote keeps the shown options and the quote, with no alert', async () => {
-    api.optionsResult = throwError(() => new HttpErrorResponse({ status: 0 }));
-
-    await submit();
-
-    expect(root().querySelector('[data-testid="today"]')?.textContent?.trim()).toBe(
-      'Today 05 Dec 2026',
-    );
-    expect(root().querySelector('[data-testid="reference"]')).not.toBeNull();
-    expect(root().querySelector('[role="alert"]')).toBeNull();
   });
 
   it('FR-011 a failure that is not a Problem shows a generic alert and no result', async () => {
@@ -229,5 +199,53 @@ describe('QuotePage', () => {
     expect(root().querySelector('[role="alert"]')?.textContent).toContain(
       'The request could not be read. Check the values and try again.',
     );
+  });
+});
+
+describe('011:US2-AS1 QuotePage, pricing opens the case', () => {
+  let fixture: ComponentFixture<QuotePage>;
+  let api: FakeQuoteApi;
+  let navigated: unknown[];
+
+  beforeEach(async () => {
+    api = new FakeQuoteApi();
+    await TestBed.configureTestingModule({
+      imports: [QuotePage],
+      providers: [
+        provideRouter([]),
+        { provide: QuoteApi, useValue: api },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+    navigated = [];
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation((commands) => {
+      navigated.push(commands);
+      return Promise.resolve(true);
+    });
+    fixture = TestBed.createComponent(QuotePage);
+    await fixture.whenStable();
+  });
+
+  async function submit(): Promise<void> {
+    const form = fixture.debugElement.query(By.directive(QuoteForm)).componentInstance as QuoteForm;
+    form.submitted.emit(request);
+    await fixture.whenStable();
+  }
+
+  it('011:US2-AS1 011:FR-006 pricing opens the new quote case', async () => {
+    await submit();
+
+    expect(api.created).toEqual([request]);
+    expect(navigated).toEqual([['/cases', 'Q-000001']]);
+  });
+
+  it('011:FR-014 a refused quote stays on the form with its messages', async () => {
+    api.createResult = throwError(() => new HttpErrorResponse({ status: 0 }));
+
+    await submit();
+
+    expect(navigated).toEqual([]);
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).not.toBeNull();
   });
 });

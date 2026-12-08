@@ -102,13 +102,16 @@ public sealed class QuoteLookupTests : IDisposable
 
     [Fact]
     [Trait("Spec", "003:FR-015")]
-    public async Task Get_without_a_reference_keeps_R01s_405()
+    [Trait("Spec", "011:FR-009")]
+    public async Task Get_without_a_reference_is_the_quote_search_since_011()
     {
+        // R01 answered 405 here; 011 made this address the quote search (searchQuotes).
+        await _api.CreateQuote();
+
         var response = await _api.Get("/api/quotes");
 
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
-        var error = Assert.Single((await Json(response)).GetProperty("errors").EnumerateArray());
-        Assert.Equal("METHOD_NOT_ALLOWED", error.GetProperty("code").GetString());
-        Assert.Equal("This action is not supported at this address.", error.GetProperty("message").GetString());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var item = Assert.Single((await Json(response)).GetProperty("items").EnumerateArray());
+        Assert.Equal("Q-000001", item.GetProperty("reference").GetString());
     }
 }

@@ -78,6 +78,10 @@ public sealed class ReviewQuoteRaceTests : IAsyncDisposable
 
         public Task<Quote?> FindAsync(int id, CancellationToken cancellationToken) => inner.FindAsync(id, cancellationToken);
 
+        public Task<(IReadOnlyList<Quote> Items, int Total)> SearchAsync(
+            int? id, string? businessName, int skip, int take, CancellationToken cancellationToken) =>
+            inner.SearchAsync(id, businessName, skip, take, cancellationToken);
+
         public async Task AddReviewAsync(QuoteReview review, CancellationToken cancellationToken)
         {
             await using (var other = scopes.CreateAsyncScope())

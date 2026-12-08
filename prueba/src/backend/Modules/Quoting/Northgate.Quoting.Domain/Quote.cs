@@ -51,6 +51,27 @@ public sealed class Quote
     public static string ReferenceFor(int id) => string.Create(CultureInfo.InvariantCulture, $"Q-{id:D6}");
 
     /// <summary>
+    /// Whether text is in the form of a quote reference: trimmed, any letter case, "Q-" and one
+    /// or more digits, whether or not a quote could have it (011:EC-002).
+    /// </summary>
+    public static bool LooksLikeReference(string? text)
+    {
+        var trimmed = text?.Trim();
+        if (trimmed is null || trimmed.Length < 3 || !trimmed.StartsWith("Q-", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+        foreach (var digit in trimmed.AsSpan(2))
+        {
+            if (!char.IsAsciiDigit(digit))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>
     /// Reads a reference as an agent may type it: trimmed, any letter case, "Q-" and at least
     /// 6 digits (003 EC-006). False for anything else, including an id too large to exist.
     /// </summary>

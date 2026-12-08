@@ -39,6 +39,25 @@ html {
   --northgate-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
+// One set of controls (011 research R-5): the main action is `mat-flat-button`, any other
+// action `mat-stroked-button`, a destructive one `mat-stroked-button` with `.danger`; every
+// field is an outlined `mat-form-field`. Text buttons are at least 44 px tall to touch.
+.mat-mdc-button,
+.mat-mdc-unelevated-button,
+.mat-mdc-outlined-button {
+  min-height: 44px;
+}
+
+.mat-mdc-outlined-button.danger {
+  @include mat.button-overrides(
+    (
+      outlined-label-text-color: var(--mat-sys-error),
+      outlined-outline-color: var(--mat-sys-error),
+      outlined-ripple-color: color-mix(in srgb, var(--mat-sys-error) 12%, transparent),
+    )
+  );
+}
+
 body {
   color-scheme: light;
   background-color: var(--mat-sys-surface);

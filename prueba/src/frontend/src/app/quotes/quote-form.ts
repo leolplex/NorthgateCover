@@ -9,13 +9,13 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { BusinessTypeCode, CreateQuoteRequest, QuoteOptions } from '../core/api/api-models';
 import { clientErrorMessage } from '../core/api/error-messages';
+import { provideBusinessDateAdapter } from '../core/business-date-adapter';
 import { formatBusinessDate, parseBusinessDate } from '../core/business-date';
 import { formatAmount, formatEuro } from '../core/money';
 
@@ -49,7 +49,7 @@ const atMostTwoDecimals: ValidatorFn = (control: AbstractControl<number | null>)
     MatInputModule,
     MatSelectModule,
   ],
-  providers: [provideNativeDateAdapter()],
+  providers: [provideBusinessDateAdapter()],
   templateUrl: './quote-form.html',
   styleUrl: './quote-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

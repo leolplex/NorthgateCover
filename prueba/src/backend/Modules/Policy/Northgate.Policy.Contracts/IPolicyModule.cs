@@ -1,3 +1,5 @@
+using Northgate.Quoting.Contracts;
+
 namespace Northgate.Policy.Contracts;
 
 /// <summary>
@@ -44,4 +46,12 @@ public interface IPolicyModule
     /// as of today, one page at a time, newest first (007). Read-only.
     /// </summary>
     Task<PolicySearchResult> SearchPoliciesAsync(PolicySearch request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Quotes matching a reference (exact) or a business name (contains), one page at a time,
+    /// newest first, as <c>IQuotingModule.SearchQuotesAsync</c> finds them; each with its issue
+    /// status and policy number as <see cref="FindQuoteToIssueAsync"/> gives them (011:FR-009).
+    /// Read-only.
+    /// </summary>
+    Task<QuoteSearchItemResult> SearchQuotesAsync(QuoteSearch request, CancellationToken cancellationToken);
 }

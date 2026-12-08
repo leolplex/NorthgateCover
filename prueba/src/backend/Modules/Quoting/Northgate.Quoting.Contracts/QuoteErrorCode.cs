@@ -28,6 +28,9 @@ public static class QuoteErrorCode
     public const string QuoteReviewNotNeeded = "QUOTE_REVIEW_NOT_NEEDED";
     public const string QuoteAlreadyReviewed = "QUOTE_ALREADY_REVIEWED";
 
+    /// <summary>007's code, reused unchanged by the quote search (011 contracts/error-codes.md).</summary>
+    public const string SearchPageInvalid = "SEARCH_PAGE_INVALID";
+
     public static class Messages
     {
         public const string BusinessNameRequired = "Enter the business name.";
@@ -47,5 +50,6 @@ public static class QuoteErrorCode
         public const string QuoteExpired = "Quote {quoteReference} expired on {validUntil}. Create a new quote.";
         public const string QuoteReviewNotNeeded = "Quote {quoteReference} does not need review.";
         public const string QuoteAlreadyReviewed = "Quote {quoteReference} has already been reviewed.";
+        public const string SearchPageInvalid = "The page must be 1 or more and the page size from 1 to 100.";
     }
 }
