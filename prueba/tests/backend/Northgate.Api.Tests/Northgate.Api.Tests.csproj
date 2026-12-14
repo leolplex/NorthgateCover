@@ -12,6 +12,8 @@
     <Content Include="..\..\scenarios\*.json" Link="scenarios\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- One loader for the shared rating dataset (tests/scenarios). -->
     <Compile Include="..\Northgate.BuildingBlocks.Tests\Rating\ReferenceCases.cs" Link="Scenarios\ReferenceCases.cs" />
+    <!-- One reader for the error catalogues, shared with Northgate.ArchitectureTests (010 research R-2). -->
+    <Compile Include="..\Shared\ErrorCatalogue.cs" Link="Shared\ErrorCatalogue.cs" />
   </ItemGroup>
 
   <ItemGroup>

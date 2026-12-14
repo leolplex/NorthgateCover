@@ -165,13 +165,16 @@ export class CancelPolicy {
           this.busy.set(false);
         },
         error: (error: unknown) => {
-          const { fieldErrors, formErrors } = toFormErrors(error, 'CANCELLATION_FAILED');
-          const { agentName: nameError, reason: reasonError, ...otherErrors } = fieldErrors;
+          const { fieldErrors, formErrors } = toFormErrors(error, 'CANCELLATION_FAILED', [
+            'agentName',
+            'reason',
+          ]);
+          const { agentName: nameError, reason: reasonError } = fieldErrors;
           if (nameError !== undefined) {
             this.agentName.reportProblem(nameError);
           }
           this.reasonError.set(reasonError ?? null);
-          this.errors.set([...Object.values(otherErrors), ...formErrors]);
+          this.errors.set(formErrors);
           this.busy.set(false);
         },
       });

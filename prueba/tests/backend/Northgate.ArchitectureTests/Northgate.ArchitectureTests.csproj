@@ -9,6 +9,8 @@
 
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- One reader for the error catalogues, shared with Northgate.Api.Tests (010 research R-2). -->
+    <Compile Include="..\Shared\ErrorCatalogue.cs" Link="Shared\ErrorCatalogue.cs" />
   </ItemGroup>
 
   <ItemGroup>

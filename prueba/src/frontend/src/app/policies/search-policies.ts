@@ -267,9 +267,9 @@ export class SearchPolicies {
           this.busy.set(false);
         },
         error: (error: unknown) => {
-          const { fieldErrors, formErrors } = toFormErrors(error, 'POLICY_SEARCH_FAILED');
+          const { formErrors } = toFormErrors(error, 'POLICY_SEARCH_FAILED', []);
           this.result.set(null);
-          this.errors.set([...Object.values(fieldErrors), ...formErrors]);
+          this.errors.set(formErrors);
           this.busy.set(false);
         },
       });

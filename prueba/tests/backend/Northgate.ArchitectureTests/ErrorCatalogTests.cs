@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Northgate.Api.Errors;
 using Northgate.Policy.Contracts;
 using Northgate.Quoting.Contracts;
+using Northgate.Tests.Shared;
 
 namespace Northgate.ArchitectureTests;
 
@@ -52,14 +53,10 @@ public sealed partial class ErrorCatalogTests
         Assert.All(catalogue.Keys, code => Assert.Contains(code, constants));
     }
 
-    /// <summary>Rows "| `CODE` | field | http | when | message | spec |"; an em-dash HTTP cell is client-only.</summary>
+    /// <summary>The catalogue's server codes and their messages (client-only rows left out).</summary>
     private static Dictionary<string, string> ServerCodesInCatalogue(string path) =>
-        File.ReadLines(path)
-            .Select(line => CatalogueRow().Match(line))
-            .Where(row => row.Success)
-            .Select(row => row.Groups["rest"].Value.Split('|'))
-            .Select(cells => (Code: cells[0].Trim().Trim('`'), Http: cells[2].Trim(), Message: cells[4].Trim()))
-            .Where(row => row.Http != "—")
+        ErrorCatalogue.Read(path)
+            .Where(row => row.IsServerCode())
             .ToDictionary(row => row.Code, row => row.Message);
 
     /// <summary>QuoteErrorCode.X holds the code; QuoteErrorCode.Messages.X its message.</summary>
@@ -83,9 +80,6 @@ public sealed partial class ErrorCatalogTests
         type.GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(field => field is { IsLiteral: true } && field.FieldType == typeof(string))
             .ToDictionary(field => field.Name, field => (string)field.GetRawConstantValue()!);
-
-    [GeneratedRegex(@"^\|\s*(?<rest>`[A-Z_]+`.*)$")]
-    private static partial Regex CatalogueRow();
 
     [GeneratedRegex("^[A-Z][A-Z_]+$")]
     private static partial Regex UpperCaseCode();

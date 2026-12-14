@@ -179,6 +179,22 @@ NFR1 (feature 009): traceability of premium movements.
 - Proof: `TraceabilityTests` takes one policy through its whole life, and
   `PremiumMovementImmutabilityTests` checks that the code has no update or delete path.
 
+NFR2 (feature 010): errors.
+
+- **One format:** every refusal is RFC 9457 Problem Details (`application/problem+json`) with
+  `errors[{code, field, message}]`. Unknown addresses, unsupported methods, unreadable requests
+  and unexpected failures use it too, and a 500 reveals nothing internal.
+- **Catalogues:** each code and its message is defined in a feature's
+  `contracts/error-codes.md`. They're indexed in
+  [especificacion/010-errors/contracts/error-format.md](especificacion/010-errors/contracts/error-format.md),
+  and `scripts/check-error-catalog.ps1` keeps them in step with the backend and the frontend.
+- **In the app:** the first message for a field shows on that field, and every other message
+  shows in the list above the form, so none is dropped. When the server can't be reached, the
+  page shows its own message instead.
+- **Proof:** `ErrorContractSweepTests` sends a refusal to every request and checks the format,
+  the status and the catalogue. `ErrorFormatTests` covers the host-level errors,
+  `ErrorCatalogTests` the catalogues, and `problem-details.spec.ts` the frontend rule.
+
 Cut, and why:
 
 - **Login and roles**: the agent types their name and it is trusted.

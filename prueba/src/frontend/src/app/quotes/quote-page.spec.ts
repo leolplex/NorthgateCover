@@ -230,4 +230,90 @@ describe('QuotePage', () => {
       'The request could not be read. Check the values and try again.',
     );
   });
+
+  describe('010:FR-005 the quote page shows every message', () => {
+    function refuse(errors: { field: string | null; message: string }[]): void {
+      api.createResult = throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: {
+              type: 'https://northgate.example/problems/validation',
+              title: 'The request has invalid fields.',
+              status: 400,
+              errors: errors.map((error, index) => ({ code: `CODE_${index}`, ...error })),
+            },
+          }),
+      );
+    }
+
+    function alertText(): string {
+      return root().querySelector('[role="alert"]')?.textContent ?? '';
+    }
+
+    it('010:US2-AS1 a field the form shows gets its message on the field', async () => {
+      refuse([{ field: 'startDate', message: 'The start date must be between A and B.' }]);
+
+      await submit();
+
+      expect(root().querySelector('mat-error')?.textContent).toContain(
+        'The start date must be between A and B.',
+      );
+      expect(root().querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('010:US2-AS2 a field the form does not show appears above the form', async () => {
+      refuse([{ field: 'agentName', message: 'Enter your name.' }]);
+
+      await submit();
+
+      expect(alertText()).toContain('Enter your name.');
+    });
+
+    it('010:US2-AS3 a second message for a field appears above the form', async () => {
+      refuse([
+        { field: 'businessName', message: 'first' },
+        { field: 'businessName', message: 'second' },
+      ]);
+
+      await submit();
+
+      const form = fixture.debugElement.query(By.directive(QuoteForm))
+        .componentInstance as QuoteForm;
+      expect(form.serverErrors()).toEqual({ businessName: 'first' });
+      expect(alertText()).toContain('second');
+      expect(alertText()).not.toContain('first');
+    });
+
+    it('010:EC-002 a message is shown as text', async () => {
+      refuse([{ field: null, message: '<b>x</b>' }]);
+
+      await submit();
+
+      const alert = root().querySelector('[role="alert"]');
+      expect(alert?.textContent).toContain('<b>x</b>');
+      expect(alert?.querySelector('b')).toBeNull();
+    });
+
+    it('010:EC-003 the list above the form is role="alert"', async () => {
+      refuse([{ field: null, message: 'Something is wrong with the request.' }]);
+
+      await submit();
+
+      expect(root().querySelector('[role="alert"]')?.textContent).toContain(
+        'Something is wrong with the request.',
+      );
+    });
+
+    it('010:US2-AS4 an unreachable server shows the client message', async () => {
+      api.createResult = throwError(
+        () => new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') }),
+      );
+
+      await submit();
+
+      expect(alertText().trim()).toBe(clientErrorMessage('QUOTE_REQUEST_FAILED'));
+      expect(alertText()).not.toMatch(/\d{3}/);
+    });
+  });
 });

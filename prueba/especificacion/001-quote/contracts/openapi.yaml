@@ -206,12 +206,13 @@ components:
     Problem:
       type: object
       description: RFC 9457 Problem Details with an errors extension (constitution Principle V).
-      required: [type, title, status]
+      required: [type, title, status, detail, errors]
       properties:
         type: { type: string, format: uri }
         title: { type: string }
         status: { type: integer }
-        detail: { type: string }
+        detail: { type: [string, "null"], description: "For validation, how many fields are invalid; null otherwise." }
         errors:
           type: array
+          minItems: 1
           items: { $ref: "#/components/schemas/ProblemError" }

@@ -126,12 +126,14 @@ export class IssuePolicy {
         },
         error: (error: unknown) => {
           // The name's error goes to the header's name field; the rest shows above the action.
-          const { fieldErrors, formErrors } = toFormErrors(error, 'POLICY_ISSUE_FAILED');
-          const { agentName: nameError, ...quoteErrors } = fieldErrors;
+          const { fieldErrors, formErrors } = toFormErrors(error, 'POLICY_ISSUE_FAILED', [
+            'agentName',
+          ]);
+          const { agentName: nameError } = fieldErrors;
           if (nameError !== undefined) {
             this.agentName.reportProblem(nameError);
           }
-          this.errors.set([...Object.values(quoteErrors), ...formErrors]);
+          this.errors.set(formErrors);
           this.busy.set(false);
         },
       });

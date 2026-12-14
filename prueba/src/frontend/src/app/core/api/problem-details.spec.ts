@@ -95,3 +95,115 @@ describe('toFormErrors', () => {
     });
   });
 });
+
+function refusal(errors: { field: string | null; message: string }[]): HttpErrorResponse {
+  return new HttpErrorResponse({
+    status: 400,
+    error: {
+      ...validation,
+      errors: errors.map((error, index) => ({ code: `CODE_${index}`, ...error })),
+    } satisfies Problem,
+  });
+}
+
+describe('010:FR-005 toFormErrors keeps every message', () => {
+  it('010:US2-AS3 a second message for the same field goes to formErrors', () => {
+    const errors = toFormErrors(
+      refusal([
+        { field: 'businessName', message: 'm1' },
+        { field: 'businessName', message: 'm2' },
+      ]),
+    );
+
+    expect(errors).toEqual({ fieldErrors: { businessName: 'm1' }, formErrors: ['m2'] });
+  });
+
+  it('010:US2-AS2 with shownFields, a field the page does not show goes to formErrors', () => {
+    const errors = toFormErrors(
+      refusal([
+        { field: 'businessName', message: 'name' },
+        { field: 'agentName', message: 'agent' },
+      ]),
+      'QUOTE_REQUEST_FAILED',
+      ['businessName'],
+    );
+
+    expect(errors).toEqual({ fieldErrors: { businessName: 'name' }, formErrors: ['agent'] });
+  });
+
+  it('010:US2-AS2 without shownFields, every field goes to fieldErrors as today', () => {
+    const errors = toFormErrors(
+      refusal([
+        { field: 'businessName', message: 'name' },
+        { field: 'agentName', message: 'agent' },
+      ]),
+    );
+
+    expect(errors).toEqual({
+      fieldErrors: { businessName: 'name', agentName: 'agent' },
+      formErrors: [],
+    });
+  });
+
+  it('010:EC-001 formErrors keeps the order the server sent', () => {
+    const errors = toFormErrors(
+      refusal([
+        { field: 'x', message: 'm1' },
+        { field: null, message: 'm2' },
+        { field: 'x', message: 'm3' },
+        { field: null, message: 'm4' },
+      ]),
+    );
+
+    expect(errors).toEqual({ fieldErrors: { x: 'm1' }, formErrors: ['m2', 'm3', 'm4'] });
+  });
+
+  it('010:FR-005 a field named like an Object key is still a field', () => {
+    const errors = toFormErrors(refusal([{ field: 'toString', message: 'm1' }]));
+
+    expect(errors).toEqual({ fieldErrors: { toString: 'm1' }, formErrors: [] });
+  });
+
+  it('010:FR-005 every message of the Problem is in fieldErrors or formErrors', () => {
+    const errors = toFormErrors(
+      refusal([
+        { field: 'businessName', message: 'a' },
+        { field: 'businessName', message: 'b' },
+        { field: null, message: 'c' },
+        { field: 'agentName', message: 'd' },
+        { field: 'startDate', message: 'e' },
+      ]),
+      'QUOTE_REQUEST_FAILED',
+      ['businessName', 'startDate'],
+    );
+
+    const shown = [...Object.values(errors.fieldErrors), ...errors.formErrors];
+    expect(shown).toHaveLength(5);
+    expect(shown.sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+});
+
+describe('010:FR-006 no readable Problem', () => {
+  const unreadable: [string, HttpErrorResponse][] = [
+    [
+      'an unreachable server',
+      new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') }),
+    ],
+    [
+      'an HTML error page',
+      new HttpErrorResponse({ status: 502, error: '<html>Bad gateway</html>' }),
+    ],
+    ['a Problem with no errors', new HttpErrorResponse({ status: 400, error: { errors: [] } })],
+  ];
+
+  for (const fallback of ['QUOTE_REQUEST_FAILED', 'POLICY_ISSUE_FAILED'] as const) {
+    for (const [name, response] of unreadable) {
+      it(`010:US2-AS4 ${name} gives the ${fallback} client message`, () => {
+        expect(toFormErrors(response, fallback)).toEqual({
+          fieldErrors: {},
+          formErrors: [clientErrorMessage(fallback)],
+        });
+      });
+    }
+  }
+});

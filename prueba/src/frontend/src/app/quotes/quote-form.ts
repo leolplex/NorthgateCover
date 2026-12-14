@@ -21,6 +21,14 @@ import { formatAmount, formatEuro } from '../core/money';
 
 export type QuoteField = 'businessName' | 'businessType' | 'insuredValue' | 'startDate';
 
+/** The fields the form shows a server message on; any other goes above the form (010 FR-005). */
+export const QUOTE_FIELDS: readonly QuoteField[] = [
+  'businessName',
+  'businessType',
+  'insuredValue',
+  'startDate',
+];
+
 /** Required after trimming, so a name of spaces is missing (EC-010). */
 const trimmedRequired: ValidatorFn = (control: AbstractControl<string | null>) =>
   (control.value ?? '').trim().length === 0 ? { required: true } : null;

@@ -5,7 +5,7 @@ import { clientErrorMessage } from '../core/api/error-messages';
 import { toFormErrors } from '../core/api/problem-details';
 import { displayBusinessDate } from '../core/business-date';
 import { QuoteApi } from './quote-api';
-import { QuoteForm } from './quote-form';
+import { QUOTE_FIELDS, QuoteForm } from './quote-form';
 import { QuoteResult } from './quote-result';
 
 /**
@@ -123,7 +123,11 @@ export class QuotePage {
           this.loadOptions(() => undefined);
         },
         error: (error: unknown) => {
-          const { fieldErrors, formErrors } = toFormErrors(error);
+          const { fieldErrors, formErrors } = toFormErrors(
+            error,
+            'QUOTE_REQUEST_FAILED',
+            QUOTE_FIELDS,
+          );
           this.fieldErrors.set(fieldErrors);
           this.formErrors.set(formErrors);
           this.busy.set(false);

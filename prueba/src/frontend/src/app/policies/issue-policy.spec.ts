@@ -308,5 +308,21 @@ describe('003:US1-AS5 IssuePolicy, the Issue policy action', () => {
       ).toBeTruthy();
       expect(text('policy-number')).toBeUndefined();
     });
+
+    it('010:FR-005 010:EC-001 every message shows, in server order, the first name message on the name field', async () => {
+      refuse(
+        400,
+        { code: 'QUOTE_REFERENCE_REQUIRED', field: 'quoteReference', message: 'm1' },
+        { code: 'AGENT_NAME_REQUIRED', field: 'agentName', message: 'name 1' },
+        { code: 'REQUEST_MALFORMED', field: null, message: 'm2' },
+        { code: 'AGENT_NAME_TOO_LONG', field: 'agentName', message: 'name 2' },
+      );
+      await render();
+
+      await clickIssue();
+
+      expect(TestBed.inject(AgentName).problem()).toBe('name 1');
+      expect(alerts()).toEqual(['m1', 'm2', 'name 2']);
+    });
   });
 });
