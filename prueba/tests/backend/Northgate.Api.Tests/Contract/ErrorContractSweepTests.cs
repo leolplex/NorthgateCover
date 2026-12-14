@@ -144,6 +144,109 @@ public sealed partial class ErrorContractSweepTests(NorthgateApiFactory factory)
     }
 
     /// <summary>
+    /// The refusal matches the Problem schema of every feature contract that declares its
+    /// operation and status: each property's JSON type is one the schema allows (so a
+    /// <c>"detail": null</c> needs <c>[string, "null"]</c>), required properties are present,
+    /// and <c>errors</c> has at least its <c>minItems</c>, which must be 1 or more (FR-001: at
+    /// least one error), and the schema lists type, title, status, detail and errors as
+    /// required, since the API always sends them (FR-001). Names alone would not catch a
+    /// contract that rejects the API's bodies
+    /// (010 verification review).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Refusals))]
+    [Trait("Spec", "010:FR-003")]
+    [Trait("Spec", "010:FR-001")]
+    [Trait("Spec", "010:US1-AS2")]
+    public async Task FR003_every_refusal_matches_its_feature_contract(string operationId, string method, string path, string? body, int status)
+    {
+        using var client = factory.CreateClient();
+        using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(path, UriKind.Relative));
+        if (body is not null)
+        {
+            request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+        }
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        Assert.Equal(status, (int)response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+
+        var statusKey = status.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var declaring = new List<(string Name, IOpenApiSchema Schema)>();
+        foreach (var contractPath in OpenApiContractTests.FeatureContractPaths())
+        {
+            var contract = await OpenApiContractTests.LoadContract(contractPath);
+            declaring.AddRange(Responses(contract)
+                .Where(found => found.OperationId == operationId && found.Status == statusKey)
+                .Select(found => (Path.GetRelativePath(OpenApiContractTests.SpecificationRoot(), contractPath), found.Response.Content![ProblemContentType].Schema!)));
+        }
+
+        Assert.True(declaring.Count > 0, $"{operationId} {status}: no feature contract declares it");
+        string[] alwaysSent = ["type", "title", "status", "detail", "errors"];
+        var issues = declaring
+            .SelectMany(found => alwaysSent
+                .Where(name => !(found.Schema.Required?.Contains(name) ?? false))
+                .Select(name => $"{name} is always sent but not required")
+                .Concat(SchemaIssues(found.Schema, problem, ""))
+                .Select(issue => $"{found.Name} {operationId} {status}: {issue}"))
+            .ToArray();
+        Assert.True(issues.Length == 0, "Refusal does not match its contract:\n" + string.Join("\n", issues));
+    }
+
+    /// <summary>Where <paramref name="value"/> breaks <paramref name="schema"/>: types, required, minItems, recursively.</summary>
+    private static IEnumerable<string> SchemaIssues(IOpenApiSchema schema, JsonElement value, string at)
+    {
+        if (schema.Type is { } allowed && !Allows(allowed, value.ValueKind))
+        {
+            yield return $"{(at.Length == 0 ? "body" : at.TrimEnd('.'))} is {value.ValueKind}, schema allows {allowed}";
+            yield break;
+        }
+
+        if (value.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var name in schema.Required ?? new HashSet<string>())
+            {
+                if (!value.TryGetProperty(name, out _)) { yield return $"{at}{name} is required but missing"; }
+            }
+            foreach (var (name, property) in schema.Properties ?? new Dictionary<string, IOpenApiSchema>())
+            {
+                if (!value.TryGetProperty(name, out var child)) { continue; }
+                foreach (var issue in SchemaIssues(property, child, $"{at}{name}.")) { yield return issue; }
+            }
+        }
+        else if (value.ValueKind == JsonValueKind.Array)
+        {
+            if (at == "errors." && (schema.MinItems ?? 0) < 1)
+            {
+                yield return "errors declares no minItems of 1 or more";
+            }
+            if (value.GetArrayLength() < (schema.MinItems ?? 0))
+            {
+                yield return $"{at.TrimEnd('.')} has {value.GetArrayLength()} items, minItems is {schema.MinItems}";
+            }
+            if (schema.Items is { } items)
+            {
+                var index = 0;
+                foreach (var element in value.EnumerateArray())
+                {
+                    foreach (var issue in SchemaIssues(items, element, $"{at}[{index++}].")) { yield return issue; }
+                }
+            }
+        }
+    }
+
+    private static bool Allows(JsonSchemaType allowed, JsonValueKind kind) => kind switch
+    {
+        JsonValueKind.Null => allowed.HasFlag(JsonSchemaType.Null),
+        JsonValueKind.String => allowed.HasFlag(JsonSchemaType.String),
+        JsonValueKind.Number => allowed.HasFlag(JsonSchemaType.Number) || allowed.HasFlag(JsonSchemaType.Integer),
+        JsonValueKind.True or JsonValueKind.False => allowed.HasFlag(JsonSchemaType.Boolean),
+        JsonValueKind.Array => allowed.HasFlag(JsonSchemaType.Array),
+        JsonValueKind.Object => allowed.HasFlag(JsonSchemaType.Object),
+        _ => false,
+    };
+
+    /// <summary>
     /// The operations that take no input and so cannot be refused (010 spec, US1-AS1): only these
     /// may have no sweep row, and they must declare no 4xx.
     /// </summary>
