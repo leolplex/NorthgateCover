@@ -160,7 +160,7 @@ paragraph covering the four points of US3-AS1.
 
 - [X] T021 Check that every spec ID has a test carrying it (SC-003): FR-001..FR-006 and US1-AS1..AS3, US2-AS1..AS4, EC-001..EC-003 in the tests above; FR-007 and US3-AS1 are proven by T018. Fix any gap with a test in the matching file.
 - [X] T022 Set `**Status**: Implemented` in `especificacion/010-errors/spec.md` line 3, so `scripts/check-acceptance-coverage.ps1` and `scripts/check-error-catalog.ps1` enforce 010.
-- [ ] T023 Run `scripts/preflight.ps1 -Stage pre-push` and the manual steps in `especificacion/010-errors/quickstart.md`. Run `code-quality-loop` at pre-push and put its summary (resolved, disputed and residual findings) in the PR description. Run the `verification-reviewer` agent and close any unverified ID. Run the `increment-reviewer` agent on `main..feat/010-errors` and split or justify any commit it flags. Run the `preflight` agent and open the PR only when it reports the branch clear.
+- [X] T023 Run `scripts/preflight.ps1 -Stage pre-push` and the manual steps in `especificacion/010-errors/quickstart.md`. Run `code-quality-loop` at pre-push and put its summary (resolved, disputed and residual findings) in the PR description. Run the `verification-reviewer` agent and close any unverified ID. Run the `increment-reviewer` agent on `main..feat/010-errors` and split or justify any commit it flags. Run the `preflight` agent and open the PR only when it reports the branch clear.
 
 ---
 
